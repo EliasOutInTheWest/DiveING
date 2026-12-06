@@ -19,6 +19,7 @@ import { providerName, providerTypeOf } from '@/lib/providers';
 import { lengthKm } from '@/lib/geo';
 import { countryName } from '@/lib/countries';
 import PhotoSection from '@/components/PhotoSection';
+import WeatherCard from '@/components/WeatherCard';
 import ReviewsSection from '@/components/ReviewsSection';
 import Stars from '@/components/Stars';
 import { useDirtyFlag } from '@/components/DirtyContext';
@@ -428,6 +429,8 @@ export default function SidePanel({
                 <div className="mt-0.5 whitespace-pre-wrap text-sm">{renderValue(f, record[f.key])}</div>
               </div>
             ))}
+
+          <WeatherCard lat={item.lat} lng={item.lng} activity={item.activity} />
 
           {kind === 'spot' && <PhotoSection spotId={item.id} />}
 
