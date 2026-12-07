@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import {
   SCHOOL_COLUMNS,
@@ -57,6 +58,7 @@ type Props = {
   setMode: (m: Mode) => void;
   onClose: () => void;
   onSaved: (kind: Kind, updated: Spot | School) => void;
+  onDeleted?: (kind: Kind, id: string) => void;
   onRoutesChanged: () => void;
   onOpen: (s: Selection) => void;
   rating?: RatingInfo;
@@ -79,6 +81,7 @@ export default function SidePanel({
   setMode,
   onClose,
   onSaved,
+  onDeleted,
   onRoutesChanged,
   onOpen,
   rating,
@@ -90,6 +93,32 @@ export default function SidePanel({
 }: Props) {
   const record = item as unknown as Record<string, string | number | null>;
   const activity = activityOf(item.activity);
+  const { isAdmin } = useAuth();
+
+  // admins only: delete the whole spot / school
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  async function deleteListing() {
+    const what = kind === 'spot' ? 'spot' : 'school / shop';
+    const lost = kind === 'spot' ? 'all its photos and videos, reviews, likes and boat routes' : 'all its reviews, boat routes and staff';
+    if (!window.confirm(`Delete the ${what} "${item.name}" for good?\n\nThis also removes ${lost}. It cannot be undone.`)) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch('/api/admin/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` },
+        body: JSON.stringify({ kind, id: item.id }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(j.error || 'Could not delete it.');
+      onDeleted?.(kind, item.id);
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : 'Could not delete it.');
+      setDeleting(false);
+    }
+  }
 
   // editing the details
   const [editing, setEditing] = useState(false);
@@ -500,6 +529,20 @@ export default function SidePanel({
           )}
 
           <ReviewsSection kind={kind} targetId={item.id} info={rating} onChanged={onReviewsChanged} />
+
+          {isAdmin && (
+            <div className="mt-6 border-t border-gray-200 pt-4">
+              <div className="text-xs font-medium uppercase tracking-wide text-gray-500">Admin</div>
+              <button
+                onClick={deleteListing}
+                disabled={deleting}
+                className="mt-2 rounded border border-red-500 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-60"
+              >
+                {deleting ? 'Deleting…' : kind === 'spot' ? '🗑 Delete this spot' : '🗑 Delete this school / shop'}
+              </button>
+              {deleteError && <p className="mt-2 text-xs text-red-600">{deleteError}</p>}
+            </div>
+          )}
         </div>
       )}
     </aside>

@@ -256,6 +256,14 @@ function MapView() {
     }
   }
 
+  function handleDeleted(kind: 'spot' | 'school', id: string) {
+    if (kind === 'spot') setSpots((prev) => prev.filter((s) => s.id !== id));
+    else setSchools((prev) => prev.filter((s) => s.id !== id));
+    setMode({ type: 'idle' });
+    setSelected(null);
+    setRoutesVersion((v) => v + 1);
+  }
+
   function handleCreated(kind: 'spot' | 'school', created: Spot | School) {
     if (kind === 'spot') setSpots((prev) => [...prev, created as Spot]);
     else setSchools((prev) => [...prev, created as School]);
@@ -481,6 +489,7 @@ function MapView() {
             setSelected(null);
           }}
           onSaved={handleSaved}
+          onDeleted={handleDeleted}
           onRoutesChanged={() => setRoutesVersion((v) => v + 1)}
           rating={ratings[`${selected.kind}:${selected.id}`]}
           onReviewsChanged={() => setRatingsVersion((v) => v + 1)}
