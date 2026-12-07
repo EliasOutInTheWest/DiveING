@@ -59,6 +59,8 @@ type Props = {
   depthMap: boolean;
   terrain3d: boolean;
   softStyle: boolean; // pastel colours (true) or the classic basemap colours (false)
+  canMove?: boolean; // admins can drag pins to a new place
+  onMove?: (kind: 'spot' | 'school', id: string, lng: number, lat: number) => Promise<boolean>;
   onSelect: (s: Selection | null) => void;
   onMapClick: (p: LngLat) => void;
   onBackgroundClick: () => void;
@@ -75,6 +77,8 @@ export default function DiveMap({
   depthMap,
   terrain3d,
   softStyle,
+  canMove = false,
+  onMove,
   onSelect,
   onMapClick,
   onBackgroundClick,
@@ -93,10 +97,12 @@ export default function DiveMap({
 
   // Latest values for listeners that live as long as the map
   const modeRef = useRef(mode);
+  const moveRef = useRef(onMove);
   const clickRef = useRef(onMapClick);
   const backgroundRef = useRef(onBackgroundClick);
   useEffect(() => {
     modeRef.current = mode;
+    moveRef.current = onMove;
     clickRef.current = onMapClick;
     backgroundRef.current = onBackgroundClick;
   });
@@ -205,7 +211,7 @@ export default function DiveMap({
     // The normal map pin (as before). An emoji is laid over its round head;
     // schools / shops also get a small badge with the activity.
     function add(kind: 'spot' | 'school', id: string, lng: number, lat: number, color: string, emoji: string, badge?: string) {
-      const marker = new maplibregl.Marker({ color }).setLngLat([lng, lat]).addTo(map!);
+      const marker = new maplibregl.Marker({ color, draggable: canMove }).setLngLat([lng, lat]).addTo(map!);
       const el = marker.getElement();
       const icon = document.createElement('span');
       icon.className = 'dv-pin-ico';
@@ -221,7 +227,24 @@ export default function DiveMap({
       el.style.cursor = 'pointer';
       el.style.transition = 'opacity 200ms';
       markerEls.current.set(`${kind}:${id}`, el);
+      let justDragged = false;
+      if (canMove) {
+        marker.on('dragstart', () => {
+          justDragged = true;
+        });
+        marker.on('dragend', async () => {
+          const p = marker.getLngLat();
+          const ok = (await moveRef.current?.(kind, id, p.lng, p.lat)) ?? false;
+          if (!ok) marker.setLngLat([lng, lat]); // saving failed: snap back
+          setTimeout(() => (justDragged = false), 50);
+        });
+        el.title = 'Admin: drag to move';
+      }
       el.addEventListener('click', (e) => {
+        if (justDragged) {
+          e.stopPropagation();
+          return;
+        }
         if (modeRef.current.type !== 'idle') return; // let the map handle the click
         e.stopPropagation();
         onSelect({ kind, id });
@@ -243,7 +266,7 @@ export default function DiveMap({
       markers.forEach((m) => m.remove());
       markerEls.current.clear();
     };
-  }, [visibleSpots, visibleSchools, onSelect]);
+  }, [visibleSpots, visibleSchools, onSelect, canMove]);
 
   // 2b) Highlight the selected pin, make all others lighter
   useEffect(() => {

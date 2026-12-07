@@ -264,6 +264,29 @@ function MapView() {
     setRoutesVersion((v) => v + 1);
   }
 
+  async function handleMove(kind: 'spot' | 'school', id: string, lng: number, lat: number) {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch('/api/admin/move', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` },
+        body: JSON.stringify({ kind, id, lng, lat }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(j.error ?? 'Could not move it.');
+        return false;
+      }
+      const upd = <T extends { id: string }>(arr: T[]) => arr.map((x) => (x.id === id ? { ...x, lat: j.lat ?? lat, lng: j.lng ?? lng } : x));
+      if (kind === 'spot') setSpots((prev) => upd(prev));
+      else setSchools((prev) => upd(prev));
+      return true;
+    } catch {
+      alert('Could not move it. Please check your connection.');
+      return false;
+    }
+  }
+
   function handleCreated(kind: 'spot' | 'school', created: Spot | School) {
     if (kind === 'spot') setSpots((prev) => [...prev, created as Spot]);
     else setSchools((prev) => [...prev, created as School]);
@@ -322,6 +345,8 @@ function MapView() {
         depthMap={depthMap && showDepthFilter}
         terrain3d={view3d && mode.type === 'idle'}
         softStyle={softStyle}
+        canMove={isAdmin && mode.type === 'idle'}
+        onMove={handleMove}
         onSelect={setSelected}
         onMapClick={handleMapClick}
         onBackgroundClick={handleBackgroundClick}
