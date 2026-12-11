@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import TideBlock from '@/components/TideBlock';
 import {
   assess, assessDay, bestDay, compass, dayName, fmtLen, fmtRain, fmtSpeed, fmtTemp, hhmm, seaWord, weatherLook, windWord,
   type Level, type Units, type WeatherData,
@@ -206,6 +207,11 @@ export default function WeatherCard({ lat, lng, activity }: { lat: number; lng: 
                         <div>Rain {fmtRain(d.rain_sum, units)}{d.rain_prob !== null ? ` (${d.rain_prob}%)` : ''}</div>
                         <div>UV up to {d.uv_max !== null ? Math.round(d.uv_max) : '–'}</div>
                         <div>Sun ↑ {hhmm(d.sunrise)} ↓ {hhmm(d.sunset)}</div>
+                        {data.tide && (
+                          <div className="col-span-2">
+                            🌊 {data.tide.events.filter((e) => e.time.startsWith(d.date)).map((e) => `${e.type === 'high' ? 'High' : 'Low'} ${hhmm(e.time)} (${fmtLen(e.height, units)})`).join(' · ') || 'Tides: no data for this day'}
+                          </div>
+                        )}
                         {showWaves && d.wave_max !== null && (
                           <div>
                             Waves up to {fmtLen(d.wave_max, units)}
@@ -279,6 +285,8 @@ export default function WeatherCard({ lat, lng, activity }: { lat: number; lng: 
           />
         </div>
 
+        {data.tide && <TideBlock tide={data.tide} units={units} nowTime={data.now.time} />}
+
         {strip.length > 0 && (
           <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
             {strip.map((h) => {
@@ -301,7 +309,7 @@ export default function WeatherCard({ lat, lng, activity }: { lat: number; lng: 
 
         <p className="mt-2 text-[10px] leading-snug text-gray-500">
           Local time {hhmm(data.now.time)} at the spot. Forecast model, not a measurement at the exact spot
-          {showWaves ? ' (waves are an open-water model value, near the coast it can differ a lot)' : ''}. Water visibility and tides are not included. Use it as a guide, never as your only safety check.
+          {showWaves ? ' (waves are an open-water model value, near the coast it can differ a lot)' : ''}. Water visibility and currents are not included; tides are a model estimate. Use it as a guide, never as your only safety check.
           {' '}Weather data by{' '}
           <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="underline">
             Open-Meteo.com

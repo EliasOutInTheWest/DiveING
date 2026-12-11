@@ -18,6 +18,8 @@ export type Day = {
   swell_max: number | null;
 };
 
+import type { Tide } from '@/lib/tide';
+
 export type WeatherData = {
   place: { elevation: number | null; timezone: string; utc_offset_seconds: number };
   now: {
@@ -45,6 +47,7 @@ export type WeatherData = {
     sst: number | null; // sea surface temperature °C
     distance_km: number;
   } | null;
+  tide: Tide | null; // water level, highs and lows (only near the sea)
   fetched_at: string;
 };
 

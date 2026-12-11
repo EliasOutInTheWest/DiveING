@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { WeatherData } from '@/lib/weather';
+import { computeTide, type Tide } from '@/lib/tide';
 
 export const runtime = 'nodejs';
 
@@ -39,9 +40,9 @@ export async function GET(req: Request) {
     `&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_gusts_10m` +
     `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant`;
   const marineUrl =
-    `${MARINE}?latitude=${la}&longitude=${lo}&timezone=auto&forecast_days=7` +
+    `${MARINE}?latitude=${la}&longitude=${lo}&timezone=auto&forecast_days=7&past_days=1` +
     `&current=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,wind_wave_height,sea_surface_temperature` +
-    `&hourly=wave_height&daily=wave_height_max,wave_period_max,swell_wave_height_max`;
+    `&hourly=wave_height,sea_level_height_msl&daily=wave_height_max,wave_period_max,swell_wave_height_max`;
 
   const [f, m] = await Promise.allSettled([getJson(forecastUrl), getJson(marineUrl)]);
   if (f.status !== 'fulfilled') {
@@ -55,6 +56,7 @@ export async function GET(req: Request) {
   // sea state (only when a sea grid cell is close by)
   let sea: WeatherData['sea'] = null;
   let marineHours: Record<string, number | null> = {};
+  let tide: Tide | null = null;
   const marineDays: Record<string, { wave: number | null; period: number | null; swell: number | null }> = {};
   if (m.status === 'fulfilled') {
     const mj = m.value;
@@ -71,6 +73,11 @@ export async function GET(req: Request) {
         sst: num(mc.sea_surface_temperature),
         distance_km: Math.round(dist),
       };
+      try {
+        tide = computeTide(mj.hourly?.time ?? [], (mj.hourly?.sea_level_height_msl ?? []).map(num), String(cur.time ?? ''));
+      } catch {
+        tide = null;
+      }
       (mj.hourly?.time ?? []).forEach((t: string, i: number) => (marineHours[t] = num(mj.hourly.wave_height?.[i])));
       (mj.daily?.time ?? []).forEach((t: string, i: number) => {
         marineDays[t] = { wave: num(mj.daily.wave_height_max?.[i]), period: num(mj.daily.wave_period_max?.[i]), swell: num(mj.daily.swell_wave_height_max?.[i]) };
@@ -138,6 +145,7 @@ export async function GET(req: Request) {
     days,
     hours,
     sea,
+    tide,
     fetched_at: new Date().toISOString(),
   };
 
