@@ -16,6 +16,7 @@ type Row = {
   duration_s: number | null;
   caption: string | null;
   created_at: string;
+  is_private?: boolean;
   profiles: { username: string } | { username: string }[] | null;
 };
 
@@ -36,15 +37,26 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
       .from('media')
-      .select('id,user_id,type,storage_path,poster_path,duration_s,caption,created_at,profiles(username)')
+      .select('id,user_id,type,storage_path,poster_path,duration_s,caption,created_at,is_private,profiles(username)')
       .eq('spot_id', spotId)
       .order('created_at', { ascending: false });
+    let result = { data, error: err } as { data: unknown; error: { message: string } | null };
     if (err) {
       console.error('photos error:', err.message);
-      setLoading(false);
-      return;
+      // second try without the optional parts (older database), so the pictures still show
+      const retry = await supabase
+        .from('media')
+        .select('id,user_id,type,storage_path,poster_path,duration_s,caption,created_at')
+        .eq('spot_id', spotId)
+        .order('created_at', { ascending: false });
+      result = retry;
+      if (retry.error) {
+        setError('The photos could not be loaded: ' + retry.error.message);
+        setLoading(false);
+        return;
+      }
     }
-    const rows = (data ?? []) as unknown as Row[];
+    const rows = (result.data ?? []) as unknown as Row[];
     setPhotos(
       rows.map((r) => ({
         id: r.id,
@@ -55,6 +67,7 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
         duration_s: r.duration_s,
         caption: r.caption,
         created_at: r.created_at,
+        is_private: r.is_private ?? false,
         username: Array.isArray(r.profiles) ? (r.profiles[0]?.username ?? null) : (r.profiles?.username ?? null),
       }))
     );
@@ -105,6 +118,17 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
       console.error('like error:', err.message);
       await load(); // go back to what is really saved
     }
+  }
+
+  async function togglePrivate(p: Photo) {
+    const next = !p.is_private;
+    const { error: err } = await supabase.from('media').update({ is_private: next }).eq('id', p.id);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    setPhotos((l) => l.map((x) => (x.id === p.id ? { ...x, is_private: next } : x)));
+    setOpen({ ...p, is_private: next });
   }
 
   async function remove(p: Photo) {
@@ -159,6 +183,7 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
               ) : (
                 <span className="flex h-full w-full items-center justify-center bg-gray-800 text-white">▶</span>
               )}
+              {p.is_private && <span className="absolute left-1 top-0.5 text-[11px] drop-shadow" title="Private">🔒</span>}
               {p.type === 'video' && (
                 <span className="absolute right-1 top-0.5 text-[11px] font-medium text-white drop-shadow">
                   ▶ {formatDuration(p.duration_s)}
@@ -234,6 +259,14 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
               >
                 {likedIds.has(open.id) ? '♥' : '♡'} {counts[open.id] ?? 0}
               </button>
+              {open.user_id === user?.id && (
+                <button
+                  onClick={() => togglePrivate(open)}
+                  className="rounded border border-gray-300 px-3 py-1.5 text-sm text-white hover:bg-white/10"
+                >
+                  {open.is_private ? '🔒 Private: make public' : '🌍 Public: make private'}
+                </button>
+              )}
               {(open.user_id === user?.id || isAdmin) && (
                 <button
                   onClick={() => remove(open)}

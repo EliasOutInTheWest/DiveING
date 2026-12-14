@@ -14,6 +14,7 @@ type Post = {
   caption: string | null;
   spot_id: string;
   created_at: string;
+  is_private?: boolean;
   spots: { name: string; activity: string | null } | { name: string; activity: string | null }[] | null;
 };
 
@@ -33,12 +34,22 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
   const load = useCallback(
     async (offset: number) => {
       setLoading(true);
-      const { data, error: err } = await supabase
+      const first = (await supabase
         .from('media')
-        .select('id,type,storage_path,poster_path,caption,spot_id,created_at,spots(name,activity)')
+        .select('id,type,storage_path,poster_path,caption,spot_id,created_at,is_private,spots(name,activity)')
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
-        .range(offset, offset + PAGE - 1);
+        .range(offset, offset + PAGE - 1)) as { data: unknown; error: { message: string } | null };
+      let { data, error: err } = first;
+      if (err) {
+        // database without the private switch yet: load without it
+        ({ data, error: err } = (await supabase
+          .from('media')
+          .select('id,type,storage_path,poster_path,caption,spot_id,created_at,spots(name,activity)')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .range(offset, offset + PAGE - 1)) as { data: unknown; error: { message: string } | null });
+      }
       setLoading(false);
       if (err) {
         setError('Could not load posts.');
@@ -68,6 +79,16 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, posts.length]);
+
+  async function togglePrivate(post: Post) {
+    const next = !post.is_private;
+    const { error: err } = await supabase.from('media').update({ is_private: next }).eq('id', post.id);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    setPosts((l) => l.map((x) => (x.id === post.id ? { ...x, is_private: next } : x)));
+  }
 
   async function remove(post: Post) {
     if (!window.confirm('Delete this post for good?')) return;
@@ -124,6 +145,7 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
                 <span className="flex h-full w-full items-center justify-center bg-gray-800 text-2xl text-white">▶</span>
               )}
               {p.type === 'video' && <span className="absolute right-1.5 top-1.5 text-xs text-white drop-shadow">▶</span>}
+              {p.is_private && <span className="absolute left-1.5 top-1.5 text-xs drop-shadow" title="Private">🔒</span>}
               <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/60 to-transparent px-1.5 pb-1 pt-4 text-left text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 {activityOf(spot?.activity).emoji} {spot?.name}
               </span>
@@ -194,6 +216,11 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
               </Link>
               <span className="ml-2 text-xs text-gray-400">{new Date(current.created_at).toLocaleDateString()}</span>
             </div>
+            {isMe && (
+              <button onClick={() => togglePrivate(current)} className="shrink-0 rounded-full border border-white/30 px-3 py-1 text-xs hover:bg-white/10">
+                {current.is_private ? '🔒 Private: make public' : '🌍 Public: make private'}
+              </button>
+            )}
             {isMe && (
               <button onClick={() => remove(current)} className="shrink-0 rounded-full border border-white/30 px-3 py-1 text-xs hover:bg-white/10">
                 Delete

@@ -131,7 +131,7 @@ export function friendlyUploadError(e: unknown): string {
   return m || 'Upload failed.';
 }
 
-type Args = { file: File; spotId: string; caption: string; userId: string; plus?: boolean; onStep?: (text: string) => void };
+type Args = { file: File; spotId: string; caption: string; userId: string; plus?: boolean; isPrivate?: boolean; onStep?: (text: string) => void };
 
 export async function uploadMedia(args: Args): Promise<void> {
   try {
@@ -150,7 +150,7 @@ export async function uploadMedia(args: Args): Promise<void> {
   }
 }
 
-async function uploadMediaInner({ file, spotId, caption, userId, plus = false, onStep }: Args): Promise<void> {
+async function uploadMediaInner({ file, spotId, caption, userId, plus = false, isPrivate = false, onStep }: Args): Promise<void> {
   onStep?.('Checking your file…');
   const caps = videoCaps(plus);
   const cleanCaption = caption.trim() || null;
@@ -190,6 +190,7 @@ async function uploadMediaInner({ file, spotId, caption, userId, plus = false, o
       poster_path: posterPath,
       duration_s: Math.max(1, Math.round(duration)),
       caption: cleanCaption,
+      ...(isPrivate ? { is_private: true } : {}),
     });
     if (dbErr) {
       await supabase.storage.from(VIDEO_BUCKET).remove([videoPath]);
@@ -226,6 +227,7 @@ async function uploadMediaInner({ file, spotId, caption, userId, plus = false, o
     type: 'image',
     storage_path: path,
     caption: cleanCaption,
+    ...(isPrivate ? { is_private: true } : {}),
   });
   if (dbErr) {
     await supabase.storage.from(PHOTO_BUCKET).remove([path, tPath]);

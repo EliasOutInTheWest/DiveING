@@ -14,6 +14,7 @@ export default function MediaPicker({ spotId, onUploaded, onBusy }: { spotId: st
   const caps = videoCaps(isPlus);
   const [items, setItems] = useState<Item[]>([]);
   const [caption, setCaption] = useState('');
+  const [priv, setPriv] = useState(false);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState('');
   const [note, setNote] = useState('');
@@ -66,7 +67,7 @@ export default function MediaPicker({ spotId, onUploaded, onBusy }: { spotId: st
     for (const it of itemsRef.current.filter((i) => i.status !== 'ok')) {
       patch(it.key, { status: 'busy', msg: '' });
       try {
-        await uploadMedia({ file: it.file, spotId, caption, userId: user.id, plus: isPlus, onStep: setStep });
+        await uploadMedia({ file: it.file, spotId, caption, userId: user.id, plus: isPlus, isPrivate: priv, onStep: setStep });
         patch(it.key, { status: 'ok', msg: '' });
         ok++;
       } catch (e) {
@@ -120,6 +121,13 @@ export default function MediaPicker({ spotId, onUploaded, onBusy }: { spotId: st
       )}
 
       <input type="text" maxLength={200} placeholder="Caption for all (optional)" className="mt-3 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-gray-900" value={caption} onChange={(e) => setCaption(e.target.value)} disabled={busy} />
+
+      <div className="mt-3 flex gap-1 rounded-full bg-gray-100 p-1 text-sm" role="radiogroup" aria-label="Who can see it">
+        {([[false, '🌍 Public'], [true, '🔒 Private']] as [boolean, string][]).map(([v, label]) => (
+          <button key={label} type="button" role="radio" aria-checked={priv === v} disabled={busy} onClick={() => setPriv(v)} className={`flex-1 rounded-full px-3 py-1 font-medium ${priv === v ? 'bg-sky-600 text-white' : 'text-gray-700 hover:bg-gray-200'}`}>{label}</button>
+        ))}
+      </div>
+      <p className="mt-1 text-[11px] text-gray-500">{priv ? 'Only you can see it, on your profile. It is not shown on the spot or in the feed.' : 'Everyone can see it on the spot, in the feed and on your profile.'}</p>
 
       <p className="mt-2 text-xs text-gray-500">
         Only post content you created yourself. Photos are shrunk and stripped of hidden data such as the GPS position. Videos are uploaded as they are, so check that they do not show a location you want to keep private.
