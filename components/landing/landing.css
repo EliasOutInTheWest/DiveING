@@ -1486,3 +1486,34 @@
   .lp-ico-dot { offset-distance: 50%; }
   .lp-star { opacity: 1; }
 }
+
+/* ---------- gear tools: checklist + weight calculator ---------- */
+.lp-gt { max-width: 980px; margin: 0 auto; }
+.lp-gt-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,0.08); margin-bottom: 18px; }
+.lp-gt-tabs button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; padding: 8px 18px; border-radius: 999px; cursor: pointer; }
+.lp-gt-tabs button.on { background: #0ea5e9; color: #fff; }
+.lp-gt-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+.lp-gt-box { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); border-radius: 20px; padding: 18px; text-align: left; }
+.lp-gt-box h3 { margin: 0 0 10px; font-size: 1.05rem; display: flex; justify-content: space-between; }
+.lp-gt-box h3 span { opacity: 0.7; font-weight: 600; }
+.lp-gt-box ul { list-style: none; margin: 0; padding: 0; }
+.lp-gt-box li label { display: flex; gap: 10px; align-items: center; padding: 6px 0; cursor: pointer; }
+.lp-gt-box input[type='checkbox'] { width: 18px; height: 18px; accent-color: #0ea5e9; }
+.lp-gt-box .done { text-decoration: line-through; opacity: 0.55; }
+.lp-gt-field { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 8px; }
+.lp-gt-kg { display: inline-flex; align-items: center; gap: 6px; }
+.lp-gt-kg input { width: 76px; padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.25); color: inherit; font: inherit; }
+.lp-gt-kg em { opacity: 0.7; font-style: normal; }
+.lp-gt-box input[type='range'] { width: 100%; accent-color: #0ea5e9; }
+.lp-gt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.lp-gt-chips button { border: 1px solid rgba(255,255,255,0.25); background: transparent; color: inherit; font: inherit; font-size: 0.85rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.lp-gt-chips button[aria-pressed='true'] { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
+.lp-gt-result { display: flex; flex-direction: column; padding: 12px 14px; border-radius: 14px; background: rgba(14,165,233,0.18); margin-bottom: 10px; }
+.lp-gt-result b { font-size: 2rem; line-height: 1.1; }
+.lp-gt-result span { opacity: 0.8; font-size: 0.85rem; }
+.lp-gt details { margin: 6px 0; }
+.lp-gt summary { cursor: pointer; font-weight: 600; }
+.lp-gt table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.85rem; }
+.lp-gt th, .lp-gt td { text-align: left; padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.lp-gt tr.me td { background: rgba(14,165,233,0.25); font-weight: 700; }
+.lp-gt-note { font-size: 0.75rem; opacity: 0.65; margin: 8px 0 0; }

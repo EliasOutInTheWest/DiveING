@@ -8,6 +8,7 @@ import { depthColorExpression } from '@/lib/depth';
 import { activityOf } from '@/lib/activities';
 import { applyMapTheme } from '@/lib/mapTheme';
 import { startFish } from '@/lib/fish';
+import { startRain, startWind } from '@/lib/weatherLayer';
 import { providerTypeOf } from '@/lib/providers';
 
 // ---------------------------------------------------------------
@@ -59,6 +60,10 @@ type Props = {
   depthMap: boolean;
   terrain3d: boolean;
   softStyle: boolean; // pastel colours (true) or the classic basemap colours (false)
+  fish?: boolean; // swimming fish in the adventure look
+  overlay?: 'none' | 'rain' | 'wind';
+  windHour?: number; // 0 = now ... 24 = in 24 hours
+  imperial?: boolean;
   canMove?: boolean; // admins can drag pins to a new place
   onMove?: (kind: 'spot' | 'school', id: string, lng: number, lat: number) => Promise<boolean>;
   onSelect: (s: Selection | null) => void;
@@ -77,6 +82,10 @@ export default function DiveMap({
   depthMap,
   terrain3d,
   softStyle,
+  fish = true,
+  overlay = 'none',
+  windHour = 0,
+  imperial = false,
   canMove = false,
   onMove,
   onSelect,
@@ -193,13 +202,36 @@ export default function DiveMap({
     applyMapTheme(map, baseLayers.current, softStyle);
 
     // swimming fish in the water (only in the adventure look)
-    if (!softStyle) return;
+    if (!softStyle || !fish) return;
     const water = baseLayers.current.filter((id) => {
       const l = map.getLayer(id);
       return l?.type === 'fill' && /water|ocean|sea|lake/i.test(id) && !/name|label/i.test(id);
     });
     return startFish(map, water);
-  }, [softStyle, ready]);
+  }, [softStyle, fish, ready]);
+
+  // 1c) weather on the map (rain radar / wind arrows)
+  const hourRef = useRef(windHour);
+  const impRef = useRef(imperial);
+  const windRef = useRef<ReturnType<typeof startWind> | null>(null);
+  useEffect(() => {
+    hourRef.current = windHour;
+    impRef.current = imperial;
+    windRef.current?.redraw();
+  }, [windHour, imperial]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    if (overlay === 'rain') return startRain(map);
+    if (overlay === 'wind') {
+      const w = startWind(map, () => hourRef.current, () => impRef.current);
+      windRef.current = w;
+      return () => {
+        w.stop();
+        windRef.current = null;
+      };
+    }
+  }, [overlay, ready]);
 
   // 2) (Re)create the markers whenever the data changes
   useEffect(() => {

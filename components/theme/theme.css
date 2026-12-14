@@ -631,3 +631,8 @@
 @media (prefers-reduced-motion: reduce) {
   .dv .dv-gold::before, .dv .dv-gold::after, .dv .dv-plus-badge, .dv .dv-glint::after, .dv .dv-xpbar-plus::after { animation: none !important; }
 }
+
+/* wind arrows on the map */
+.dv .dv-wind { display: flex; flex-direction: column; align-items: center; line-height: 1; text-shadow: 0 0 3px #fff, 0 0 3px #fff; font-weight: 800; }
+.dv .dv-wind-arrow { font-size: 22px; transition: transform 300ms; }
+.dv .dv-wind-num { font-size: 11px; margin-top: -2px; }

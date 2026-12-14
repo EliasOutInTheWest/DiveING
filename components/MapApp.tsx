@@ -16,6 +16,7 @@ import {
   type Spot,
 } from '@/lib/types';
 import DiveMap from '@/components/DiveMap';
+import MapSettings, { type MapSettingsValue, type Overlay } from '@/components/map/MapSettings';
 import dynamic from 'next/dynamic';
 import SidePanel from '@/components/SidePanel';
 const CreatePanel = dynamic(() => import('@/components/CreatePanel'), { ssr: false });
@@ -54,11 +55,31 @@ function MapView() {
   const [depthMap, setDepthMap] = useState(false);
   const [view3d, setView3d] = useState(false);
   const [softStyle, setSoftStyle] = useState(true);
+  const [fish, setFish] = useState(true);
+  const [overlay, setOverlay] = useState<Overlay>('none');
+  const [windHour, setWindHour] = useState(0);
+  const [moveOn, setMoveOn] = useState(false);
+  const [imperial, setImperial] = useState(false);
   useEffect(() => {
     try {
       if (localStorage.getItem('dv-map-style') === 'classic') setSoftStyle(false);
+      if (localStorage.getItem('dv-fish') === 'off') setFish(false);
+      setImperial(localStorage.getItem('dv-units') === 'imperial');
     } catch {}
   }, []);
+  function changeSettings(p: Partial<MapSettingsValue>) {
+    if (p.soft !== undefined && p.soft !== softStyle) toggleStyle();
+    if (p.fish !== undefined) {
+      setFish(p.fish);
+      try {
+        localStorage.setItem('dv-fish', p.fish ? 'on' : 'off');
+      } catch {}
+    }
+    if (p.depth !== undefined) setDepthMap(p.depth);
+    if (p.view3d !== undefined) setView3d(p.view3d);
+    if (p.overlay !== undefined) setOverlay(p.overlay);
+    if (p.windHour !== undefined) setWindHour(p.windHour);
+  }
   function toggleStyle() {
     setSoftStyle((v) => {
       try {
@@ -345,7 +366,11 @@ function MapView() {
         depthMap={depthMap && showDepthFilter}
         terrain3d={view3d && mode.type === 'idle'}
         softStyle={softStyle}
-        canMove={isAdmin && mode.type === 'idle'}
+        fish={fish}
+        overlay={overlay}
+        windHour={windHour}
+        imperial={imperial}
+        canMove={isAdmin && moveOn && mode.type === 'idle'}
         onMove={handleMove}
         onSelect={setSelected}
         onMapClick={handleMapClick}
@@ -448,38 +473,14 @@ function MapView() {
             <p className="text-gray-400">Data: GEBCO / ETOPO1 via Mapzen Terrain Tiles.</p>
           </div>
         )}
-        <div className="flex gap-1 !rounded-full bg-white p-1 shadow">
-          {showDepthFilter && (
-            <button
-              onClick={() => setDepthMap((v) => !v)}
-              aria-pressed={depthMap}
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                depthMap ? 'bg-sky-600 text-white' : 'text-gray-800 hover:bg-gray-100'
-              }`}
-            >
-              Depth
-            </button>
-          )}
-          <button
-            onClick={toggleStyle}
-            aria-pressed={softStyle}
-            title="Adventure look (colours and fish) or classic map"
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${
-              softStyle ? 'bg-sky-600 text-white' : 'text-gray-800 hover:bg-gray-100'
-            }`}
-          >
-            🧭 Adventure
-          </button>
-          <button
-            onClick={() => setView3d((v) => !v)}
-            aria-pressed={view3d}
-            className={`rounded-full px-3 py-1 text-xs font-semibold ${
-              view3d ? 'bg-sky-600 text-white' : 'text-gray-800 hover:bg-gray-100'
-            }`}
-          >
-            3D
-          </button>
-        </div>
+        <MapSettings
+          value={{ soft: softStyle, fish, depth: depthMap, view3d, overlay, windHour }}
+          onChange={changeSettings}
+          showDepth={showDepthFilter}
+          canMove={isAdmin}
+          moveOn={moveOn}
+          onToggleMove={() => setMoveOn((v) => !v)}
+        />
       </div>
 
       <AuthBox onOpenAdmin={() => setAdminOpen(true)} />

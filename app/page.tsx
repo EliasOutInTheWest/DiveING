@@ -15,6 +15,7 @@ import CountUp from '@/components/landing/CountUp';
 import Reveal from '@/components/landing/Reveal';
 import ScrollFx from '@/components/landing/ScrollFx';
 import DepthGauge from '@/components/landing/DepthGauge';
+import GearTools from '@/components/landing/GearTools';
 
 const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-lp', display: 'swap' });
 
@@ -113,6 +114,17 @@ export default async function Landing() {
             <Reveal>
               <MapDemo />
             </Reveal>
+          </div>
+        </section>
+
+        {/* ---------- gear tools ---------- */}
+        <section id="gear" className="lp-section lp-dark">
+          <div className="lp-wrap">
+            <Reveal className="lp-section-head">
+              <h2 className="lp-display lp-h2">Pack right. Weight right.</h2>
+              <p className="lp-lead">A checklist for wetsuit or drysuit, and a quick weight guide for your body weight.</p>
+            </Reveal>
+            <GearTools />
           </div>
         </section>
 
