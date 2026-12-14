@@ -1,0 +1,136 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/components/AuthProvider';
+import QuotaNote from '@/components/billing/QuotaNote';
+import { ACCEPT_MEDIA, isVideoFile, uploadMedia, videoCaps } from '@/lib/upload';
+
+// Choose several photos and videos, add a caption, and post them one after the other.
+type Item = { key: string; file: File; url: string; video: boolean; status: 'wait' | 'busy' | 'ok' | 'err'; msg: string };
+const MAX_BATCH = 10;
+
+export default function MediaPicker({ spotId, onUploaded, onBusy }: { spotId: string; onUploaded: (count: number) => void; onBusy?: (busy: boolean) => void }) {
+  const { user, isPlus, quota } = useAuth();
+  const caps = videoCaps(isPlus);
+  const [items, setItems] = useState<Item[]>([]);
+  const [caption, setCaption] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState('');
+  const [note, setNote] = useState('');
+  const itemsRef = useRef<Item[]>([]);
+  useEffect(() => {
+    itemsRef.current = items;
+  });
+  const left = isPlus ? Infinity : (quota?.remaining ?? Infinity);
+
+  useEffect(() => onBusy?.(busy), [busy, onBusy]);
+  // free the preview pictures when the picker closes
+  useEffect(() => () => itemsRef.current.forEach((i) => URL.revokeObjectURL(i.url)), []);
+
+  const patch = (key: string, p: Partial<Item>) => setItems((l) => l.map((i) => (i.key === key ? { ...i, ...p } : i)));
+  const pending = items.filter((i) => i.status !== 'ok');
+  const doneCount = items.filter((i) => i.status === 'ok').length;
+
+  function pick(list: FileList | null) {
+    if (!list) return;
+    setNote('');
+    const room = Math.min(MAX_BATCH - items.length, left === Infinity ? MAX_BATCH : Math.max(0, left - pending.length));
+    const chosen = Array.from(list);
+    const take = chosen.slice(0, Math.max(0, room));
+    if (take.length < chosen.length) {
+      setNote(
+        left !== Infinity && room <= 0 && left <= pending.length
+          ? 'You have no free uploads left this month. DiveING Plus has no limit.'
+          : `Only ${MAX_BATCH} files at a time${left !== Infinity ? ` and ${left} free uploads left this month` : ''}, so ${chosen.length - take.length} file(s) were skipped.`
+      );
+    }
+    setItems((l) => [
+      ...l,
+      ...take.map((file) => ({ key: crypto.randomUUID(), file, url: URL.createObjectURL(file), video: isVideoFile(file), status: 'wait' as const, msg: '' })),
+    ]);
+  }
+
+  function remove(key: string) {
+    setItems((l) => {
+      const it = l.find((i) => i.key === key);
+      if (it) URL.revokeObjectURL(it.url);
+      return l.filter((i) => i.key !== key);
+    });
+  }
+
+  async function post() {
+    if (!user || !spotId || busy) return;
+    setBusy(true);
+    setNote('');
+    let ok = 0;
+    for (const it of itemsRef.current.filter((i) => i.status !== 'ok')) {
+      patch(it.key, { status: 'busy', msg: '' });
+      try {
+        await uploadMedia({ file: it.file, spotId, caption, userId: user.id, plus: isPlus, onStep: setStep });
+        patch(it.key, { status: 'ok', msg: '' });
+        ok++;
+      } catch (e) {
+        patch(it.key, { status: 'err', msg: e instanceof Error ? e.message : 'Upload failed.' });
+      }
+    }
+    setStep('');
+    setBusy(false);
+    if (ok > 0) {
+      setCaption('');
+      onUploaded(ok);
+    }
+  }
+
+  const failed = items.some((i) => i.status === 'err');
+
+  return (
+    <div>
+      <label className="flex cursor-pointer flex-col items-center justify-center rounded border-2 border-dashed border-gray-300 px-3 py-5 text-center text-gray-600 hover:border-sky-400 hover:bg-sky-50">
+        <span className="text-2xl">📷 🎬</span>
+        <span className="mt-1 font-medium">{items.length ? 'Add more photos or videos' : 'Choose photos or videos'}</span>
+        <span className="mt-0.5 text-xs text-gray-500">
+          You can pick several at once (up to {MAX_BATCH}). Photos: JPG, PNG, WebP. Videos: MP4, MOV or WebM, max. {caps.seconds} seconds and {caps.mb} MB
+          {isPlus ? '' : ' (DiveING Plus: 180 seconds, 200 MB)'}.
+        </span>
+        <input type="file" multiple accept={ACCEPT_MEDIA} className="hidden" disabled={busy} onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
+      </label>
+      <QuotaNote className="mt-2" />
+      {note && <p role="status" className="mt-2 text-xs text-orange-600">{note}</p>}
+
+      {items.length > 0 && (
+        <ul className="mt-3 space-y-1.5">
+          {items.map((it) => (
+            <li key={it.key} className="flex items-center gap-2 rounded bg-gray-50 p-1.5">
+              <div className="h-12 w-12 shrink-0 overflow-hidden rounded bg-black">
+                {it.video ? <video src={it.url} muted playsInline className="h-full w-full object-cover" /> : <img src={it.url} alt="" className="h-full w-full object-cover" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs text-gray-800">{it.file.name}</div>
+                <div className={`text-[11px] ${it.status === 'err' ? 'text-red-600' : it.status === 'ok' ? 'text-emerald-600' : 'text-gray-500'}`}>
+                  {it.status === 'wait' && `${it.video ? 'Video' : 'Photo'}, ${(it.file.size / 1048576).toFixed(1)} MB, waiting`}
+                  {it.status === 'busy' && `⏳ ${step || 'Uploading…'}`}
+                  {it.status === 'ok' && '✓ Posted'}
+                  {it.status === 'err' && it.msg}
+                </div>
+              </div>
+              {it.status !== 'ok' && it.status !== 'busy' && <button onClick={() => remove(it.key)} aria-label="Remove" className="px-1 text-gray-400 hover:text-red-600">✕</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <input type="text" maxLength={200} placeholder="Caption for all (optional)" className="mt-3 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-gray-900" value={caption} onChange={(e) => setCaption(e.target.value)} disabled={busy} />
+
+      <p className="mt-2 text-xs text-gray-500">
+        Only post content you created yourself. Photos are shrunk and stripped of hidden data such as the GPS position. Videos are uploaded as they are, so check that they do not show a location you want to keep private.
+      </p>
+
+      {!busy && pending.length > 0 && !spotId && <p className="mt-2 text-xs text-orange-600">Step 1: choose a dive spot first.</p>}
+      {doneCount > 0 && pending.length === 0 && <p role="status" className="mt-2 text-sm font-medium text-emerald-600">✓ {doneCount} posted!</p>}
+
+      <button onClick={post} disabled={busy || pending.length === 0 || !spotId} className="mt-3 rounded bg-sky-600 px-4 py-1.5 font-medium text-white hover:bg-sky-700 disabled:opacity-50">
+        {busy ? 'Uploading…' : failed ? `Try again (${pending.length})` : pending.length > 1 ? `Post ${pending.length} files` : 'Post'}
+      </button>
+    </div>
+  );
+}

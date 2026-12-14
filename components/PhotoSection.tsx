@@ -4,10 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/AuthProvider';
 import PlusPrompt from '@/components/billing/PlusPrompt';
-import { useDirtyFlag } from '@/components/DirtyContext';
 import { mediaThumbUrl, mediaUrl, removeMediaFiles, formatDuration } from '@/lib/photos';
-import QuotaNote from '@/components/billing/QuotaNote';
-import { ACCEPT_MEDIA, isVideoFile, uploadMedia, videoCaps } from '@/lib/upload';
+import MediaPicker from '@/components/MediaPicker';
 
 type Row = {
   id: string;
@@ -24,21 +22,16 @@ type Row = {
 type Photo = Omit<Row, 'profiles'> & { username: string | null };
 
 export default function PhotoSection({ spotId }: { spotId: string }) {
-  const { user, isAdmin, isVerified, canPostMedia, isPlus } = useAuth();
+  const { user, isAdmin, isVerified, canPostMedia } = useAuth();
   const canUpload = (isVerified && canPostMedia) || isAdmin; // free: 10 uploads a month, DiveING Plus: unlimited
-  const caps = videoCaps(isPlus);
   const uid = user?.id;
 
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [file, setFile] = useState<File | null>(null);
-  const [caption, setCaption] = useState('');
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<Photo | null>(null);
-  useDirtyFlag('photo', file !== null);
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
@@ -114,23 +107,6 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
     }
   }
 
-  async function upload() {
-    if (!file || !user) return;
-    setUploading(true);
-    setError('');
-    try {
-      await uploadMedia({ file, spotId, caption, userId: user.id, plus: isPlus });
-
-      setFile(null);
-      setCaption('');
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Upload failed.');
-    } finally {
-      setUploading(false);
-    }
-  }
-
   async function remove(p: Photo) {
     if (!window.confirm(`Delete this ${p.type === 'video' ? 'video' : 'photo'}?`)) return;
     const { error: dbErr } = await supabase.from('media').delete().eq('id', p.id);
@@ -199,57 +175,9 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
       )}
 
       {canUpload ? (
-        file ? (
-          <div className="mt-3 space-y-2 rounded bg-gray-50 p-3 text-sm">
-            <div className="truncate text-gray-700">{file.name}</div>
-            <input
-              type="text"
-              maxLength={200}
-              placeholder="Caption (optional)"
-              className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900"
-              value={caption}
-              onChange={(e) => setCaption(e.target.value)}
-            />
-            <p className="text-xs text-gray-500">
-              {isVideoFile(file)
-                ? `Only upload videos you made yourself (max. ${caps.seconds} seconds, ${caps.mb} MB). Videos are uploaded as they are, so check that they do not show a location you want to keep private.`
-                : 'Only upload photos you took yourself. The photo is shrunk in your browser and hidden data such as the GPS position is removed.'}
-            </p>
-            <div className="flex gap-2">
-              <button
-                onClick={upload}
-                disabled={uploading}
-                className="rounded bg-sky-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
-              >
-                {uploading ? (isVideoFile(file) ? 'Uploading video…' : 'Uploading…') : 'Upload'}
-              </button>
-              <button
-                onClick={() => setFile(null)}
-                disabled={uploading}
-                className="rounded border border-gray-300 px-3 py-1.5 text-sm hover:bg-white disabled:opacity-50"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-          <QuotaNote className="mt-3" />
-          <label className="mt-2 inline-block cursor-pointer rounded border border-sky-600 px-3 py-1.5 text-sm font-medium text-sky-700 hover:bg-sky-50">
-            + Add photo or video
-            <input
-              type="file"
-              accept={ACCEPT_MEDIA}
-              className="hidden"
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-                setError('');
-                e.target.value = '';
-              }}
-            />
-          </label>
-          </>
-        )
+        <div className="mt-3">
+          <MediaPicker spotId={spotId} onUploaded={() => void load()} />
+        </div>
       ) : (
         user && isVerified ? (
           <PlusPrompt variant="inline" />
