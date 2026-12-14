@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import PeopleSearch from '@/components/social/PeopleSearch';
+import PeopleTabs from '@/components/social/PeopleTabs';
 import SocialShell from '@/components/social/SocialShell';
 
 export const metadata: Metadata = {
@@ -11,7 +11,7 @@ export default function PeoplePage() {
   return (
     <SocialShell>
       <h1 className="dv-title mb-4 text-3xl">Find people</h1>
-      <PeopleSearch />
+      <PeopleTabs />
     </SocialShell>
   );
 }

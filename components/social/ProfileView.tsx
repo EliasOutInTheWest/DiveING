@@ -10,6 +10,7 @@ import Avatar from '@/components/social/Avatar';
 import FollowButton from '@/components/social/FollowButton';
 import FollowList from '@/components/social/FollowList';
 import PostGrid from '@/components/social/PostGrid';
+import GearList from '@/components/social/GearList';
 import Favourites from '@/components/social/Favourites';
 import LevelBadge from '@/components/progress/LevelBadge';
 import LevelCard from '@/components/progress/LevelCard';
@@ -19,7 +20,7 @@ import PlusBadge from '@/components/progress/PlusBadge';
 import { supabase } from '@/lib/supabase';
 import { checkProgress, getProgress, type Progress } from '@/lib/progress';
 
-type Tab = 'posts' | 'achievements' | 'favourites';
+type Tab = 'posts' | 'achievements' | 'gear' | 'favourites';
 
 function banner(acts: string[]) {
   const colors = acts.slice(0, 3).map((a) => activityOf(a).color);
@@ -156,7 +157,10 @@ export default function ProfileView({ username }: { username: string }) {
                   </Link>
                 </>
               ) : (
-                <FollowButton targetId={profile.id} following={profile.is_following} onChange={setFollowing} />
+                <>
+                  <FollowButton targetId={profile.id} following={profile.is_following} onChange={setFollowing} />
+                  {user && <Link href={`/chat?with=${profile.username}`} className="rounded-full border border-sky-600 px-3.5 py-1.5 text-sm font-semibold text-sky-700 hover:bg-sky-50">💬 Message</Link>}
+                </>
               )}
             </div>
           </div>
@@ -246,7 +250,7 @@ export default function ProfileView({ username }: { username: string }) {
       )}
 
       <div role="tablist" className="mt-5 flex border-b border-gray-200">
-        {(['posts', 'achievements', ...(isMe ? ['favourites'] : [])] as Tab[]).map((t) => (
+        {(['posts', 'achievements', 'gear', ...(isMe ? ['favourites'] : [])] as Tab[]).map((t) => (
           <button
             key={t}
             role="tab"
@@ -256,7 +260,7 @@ export default function ProfileView({ username }: { username: string }) {
               tab === t ? 'border-sky-600 text-sky-700' : 'border-transparent text-gray-500 hover:text-gray-800'
             }`}
           >
-            {t === 'posts' ? 'Posts' : t === 'achievements' ? '🏆 Achievements' : 'Favourites'}
+            {t === 'posts' ? 'Posts' : t === 'achievements' ? '🏆 Achievements' : t === 'gear' ? '🎒 Gear' : 'Favourites'}
           </button>
         ))}
       </div>
@@ -264,6 +268,8 @@ export default function ProfileView({ username }: { username: string }) {
       <div className="mt-4">
         {tab === 'achievements' ? (
           progress ? <Achievements progress={progress} isMe={isMe} onShowcase={saveShowcase} error={showcaseError} /> : <p className="py-8 text-center text-sm text-gray-500">Loading…</p>
+        ) : tab === 'gear' ? (
+          <GearList userId={profile.id} isMe={isMe} />
         ) : tab === 'posts' ? (
           <PostGrid
             userId={profile.id}

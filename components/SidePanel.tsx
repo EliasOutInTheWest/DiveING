@@ -21,6 +21,8 @@ import { lengthKm } from '@/lib/geo';
 import { countryName } from '@/lib/countries';
 import PhotoSection from '@/components/PhotoSection';
 import WeatherCard from '@/components/WeatherCard';
+import SchoolPro from '@/components/school/SchoolPro';
+import FishSection from '@/components/FishSection';
 import ReviewsSection from '@/components/ReviewsSection';
 import Stars from '@/components/Stars';
 import { useDirtyFlag } from '@/components/DirtyContext';
@@ -59,6 +61,8 @@ type Props = {
   onClose: () => void;
   onSaved: (kind: Kind, updated: Spot | School) => void;
   onDeleted?: (kind: Kind, id: string) => void;
+  onStartMove?: () => void;
+  onSelectSpot?: (id: string) => void;
   onRoutesChanged: () => void;
   onOpen: (s: Selection) => void;
   rating?: RatingInfo;
@@ -82,6 +86,8 @@ export default function SidePanel({
   onClose,
   onSaved,
   onDeleted,
+  onStartMove,
+  onSelectSpot,
   onRoutesChanged,
   onOpen,
   rating,
@@ -237,7 +243,7 @@ export default function SidePanel({
   const sortedSpots = [...spots].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <aside className="absolute left-0 top-0 z-20 h-full w-full overflow-y-auto bg-white p-5 text-gray-900 shadow-xl sm:w-96">
+    <aside className={`absolute left-0 top-0 z-20 h-full w-full overflow-y-auto bg-white p-5 text-gray-900 shadow-xl ${kind === 'school' ? 'sm:w-[34rem]' : 'sm:w-96'}`}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <span
@@ -459,7 +465,11 @@ export default function SidePanel({
               </div>
             ))}
 
+          {kind === 'school' && !editing && !drawing && <SchoolPro schoolId={item.id} spots={spots} onSelectSpot={onSelectSpot} />}
+
           <WeatherCard lat={item.lat} lng={item.lng} activity={item.activity} />
+
+          {kind === 'spot' && <FishSection spotId={item.id} />}
 
           {kind === 'spot' && <PhotoSection spotId={item.id} />}
 
@@ -518,12 +528,23 @@ export default function SidePanel({
           )}
 
           {canEdit ? (
-            <button
-              onClick={startEdit}
-              className="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
-            >
-              Edit details
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={startEdit}
+                className="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
+              >
+                Edit details
+              </button>
+              {onStartMove && (
+                <button
+                  onClick={onStartMove}
+                  title="Unlock this pin, then drag it to the right place on the map"
+                  className="rounded border border-orange-500 px-4 py-2 text-sm font-medium text-orange-600 hover:bg-orange-500/10"
+                >
+                  ✋ Move
+                </button>
+              )}
+            </div>
           ) : (
             hint && <p className="text-xs text-gray-400">{hint}</p>
           )}

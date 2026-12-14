@@ -58,7 +58,7 @@ function MapView() {
   const [fish, setFish] = useState(true);
   const [overlay, setOverlay] = useState<Overlay>('none');
   const [windHour, setWindHour] = useState(0);
-  const [moveOn, setMoveOn] = useState(false);
+  const [moving, setMoving] = useState<{ kind: 'spot' | 'school'; id: string } | null>(null);
   const [imperial, setImperial] = useState(false);
   useEffect(() => {
     try {
@@ -67,6 +67,9 @@ function MapView() {
       setImperial(localStorage.getItem('dv-units') === 'imperial');
     } catch {}
   }, []);
+  useEffect(() => {
+    if (moving && (!selected || selected.id !== moving.id)) setMoving(null);
+  }, [selected, moving]);
   function changeSettings(p: Partial<MapSettingsValue>) {
     if (p.soft !== undefined && p.soft !== softStyle) toggleStyle();
     if (p.fish !== undefined) {
@@ -301,6 +304,7 @@ function MapView() {
       const upd = <T extends { id: string }>(arr: T[]) => arr.map((x) => (x.id === id ? { ...x, lat: j.lat ?? lat, lng: j.lng ?? lng } : x));
       if (kind === 'spot') setSpots((prev) => upd(prev));
       else setSchools((prev) => upd(prev));
+      setMoving(null);
       return true;
     } catch {
       alert('Could not move it. Please check your connection.');
@@ -370,7 +374,7 @@ function MapView() {
         overlay={overlay}
         windHour={windHour}
         imperial={imperial}
-        canMove={isAdmin && moveOn && mode.type === 'idle'}
+        movable={mode.type === 'idle' ? moving : null}
         onMove={handleMove}
         onSelect={setSelected}
         onMapClick={handleMapClick}
@@ -378,6 +382,13 @@ function MapView() {
       />
 
       <AppNav />
+
+      {moving && (
+        <div className="absolute left-1/2 top-[4.25rem] z-[12] flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-lg">
+          <span>✋ Drag the pin to the new place. It saves when you let go.</span>
+          <button onClick={() => setMoving(null)} className="rounded-full bg-white/25 px-3 py-1">Cancel</button>
+        </div>
+      )}
 
       {/* toolbar: add pins, hints while placing / drawing */}
       <div className="absolute left-1/2 top-14 sm:top-2.5 z-10 flex -translate-x-1/2 items-center gap-2 !rounded-full bg-white p-2 pl-3 text-sm text-gray-900 shadow">
@@ -477,9 +488,6 @@ function MapView() {
           value={{ soft: softStyle, fish, depth: depthMap, view3d, overlay, windHour }}
           onChange={changeSettings}
           showDepth={showDepthFilter}
-          canMove={isAdmin}
-          moveOn={moveOn}
-          onToggleMove={() => setMoveOn((v) => !v)}
         />
       </div>
 
@@ -516,6 +524,8 @@ function MapView() {
           }}
           onSaved={handleSaved}
           onDeleted={handleDeleted}
+          onSelectSpot={(id) => setSelected({ kind: 'spot', id })}
+          onStartMove={() => selected && setMoving({ kind: selected.kind, id: selected.id })}
           onRoutesChanged={() => setRoutesVersion((v) => v + 1)}
           rating={ratings[`${selected.kind}:${selected.id}`]}
           onReviewsChanged={() => setRatingsVersion((v) => v + 1)}

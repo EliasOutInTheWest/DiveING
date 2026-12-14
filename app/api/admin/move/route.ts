@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// POST { kind: 'spot' | 'school', id, lng, lat }: an ADMIN moves a spot or a school / shop / provider to a new place.
+// POST { kind: 'spot' | 'school', id, lng, lat }: an admin (or a confirmed user for spots, school staff for schools) moves a spot or a school / shop / provider to a new place.
 export async function POST(req: Request) {
   try {
     const user = await userFromRequest(req);
@@ -14,7 +14,6 @@ export async function POST(req: Request) {
 
     const admin = adminClient();
     const { data: isAdmin } = await admin.from('admins').select('user_id').eq('user_id', user.id).maybeSingle();
-    if (!isAdmin) return NextResponse.json({ error: 'Only admins can move this.' }, { status: 403 });
 
     const body = (await req.json().catch(() => null)) as
       | { kind?: string; id?: string; lng?: number; lat?: number }
@@ -30,6 +29,15 @@ export async function POST(req: Request) {
       lng < -180 || lng > 180 || lat < -90 || lat > 90
     ) {
       return NextResponse.json({ error: 'Wrong request.' }, { status: 400 });
+    }
+
+    // who may move it: admins; confirmed users for spots; staff of the school for schools
+    if (!isAdmin) {
+      if (!user.email_confirmed_at) return NextResponse.json({ error: 'Please confirm your email first.' }, { status: 403 });
+      if (kind === 'school') {
+        const { data: member } = await admin.from('school_members').select('user_id').eq('school_id', id).eq('user_id', user.id).maybeSingle();
+        if (!member) return NextResponse.json({ error: 'Only staff of this school and admins can move it.' }, { status: 403 });
+      }
     }
 
     // lat / lng are generated from "location", so we write the location

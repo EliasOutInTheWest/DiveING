@@ -65,10 +65,16 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     const [profileRes, adminRes, memberRes, accessRes, quota] = await Promise.all([
       supabase.from('profiles').select('username,activities').eq('id', user.id).maybeSingle(),
       supabase.rpc('is_admin'),
-      supabase.from('school_members').select('school_id').eq('user_id', user.id),
+      supabase.from('school_members').select('school_id,role').eq('user_id', user.id),
       supabase.rpc('my_access'), // needs subscription.sql
       fetchQuota(), // needs plus.sql
     ]);
+    // before schools-pro.sql the "role" column does not exist: then every member counts as staff
+    let members = memberRes.data as { school_id: string; role?: string }[] | null;
+    if (memberRes.error) {
+      const r2 = await supabase.from('school_members').select('school_id').eq('user_id', user.id);
+      members = r2.data as { school_id: string }[] | null;
+    }
     const access: Access = accessRes.error || !accessRes.data ? { ...NO_ACCESS, registered: true } : (accessRes.data as Access);
     // if the database update (activities.sql) was not run yet, still load the username
     let profile = profileRes.data as { username: string; activities?: unknown } | null;
@@ -83,7 +89,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       username: profile?.username ?? null,
       isAdmin,
       isVerified: !!user.email_confirmed_at,
-      schoolIds: ((memberRes.data as { school_id: string }[] | null) ?? []).map((r) => r.school_id),
+      schoolIds: (members ?? []).filter((r) => !r.role || r.role === 'admin').map((r) => r.school_id),
       activities: cleanActivities(profile?.activities),
       access,
       isPlus,

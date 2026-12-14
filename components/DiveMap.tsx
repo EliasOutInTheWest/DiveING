@@ -64,7 +64,7 @@ type Props = {
   overlay?: 'none' | 'rain' | 'wind';
   windHour?: number; // 0 = now ... 24 = in 24 hours
   imperial?: boolean;
-  canMove?: boolean; // admins can drag pins to a new place
+  movable?: { kind: 'spot' | 'school'; id: string } | null; // only this pin can be dragged to a new place
   onMove?: (kind: 'spot' | 'school', id: string, lng: number, lat: number) => Promise<boolean>;
   onSelect: (s: Selection | null) => void;
   onMapClick: (p: LngLat) => void;
@@ -86,7 +86,7 @@ export default function DiveMap({
   overlay = 'none',
   windHour = 0,
   imperial = false,
-  canMove = false,
+  movable = null,
   onMove,
   onSelect,
   onMapClick,
@@ -243,7 +243,7 @@ export default function DiveMap({
     // The normal map pin (as before). An emoji is laid over its round head;
     // schools / shops also get a small badge with the activity.
     function add(kind: 'spot' | 'school', id: string, lng: number, lat: number, color: string, emoji: string, badge?: string) {
-      const marker = new maplibregl.Marker({ color, draggable: canMove }).setLngLat([lng, lat]).addTo(map!);
+      const marker = new maplibregl.Marker({ color, draggable: movable?.kind === kind && movable.id === id }).setLngLat([lng, lat]).addTo(map!);
       const el = marker.getElement();
       const icon = document.createElement('span');
       icon.className = 'dv-pin-ico';
@@ -260,7 +260,7 @@ export default function DiveMap({
       el.style.transition = 'opacity 200ms';
       markerEls.current.set(`${kind}:${id}`, el);
       let justDragged = false;
-      if (canMove) {
+      if (movable?.kind === kind && movable.id === id) {
         marker.on('dragstart', () => {
           justDragged = true;
         });
@@ -270,7 +270,7 @@ export default function DiveMap({
           if (!ok) marker.setLngLat([lng, lat]); // saving failed: snap back
           setTimeout(() => (justDragged = false), 50);
         });
-        el.title = 'Admin: drag to move';
+        el.title = 'Drag to the new place';
       }
       el.addEventListener('click', (e) => {
         if (justDragged) {
@@ -298,7 +298,7 @@ export default function DiveMap({
       markers.forEach((m) => m.remove());
       markerEls.current.clear();
     };
-  }, [visibleSpots, visibleSchools, onSelect, canMove]);
+  }, [visibleSpots, visibleSchools, onSelect, movable]);
 
   // 2b) Highlight the selected pin, make all others lighter
   useEffect(() => {

@@ -119,9 +119,29 @@ async function probeVideo(file: File, maxSeconds: number): Promise<{ duration: n
 // tells the page to look at the monthly limit again
 const announceUpload = () => window.dispatchEvent(new Event('dv-quota'));
 
+// turns database / storage errors into words a person can act on
+export function friendlyUploadError(e: unknown): string {
+  const m = e instanceof Error ? e.message : String(e ?? '');
+  if (/row-level security|violates row|not authorized|unauthorized|403/i.test(m)) {
+    return 'The upload was not allowed. Please check: 1) your email is confirmed, 2) you are logged in, 3) you have uploads left this month (free: 10, DiveING Plus: unlimited). Technical: ' + m;
+  }
+  if (/bucket.*not found|not found/i.test(m)) return 'The storage is not set up yet (bucket missing). Technical: ' + m;
+  if (/exceeded|too large|payload|413|size/i.test(m) && !/This video is too large/.test(m)) return 'The file is too big for the storage. Please use a smaller file. Technical: ' + m;
+  if (/failed to fetch|network|load failed/i.test(m)) return 'Network problem. Please check your connection and try again.';
+  return m || 'Upload failed.';
+}
+
 type Args = { file: File; spotId: string; caption: string; userId: string; plus?: boolean };
 
-export async function uploadMedia({ file, spotId, caption, userId, plus = false }: Args): Promise<void> {
+export async function uploadMedia(args: Args): Promise<void> {
+  try {
+    await uploadMediaInner(args);
+  } catch (e) {
+    throw new Error(friendlyUploadError(e));
+  }
+}
+
+async function uploadMediaInner({ file, spotId, caption, userId, plus = false }: Args): Promise<void> {
   const caps = videoCaps(plus);
   const cleanCaption = caption.trim() || null;
   const id = crypto.randomUUID();

@@ -17,6 +17,12 @@ const icon = (d: ReactNode) => (
 );
 
 const ICONS = {
+  chat: icon(
+    <>
+      <path d="M4 5h16v11H9l-5 4V5Z" />
+      <path d="M8 9.5h8M8 12.5h5" />
+    </>
+  ),
   home: icon(
     <>
       <path d="M3 10.5 12 3l9 7.5" />
@@ -95,6 +101,7 @@ export default function AppNav() {
       active: path.startsWith('/people') || (path.startsWith('/u/') && !onMe),
       node: ICONS.people,
     },
+    { key: 'chat', href: '/chat', label: 'Chat', active: path.startsWith('/chat'), node: ICONS.chat },
     {
       key: 'me',
       href: meHref,

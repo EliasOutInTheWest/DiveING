@@ -38,16 +38,10 @@ export default function MapSettings({
   value,
   onChange,
   showDepth,
-  canMove,
-  moveOn,
-  onToggleMove,
 }: {
   value: MapSettingsValue;
   onChange: (patch: Partial<MapSettingsValue>) => void;
   showDepth: boolean;
-  canMove: boolean; // admins only
-  moveOn: boolean;
-  onToggleMove: () => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -98,16 +92,6 @@ export default function MapSettings({
       )}
 
       <div className="flex items-center gap-1.5">
-        {canMove && (
-          <button
-            onClick={onToggleMove}
-            aria-pressed={moveOn}
-            title="Unlock the pins, then drag them to a new place"
-            className={`rounded-full px-3.5 py-2 text-xs font-bold shadow ${moveOn ? 'bg-orange-500 text-white' : 'bg-white text-gray-800 hover:bg-gray-100'}`}
-          >
-            {moveOn ? '✋ Move: ON (tap to lock)' : '✋ Move'}
-          </button>
-        )}
         <button
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
