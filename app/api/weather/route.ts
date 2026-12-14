@@ -55,7 +55,7 @@ export async function GET(req: Request) {
 
   // sea state (only when a sea grid cell is close by)
   let sea: WeatherData['sea'] = null;
-  let marineHours: Record<string, number | null> = {};
+  const marineHours: Record<string, number | null> = {};
   let tide: Tide | null = null;
   const marineDays: Record<string, { wave: number | null; period: number | null; swell: number | null }> = {};
   if (m.status === 'fulfilled') {

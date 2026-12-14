@@ -1,0 +1,75 @@
+-- =====================================================
+-- Vancouver Island shore dives (25 sites from your file Vancouver_Island_Shore_Dives.csv)
+-- Paste into Supabase > SQL Editor > New query > Run.
+-- Needs schema.sql, roles.sql and activities.sql to be run first.
+--
+-- What it does:
+--   1) Adds the sites that are NOT on the map yet (the check below skips a site when a spot with the
+--      same name, or a name that starts the same way, is already within 1.5 km).
+--   2) For the sites that ARE already on the map (most of them came with the earlier data files),
+--      it adds one extra paragraph "Local guide notes" (tide / current, features, source) to the
+--      description. Your existing text is never replaced, and the paragraph is added only once.
+-- Safe to run more than once.
+-- =====================================================
+
+-- One single statement (the Supabase editor does not keep temporary tables between statements).
+with vi_sites as (
+select * from (values
+  ('seed-vi-1', 'Ogden Point Breakwater', '800m granite breakwater wall, Giant Pacific Octopus, wolf eels, plumose anemones, lingcod, kelp forests. Entry: Shore. Conditions: Mild to moderate at outer end. Level in source: Beginner to Advanced. Nearest city: Victoria.', 'Local guide notes: Tide / current: Mild to moderate at outer end. Features: 800m granite breakwater wall, Giant Pacific Octopus, wolf eels, plumose anemones, lingcod, kelp forests. Source: Pacific Pro Dive / Frank White''s / Local Victoria Maps.', -123.3881, 48.4128, 33, 'advanced'),
+  ('seed-vi-2', 'Ten Mile Point (White Rock Rd)', 'Vertical rock cliff, bull kelp forests, Irish lords, decorator crabs, greenlings, cabezon, ecological reserve. Entry: Shore. Conditions: Strong currents; strict slack tide only. Level in source: Advanced. Nearest city: Victoria / Cadboro Bay.', 'Local guide notes: Tide / current: Strong currents; strict slack tide only. Features: Vertical rock cliff, bull kelp forests, Irish lords, decorator crabs, greenlings, cabezon, ecological reserve. Source: Vancouver Island Dive Sites / DiveWithMia.', -123.2653, 48.45, 30, 'advanced'),
+  ('seed-vi-3', 'Saxe Point Park', 'Easy park access, rocky reefs, kelp, nudibranchs, crabs, sculpins, great night dive. Entry: Shore. Conditions: Protected coves; watch outer current. Level in source: Beginner. Nearest city: Victoria / Esquimalt.', 'Local guide notes: Tide / current: Protected coves; watch outer current. Features: Easy park access, rocky reefs, kelp, nudibranchs, crabs, sculpins, great night dive. Source: Local Victoria Shore Guides.', -123.415, 48.4239, 18, 'beginner'),
+  ('seed-vi-4', 'Macaulay Point (Fleming Beach)', 'Beach/ramp entry, rocky reefs, octopuses, rockfish, harbor seals. Entry: Shore. Conditions: Mild to moderate. Level in source: Beginner to Intermediate. Nearest city: Victoria / Esquimalt.', 'Local guide notes: Tide / current: Mild to moderate. Features: Beach/ramp entry, rocky reefs, octopuses, rockfish, harbor seals. Source: Local Victoria Shore Guides.', -123.4075, 48.4192, 20, 'intermediate'),
+  ('seed-vi-5', 'Ross Bay Wreck (SS Trader)', 'Shallow historic wreck debris, kelp beds, crabs, greenlings. Entry: Shore. Conditions: Exposed to southern swell. Level in source: Beginner. Nearest city: Victoria.', 'Local guide notes: Tide / current: Exposed to southern swell. Features: Shallow historic wreck debris, kelp beds, crabs, greenlings. Source: Local Victoria Shore Guides.', -123.3431, 48.4094, 11, 'beginner'),
+  ('seed-vi-6', 'Willis Point', 'Deep fjord wall, cloud sponges, octopuses, squat lobsters, seasonal sixgill sharks. Entry: Shore. Conditions: Minimal current (fjord). Level in source: Intermediate to Advanced. Nearest city: Brentwood Bay / Victoria.', 'Local guide notes: Tide / current: Minimal current (fjord). Features: Deep fjord wall, cloud sponges, octopuses, squat lobsters, seasonal sixgill sharks. Source: Local Saanich Inlet Dive Guides.', -123.4856, 48.5806, 40, 'advanced'),
+  ('seed-vi-7', 'Henderson Point', 'Sloping cobble to terraced rock walls, stubby squid (night), wolf eels, cloud sponges. Entry: Shore. Conditions: Minimal current. Level in source: Beginner to Advanced. Nearest city: Brentwood Bay.', 'Local guide notes: Tide / current: Minimal current. Features: Sloping cobble to terraced rock walls, stubby squid (night), wolf eels, cloud sponges. Source: Local Saanich Inlet Dive Guides.', -123.4819, 48.5989, 36, 'advanced'),
+  ('seed-vi-8', 'McKenzie Bight', 'Hike-in shore access, terraced walls, plumose anemones, rockfish, octopuses. Entry: Shore. Conditions: Calm fjord waters. Level in source: Beginner to Intermediate. Nearest city: Victoria / Gowlland Tod.', 'Local guide notes: Tide / current: Calm fjord waters. Features: Hike-in shore access, terraced walls, plumose anemones, rockfish, octopuses. Source: Local Saanich Inlet Dive Guides.', -123.4733, 48.5667, 30, 'intermediate'),
+  ('seed-vi-9', 'Sluggett Point', 'Shallow rocky shelf (~15m off shore), sea stars, tube anemones, squat lobsters, wolf eel den ~80ft. Entry: Shore. Conditions: Calm waters. Level in source: Beginner to Intermediate. Nearest city: Brentwood Bay.', 'Local guide notes: Tide / current: Calm waters. Features: Shallow rocky shelf (~15m off shore), sea stars, tube anemones, squat lobsters, wolf eel den ~80ft. Source: DiveWithMia.', -123.47, 48.575, 27, 'intermediate'),
+  ('seed-vi-10', 'Tsartlip Boat Ramp', 'Easy ramp/dock entry, eelgrass slope, nudibranchs, rock cliff ~46ft with octopus dens. Entry: Shore. Conditions: Calm; watch boat traffic. Level in source: Beginner. Nearest city: Brentwood Bay.', 'Local guide notes: Tide / current: Calm; watch boat traffic. Features: Easy ramp/dock entry, eelgrass slope, nudibranchs, rock cliff ~46ft with octopus dens. Source: DiveWithMia.', -123.465, 48.5861, 18, 'beginner'),
+  ('seed-vi-11', 'Deep Cove (Wain Road)', 'Sandy slope to rocky reef, nudibranchs, octopuses, crabs, accessible shore entry. Entry: Shore. Conditions: Mild current. Level in source: Beginner to Intermediate. Nearest city: North Saanich.', 'Local guide notes: Tide / current: Mild current. Features: Sandy slope to rocky reef, nudibranchs, octopuses, crabs, accessible shore entry. Source: Local Saanich Shore Guides.', -123.4728, 48.6789, 24, 'intermediate'),
+  ('seed-vi-12', 'Octopus Point (Sansum Narrows)', 'High-energy wall, large Giant Pacific Octopuses, wolf eels. Entry: Shore. Conditions: Strong currents; slack tide only. Level in source: Advanced. Nearest city: Maple Bay / Duncan.', 'Local guide notes: Tide / current: Strong currents; slack tide only. Features: High-energy wall, large Giant Pacific Octopuses, wolf eels. Source: Cowichan Valley Dive Guides.', -123.5683, 48.7967, 33, 'advanced'),
+  ('seed-vi-13', 'Neck Point Park (Finn Beach)', 'Multiple coves, terraced walls, sea lions, wolf eels, octopuses, washrooms on site. Entry: Shore. Conditions: Watch currents off outer points. Level in source: Beginner to Advanced. Nearest city: Nanaimo.', 'Local guide notes: Tide / current: Watch currents off outer points. Features: Multiple coves, terraced walls, sea lions, wolf eels, octopuses, washrooms on site. Source: Nanaimo Dive Outfitters / ScubaBC.', -123.9639, 49.2356, 27, 'advanced'),
+  ('seed-vi-14', 'Fillinger Point', 'Short path from Fillinger Cres, mini wall & sandy flats, ruby & GPO octopuses, stubby squid, nudibranchs. Entry: Shore. Conditions: Protected; minimal current. Level in source: Beginner / Night. Nearest city: Nanaimo.', 'Local guide notes: Tide / current: Protected; minimal current. Features: Short path from Fillinger Cres, mini wall & sandy flats, ruby & GPO octopuses, stubby squid, nudibranchs. Source: Nanaimo Dive Outfitters.', -123.9615, 49.2225, 12, 'beginner'),
+  ('seed-vi-15', 'Charlaine Boat Ramp', 'Next to Neck Point, sand & eelgrass toward Shack Island, nudibranchs, sea stars, night dives. Entry: Shore. Conditions: No significant current; watch boat traffic. Level in source: Beginner / Night. Nearest city: Nanaimo.', 'Local guide notes: Tide / current: No significant current; watch boat traffic. Features: Next to Neck Point, sand & eelgrass toward Shack Island, nudibranchs, sea stars, night dives. Source: DiveConnect / Nanaimo Dive Outfitters.', -123.972, 49.233, 10, 'beginner'),
+  ('seed-vi-16', 'Madrona Point (Madrona Walls)', 'Small Wall, Mid Wall, Maze (~60ft) & Main Wall (~90ft), GPOs, wolf eels, nudibranchs, boot sponges. Entry: Shore. Conditions: Plan around slack/tides; slippery entry. Level in source: Open Water to Advanced. Nearest city: Nanoose Bay.', 'Local guide notes: Tide / current: Plan around slack/tides; slippery entry. Features: Small Wall, Mid Wall, Maze (~60ft) & Main Wall (~90ft), GPOs, wolf eels, nudibranchs, boot sponges. Source: Pacific Pro Dive / Nanaimo Dive Outfitters / Carly Carey.', -124.2361, 49.3175, 27, 'advanced'),
+  ('seed-vi-17', 'Oak Leaf Park (Es-hw Sme~nts)', 'Big Bay, Main Wall, Pinnacle & Deep Wall; lumpsuckers (winter), octopuses, rockfish, cloud/boot sponges. Entry: Shore. Conditions: Best at higher slack; watch surge/current on right wall. Level in source: Beginner to Advanced. Nearest city: Nanoose Bay.', 'Local guide notes: Tide / current: Best at higher slack; watch surge/current on right wall. Features: Big Bay, Main Wall, Pinnacle & Deep Wall; lumpsuckers (winter), octopuses, rockfish, cloud/boot sponges. Source: Pacific Pro Dive / Nanaimo Dive Outfitters.', -124.205, 49.315, 27, 'advanced'),
+  ('seed-vi-18', 'Tyee Cove', 'Sheltered training bay & wall, washrooms/picnic area nearby, chimney sponges, octopuses, crabs. Entry: Shore. Conditions: Protected cove; slack preferred on wall. Level in source: Beginner / Training. Nearest city: Nanoose Bay.', 'Local guide notes: Tide / current: Protected cove; slack preferred on wall. Features: Sheltered training bay & wall, washrooms/picnic area nearby, chimney sponges, octopuses, crabs. Source: Pacific Pro Dive / Nanaimo Dive Outfitters / Carly Carey.', -124.1611, 49.2667, 27, 'beginner'),
+  ('seed-vi-19', 'Cottam Point', 'Rocky entry, steep drop-offs, cloud sponges at depth, winter sea lions, rockfish, nudibranchs. Entry: Shore. Conditions: Mild current; exposed to wind. Level in source: Intermediate. Nearest city: Nanoose Bay.', 'Local guide notes: Tide / current: Mild current; exposed to wind. Features: Rocky entry, steep drop-offs, cloud sponges at depth, winter sea lions, rockfish, nudibranchs. Source: Nanaimo Dive Outfitters / Carly Carey.', -124.2181, 49.3106, 30, 'intermediate'),
+  ('seed-vi-20', 'Dolphin Beach (Dolphin Dive)', 'Pebble entry, boulder gradient to right, octopuses, popular night dive. Entry: Shore. Conditions: Mild; high tide recommended for entry. Level in source: Beginner to Intermediate. Nearest city: Nanoose Bay / Fairwinds.', 'Local guide notes: Tide / current: Mild; high tide recommended for entry. Features: Pebble entry, boulder gradient to right, octopuses, popular night dive. Source: Pacific Pro Dive / Nanaimo Dive Outfitters / Carly Carey.', -124.185, 49.312, 18, 'intermediate'),
+  ('seed-vi-21', 'Wall Beach', 'Easy beach access, north shoreline structure, shallow reef & marine life. Entry: Shore. Conditions: Calm / sheltered. Level in source: Beginner. Nearest city: Nanoose Bay.', 'Local guide notes: Tide / current: Calm / sheltered. Features: Easy beach access, north shoreline structure, shallow reef & marine life. Source: Nanaimo Dive Outfitters / Carly Carey.', -124.172, 49.288, 12, 'beginner'),
+  ('seed-vi-22', 'Singing Sands (Comox)', 'Short pebble walk at end of Singing Sand Rd, head north to ~30ft sunken yacht at ~70ft. Entry: Shore. Conditions: Strong currents; strict slack tide & SMB required. Level in source: Intermediate. Nearest city: Comox.', 'Local guide notes: Tide / current: Strong currents; strict slack tide & SMB required. Features: Short pebble walk at end of Singing Sand Rd, head north to ~30ft sunken yacht at ~70ft. Source: Pacific Pro Dive.', -124.892, 49.644, 21, 'intermediate'),
+  ('seed-vi-23', 'Argonaut Wharf (''Argo'')', 'Wharf pilings artificial reef, octopuses, painted anemones, sculpins, nudibranchs, red Irish lords, lingcod. Entry: Shore. Conditions: Challenging currents; slack tide required. Level in source: Beginner to Intermediate. Nearest city: Campbell River.', 'Local guide notes: Tide / current: Challenging currents; slack tide required. Features: Wharf pilings artificial reef, octopuses, painted anemones, sculpins, nudibranchs, red Irish lords, lingcod. Source: Pacific Pro Dive.', -125.2389, 50.0111, 14, 'intermediate'),
+  ('seed-vi-24', 'Whiskey Point (Copper Cliffs)', 'Vertical cliffs, soft corals, sponges, red Irish lords. Entry: Shore. Conditions: Moderate to strong current. Level in source: Intermediate to Advanced. Nearest city: Quadra Island / Campbell River.', 'Local guide notes: Tide / current: Moderate to strong current. Features: Vertical cliffs, soft corals, sponges, red Irish lords. Source: Campbell River Dive Guides.', -125.2222, 50.05, 30, 'advanced'),
+  ('seed-vi-25', 'China Creek Wall & Wreck', 'Shore entry near campground, sunken cabin cruiser, deep wall with cloud sponges and prawns. Entry: Shore. Conditions: Calm inlet waters. Level in source: Beginner to Advanced. Nearest city: Port Alberni.', 'Local guide notes: Tide / current: Calm inlet waters. Features: Shore entry near campground, sunken cabin cruiser, deep wall with cloud sponges and prawns. Source: West Coast BC Dive Guides.', -124.7917, 49.1556, 30, 'advanced')
+) as v(id, name, description, notes, lng, lat, depth, level)
+),
+new_spots as (
+  -- 1) new dive spots
+  insert into public.spots (osm_id, name, description, location, max_depth_m, level, country_code, best_season, activity)
+  select v.id, v.name, v.description,
+         st_setsrid(st_makepoint(v.lng, v.lat), 4326)::geography,
+         v.depth, v.level, 'CA', null, 'diving'
+  from vi_sites v
+  where not exists (
+    select 1 from public.spots s
+    where st_dwithin(s.location, st_setsrid(st_makepoint(v.lng, v.lat), 4326)::geography, 1500)
+      and (lower(s.name) = lower(v.name)
+           or lower(v.name) like lower(s.name) || '%'
+           or lower(s.name) like lower(v.name) || '%')
+  )
+  on conflict (osm_id) do nothing
+  returning id
+)
+-- 2) extra notes for spots that already exist
+update public.spots s
+set description = coalesce(nullif(s.description, ''), '') ||
+                  case when coalesce(s.description, '') = '' then '' else E'\n\n' end || v.notes
+from vi_sites v
+where coalesce(s.osm_id, '') not like 'seed-vi-%'
+  and coalesce(s.description, '') not like '%Local guide notes:%'
+  and st_dwithin(s.location, st_setsrid(st_makepoint(v.lng, v.lat), 4326)::geography, 1500)
+  and (lower(s.name) = lower(v.name)
+       or lower(v.name) like lower(s.name) || '%'
+       or lower(s.name) like lower(v.name) || '%');
+
+-- how many of the 25 sites were added as new spots?
+select count(*) as new_spots_added from public.spots where osm_id like 'seed-vi-%';
