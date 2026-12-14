@@ -131,17 +131,27 @@ export function friendlyUploadError(e: unknown): string {
   return m || 'Upload failed.';
 }
 
-type Args = { file: File; spotId: string; caption: string; userId: string; plus?: boolean };
+type Args = { file: File; spotId: string; caption: string; userId: string; plus?: boolean; onStep?: (text: string) => void };
 
 export async function uploadMedia(args: Args): Promise<void> {
   try {
-    await uploadMediaInner(args);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('The upload is taking too long. Please check your connection and try a smaller file.')), 120000);
+    });
+    try {
+      await Promise.race([uploadMediaInner(args), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
   } catch (e) {
+    console.error('upload failed:', e);
     throw new Error(friendlyUploadError(e));
   }
 }
 
-async function uploadMediaInner({ file, spotId, caption, userId, plus = false }: Args): Promise<void> {
+async function uploadMediaInner({ file, spotId, caption, userId, plus = false, onStep }: Args): Promise<void> {
+  onStep?.('Checking your file…');
   const caps = videoCaps(plus);
   const cleanCaption = caption.trim() || null;
   const id = crypto.randomUUID();
@@ -155,6 +165,7 @@ async function uploadMediaInner({ file, spotId, caption, userId, plus = false }:
     }
 
     const { duration, poster } = await probeVideo(file, caps.seconds);
+    onStep?.('Uploading video…');
 
     const videoPath = `${userId}/${id}.${kind.ext}`;
     const posterPath = `${userId}/${id}_p.jpg`;
@@ -193,7 +204,9 @@ async function uploadMediaInner({ file, spotId, caption, userId, plus = false }:
   // ---------- photo ----------
   if (file.size > MAX_IMAGE_BYTES) throw new Error('This file is too large (max. 25 MB).');
 
+  onStep?.('Shrinking the photo…');
   const { full, thumb } = await resizeImage(file);
+  onStep?.('Uploading photo…');
   const path = `${userId}/${id}.${full.ext}`;
   const tPath = `${userId}/${id}_t.${thumb.ext}`;
   const contentType = full.ext === 'webp' ? 'image/webp' : 'image/jpeg';
@@ -207,6 +220,7 @@ async function uploadMediaInner({ file, spotId, caption, userId, plus = false }:
     throw new Error(up2.error.message);
   }
 
+  onStep?.('Saving your post…');
   const { error: dbErr } = await supabase.from('media').insert({
     spot_id: spotId,
     type: 'image',

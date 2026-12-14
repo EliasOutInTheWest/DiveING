@@ -27,6 +27,7 @@ export default function UploadPanel({ onClose, onUploaded }: Props) {
   const [caption, setCaption] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [step, setStep] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   useDirtyFlag('feed-upload', file !== null || caption.trim() !== '');
 
@@ -67,13 +68,14 @@ export default function UploadPanel({ onClose, onUploaded }: Props) {
     setBusy(true);
     setError('');
     try {
-      await uploadMedia({ file, spotId, caption, userId: user.id, plus: isPlus });
+      await uploadMedia({ file, spotId, caption, userId: user.id, plus: isPlus, onStep: setStep });
       onUploaded();
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Upload failed.');
     } finally {
       setBusy(false);
+      setStep('');
     }
   }
 
@@ -200,7 +202,13 @@ export default function UploadPanel({ onClose, onUploaded }: Props) {
           to keep private.
         </p>
 
-        {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+        {busy && step && <p className="mt-2 text-xs text-sky-700">⏳ {step}</p>}
+        {!busy && (!file || !spotId) && (
+          <p className="mt-2 text-xs text-orange-600">
+            {!spotId ? 'Step 1: choose a dive spot from the list.' : 'Step 2: choose a photo or video.'} Then the Post button works.
+          </p>
+        )}
+        {error && <p role="alert" className="mt-2 rounded bg-red-500/10 px-2 py-1 text-xs text-red-600">{error}</p>}
 
         <div className="mt-4 flex gap-2">
           <button
