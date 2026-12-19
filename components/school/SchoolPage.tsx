@@ -372,7 +372,7 @@ function TeamEditor({ school, team, reload }: { school: School; team: Member[]; 
         <select value={role} onChange={(e) => setRole(e.target.value)} style={{ border: '1px solid #cfdbe3', borderRadius: 8, padding: 4, fontSize: 12 }}><option value="member">Member</option><option value="admin">Admin</option></select>
         <button type="button" className="sp-btn dark" style={{ background: '#0a2234', padding: '6px 14px' }} disabled={!name.trim()} onClick={() => run(supabase.rpc('school_add_member', { p_school: school.id, p_username: name, p_role: role })).then(() => setName(''))}>Add</button>
       </div>
-      {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
+      {err && <p className="sp-err">{err}</p>}
     </div>
   );
 }
@@ -514,7 +514,7 @@ function Branding({ school, design, setDesign, library, team, reload, onDone }: 
 
       {tab === 'team' && <TeamEditor school={school} team={team} reload={reload} />}
 
-      {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
+      {err && <p className="sp-err">{err}</p>}
       <div className="mt-3 flex gap-2"><button className="sp-btn dark" style={{ background: '#0a2234' }} disabled={busy} onClick={save}>{busy ? 'Working…' : 'Save design'}</button><button className="sp-btn line" onClick={onDone}>Cancel</button></div>
     </div>
   );
