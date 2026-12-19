@@ -16,16 +16,16 @@ type School = {
   id: string; name: string; description: string | null; lat: number; lng: number; website: string | null; phone: string | null; email: string | null;
   address?: string | null; hours?: string | null; languages?: string | null; activity?: string | null;
   tagline?: string | null; badges?: string[] | null; services?: string[] | null; founded_year?: number | null;
-  accent?: string | null; logo_path?: string | null; cover_path?: string | null; bg_path?: string | null; theme?: Theme | null;
+  accent?: string | null; logo_path?: string | null; cover_path?: string | null; bg_path?: string | null; theme?: Theme | null; show?: Record<string, boolean> | null;
 };
 type Offer = { id: string; kind: 'course' | 'dropin'; title: string; description: string | null; price: number | null; currency: string; duration: string | null; schedule: string | null; dates: string[]; category?: string | null; level_label?: string | null };
-type Member = { user_id: string; username: string; avatar_url: string | null; role: string; title?: string | null };
+type Member = { user_id: string; username: string; avatar_url: string | null; role: string; title?: string | null; is_owner?: boolean };
 type SchoolPhoto = { id: string; spot_id: string | null; path: string };
 type Theme = {
   acc?: string; bg?: string; card?: string; ink?: string; muted?: string; hero?: string; heroInk?: string; btn?: string; btnInk?: string;
   field?: string; fieldInk?: string; fieldLine?: string; radius?: number; font?: string; veil?: number;
 };
-type Design = { theme: Theme; accent: string; logo: string | null; cover: string | null; bg: string | null };
+type Design = { show: Record<string, boolean>; theme: Theme; accent: string; logo: string | null; cover: string | null; bg: string | null };
 type Stats = { followers: number; alumni: number; i_follow: boolean; i_trained: boolean };
 
 const BUCKET = 'school-photos';
@@ -121,7 +121,7 @@ export default function SchoolPage({ id }: { id: string }) {
     .flatMap((o) => (o.dates?.length ? o.dates.map((d) => ({ o, d })) : [{ o, d: '' }]))
     .filter((e) => !e.d || e.d >= todayStr())
     .sort((a, b) => (a.d || '9').localeCompare(b.d || '9'));
-  const lead = team.find((t) => t.role === 'admin');
+  const lead = team.find((t) => t.is_owner) ?? team.find((t) => t.role === 'admin');
 
   async function toggle(table: 'school_follows' | 'school_alumni', on: boolean) {
     if (!user) { setMsg('Please sign in first.'); return; }
@@ -139,8 +139,9 @@ export default function SchoolPage({ id }: { id: string }) {
   if (!school || state === 'missing') return <p className="p-6 text-sm text-gray-600">School not found. <Link href="/map" className="underline">Back to the map</Link></p>;
 
   const act = activityOf(school.activity);
-  const d: Design = design ?? { theme: school.theme ?? {}, accent: school.accent ?? 'teal', logo: school.logo_path ?? null, cover: school.cover_path ?? null, bg: school.bg_path ?? null };
+  const d: Design = design ?? { show: school.show ?? {}, theme: school.theme ?? {}, accent: school.accent ?? 'teal', logo: school.logo_path ?? null, cover: school.cover_path ?? null, bg: school.bg_path ?? null };
   const t = d.theme;
+  const on = (k: string) => d.show[k] !== false;
   const vars: Record<string, string> = {};
   const put = (k: string, v: string | number | undefined, unit = '') => { if (v !== undefined && v !== '') vars[k] = `${v}${unit}`; };
   put('--acc', t.acc); put('--bg', t.bg); put('--card', t.card); put('--ink', t.ink); put('--muted', t.muted); put('--hero', t.hero); put('--hero-ink', t.heroInk);
@@ -168,11 +169,11 @@ export default function SchoolPage({ id }: { id: string }) {
             </div>
             <h1 className="sp-name">{school.name}</h1>
             {school.tagline && <p className="sp-tag">{school.tagline}</p>}
-            <div className="sp-stats"><span>{act.emoji} {act.provider}</span><span>{stats.followers} followers</span><span>{stats.alumni} trained here</span></div>
+            <div className="sp-stats"><span>{act.emoji} {act.provider}</span>{on('stats') && <><span>{stats.followers} followers</span><span>{stats.alumni} trained here</span></>}</div>
           </div>
           <div className="sp-cta">
-            <button className="sp-btn acc" onClick={book}>Book a course</button>
-            <button className="sp-btn" onClick={() => toggle('school_follows', stats.i_follow)}>{stats.i_follow ? '✓ Following' : '+ Follow'}</button>
+            {on('courses') && <button className="sp-btn acc" onClick={book}>Book a course</button>}
+            {on('follow') && <button className="sp-btn" onClick={() => toggle('school_follows', stats.i_follow)}>{stats.i_follow ? '✓ Following' : '+ Follow'}</button>}
             <Link className="sp-btn" href={`/map?school=${school.id}`}>View on map</Link>
           </div>
         </div>
@@ -180,13 +181,13 @@ export default function SchoolPage({ id }: { id: string }) {
 
       <div className="sp-body">
         {msg && <p className="mx-auto mb-3 max-w-5xl rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">{msg}</p>}
-        {isAdmin && edit && <Branding school={school} design={d} setDesign={setDesign} library={photos.map((p) => p.path)} onDone={() => { setEdit(false); setDesign(null); load(); }} />}
+        {isAdmin && edit && <Branding school={school} design={d} setDesign={setDesign} team={team} reload={load} library={photos.map((p) => p.path)} onDone={() => { setEdit(false); setDesign(null); load(); }} />}
 
         <div className="sp-grid">
           <div>
-            {school.description && <div className="sp-card"><h2>About</h2><p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{school.description}</p></div>}
+            {on('about') && school.description && <div className="sp-card"><h2>About</h2><p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{school.description}</p></div>}
 
-            <div className="sp-card" id="sp-courses">
+            {on('courses') && <div className="sp-card" id="sp-courses">
               <div className="sp-row"><h2>Courses</h2><span className="sp-sub">{courses.length} available</span></div>
               {courses.length > 1 && (
                 <div className="sp-chips">
@@ -215,9 +216,9 @@ export default function SchoolPage({ id }: { id: string }) {
                   )}
                 </div>
               ))}
-            </div>
+            </div>}
 
-            {favSpots.length > 0 && (
+            {on('spots') && favSpots.length > 0 && (
               <div className="sp-card">
                 <h2>Our favourite spots</h2>
                 <div className="sp-spots">
@@ -239,7 +240,7 @@ export default function SchoolPage({ id }: { id: string }) {
               </div>
             )}
 
-            <div className="sp-card">
+            {on('events') && <div className="sp-card">
               <h2>Events &amp; drop-in dates</h2>
               {events.length === 0 && <p className="sp-empty">No upcoming dates. Follow the school to see new ones.</p>}
               {events.slice(0, 12).map(({ o, d }, i) => {
@@ -252,9 +253,9 @@ export default function SchoolPage({ id }: { id: string }) {
                   </div>
                 );
               })}
-            </div>
+            </div>}
 
-            {photos.length > 0 && (
+            {on('photos') && photos.length > 0 && (
               <div className="sp-card">
                 <h2>Photos</h2>
                 <div className="sp-gallery">
@@ -266,42 +267,42 @@ export default function SchoolPage({ id }: { id: string }) {
 
           <aside>
             <div className="sp-card">
-              <div className="sp-map"><span className="sp-pin" /></div>
+              {on('map') && <div className="sp-map"><span className="sp-pin" /></div>}
               <ul className="sp-info">
-                {school.address && <li>📍 <span>{school.address}</span></li>}
-                {school.phone && <li>📞 <a href={`tel:${school.phone}`}>{school.phone}</a></li>}
-                {school.email && <li>✉️ <a href={`mailto:${school.email}`}>{school.email}</a></li>}
-                {school.hours && <li>🕒 <span className="whitespace-pre-line">{school.hours}</span></li>}
-                {school.languages && <li>🗣 <span>{school.languages}</span></li>}
+                {on('address') && school.address && <li>📍 <span>{school.address}</span></li>}
+                {on('phone') && school.phone && <li>📞 <a href={`tel:${school.phone}`}>{school.phone}</a></li>}
+                {on('email') && school.email && <li>✉️ <a href={`mailto:${school.email}`}>{school.email}</a></li>}
+                {on('hours') && school.hours && <li>🕒 <span className="whitespace-pre-line">{school.hours}</span></li>}
+                {on('languages') && school.languages && <li>🗣 <span>{school.languages}</span></li>}
               </ul>
               <Link className="sp-btn dark" style={{ marginTop: 12, display: 'flex' }} href={`/map?school=${school.id}`}>Open on the map</Link>
-              {school.website && <a className="sp-btn line" style={{ marginTop: 8, display: 'flex' }} href={school.website} target="_blank" rel="noreferrer">Visit website</a>}
+              {on('website') && school.website && <a className="sp-btn line" style={{ marginTop: 8, display: 'flex' }} href={school.website} target="_blank" rel="noreferrer">Visit website</a>}
             </div>
 
-            {(school.services ?? []).length > 0 && (
+            {on('shop') && (school.services ?? []).length > 0 && (
               <div className="sp-card"><h2>At the shop</h2><div className="sp-tags">{(school.services ?? []).map((s) => <span key={s} className="sp-tag-pill">{s}</span>)}</div></div>
             )}
 
-            {team.length > 0 && (
+            {on('team') && team.length > 0 && (
               <div className="sp-card">
                 <h2>The team</h2>
                 <div className="sp-team">
                   {team.map((m) => (
                     <Link key={m.user_id} href={`/u/${m.username}`} className="sp-person">
                       <Avatar name={m.username} path={m.avatar_url} size={40} />
-                      <span><b>{m.username}</b><span>{m.title || (m.role === 'admin' ? 'School admin' : 'Team')}</span></span>
+                      <span><b>{m.username}</b><span>{m.title || (m.is_owner ? 'Owner' : m.role === 'admin' ? 'School admin' : 'Team')}</span></span>
                     </Link>
                   ))}
                 </div>
-                {lead && <Link className="sp-btn dark" style={{ marginTop: 12, display: 'flex' }} href={`/chat?with=${lead.username}`}>Message the school</Link>}
+                {on('message') && lead && <Link className="sp-btn dark" style={{ marginTop: 12, display: 'flex' }} href={`/chat?with=${lead.username}`}>Message the school</Link>}
               </div>
             )}
 
-            <div className="sp-card sp-trained">
+            {on('trained') && <div className="sp-card sp-trained">
               <h2>Trained at {school.name}?</h2>
               <p>Add it to your profile so other divers see where you learned.</p>
               <button className="sp-btn acc" style={{ width: '100%' }} onClick={() => toggle('school_alumni', stats.i_trained)}>{stats.i_trained ? '✓ On my profile' : 'Add to my profile'}</button>
-            </div>
+            </div>}
           </aside>
         </div>
 
@@ -327,12 +328,61 @@ const COLOR_FIELDS: [keyof Theme, string, string][] = [
   ['field', 'Text fields', '#ffffff'], ['fieldInk', 'Text field text', '#12212c'], ['fieldLine', 'Text field border', '#cfdbe3'],
 ];
 
-function Branding({ school, design, setDesign, library, onDone }: { school: School; design: Design; setDesign: (d: Design) => void; library: string[]; onDone: () => void }) {
+const SHOW_GROUPS: [string, [string, string][]][] = [
+  ['Sections', [['about', 'About'], ['courses', 'Courses'], ['spots', 'Favourite spots'], ['events', 'Events & drop-ins'], ['photos', 'Photos'], ['shop', 'At the shop'], ['team', 'The team'], ['trained', '“Trained here” card']]],
+  ['Header', [['stats', 'Follower numbers'], ['follow', 'Follow button']]],
+  ['Contact box', [['map', 'Map picture'], ['address', 'Address'], ['phone', 'Phone'], ['email', 'Email'], ['hours', 'Opening hours'], ['languages', 'Languages'], ['website', 'Website button'], ['message', '“Message the school” button']]],
+];
+
+// who is on the team, their titles, who owns the school
+function TeamEditor({ school, team, reload }: { school: School; team: Member[]; reload: () => void }) {
+  const { user, isAdmin: siteAdmin } = useAuth();
+  const [name, setName] = useState('');
+  const [role, setRole] = useState('member');
+  const [err, setErr] = useState('');
+  const iAmOwner = !!team.find((m) => m.is_owner && m.user_id === user?.id) || !team.some((m) => m.is_owner) || siteAdmin;
+  async function run(q: PromiseLike<{ error: { message: string } | null }>) {
+    setErr('');
+    const { error } = await q;
+    if (error) setErr(error.message.includes('school_set_owner') || error.message.includes('is_owner') ? 'Run database/24-school-owner-and-visibility.sql in Supabase first.' : error.message);
+    else reload();
+  }
+  return (
+    <div>
+      <p style={{ fontSize: 12, color: '#5b6e7b' }}>The owner is shown first and receives “Message the school”. Titles appear under the names on the page.</p>
+      {team.map((m) => (
+        <div key={m.user_id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', borderTop: '1px solid #e0e9ee', padding: '8px 0', color: '#12212c' }}>
+          <Avatar name={m.username} path={m.avatar_url} size={32} />
+          <b style={{ fontSize: 13, minWidth: 80 }}>{m.username}{m.is_owner ? ' 👑' : ''}</b>
+          <input type="text" defaultValue={m.title ?? ''} maxLength={40} placeholder="Title (Owner, Instructor…)" style={{ flex: '1 1 9rem', border: '1px solid #cfdbe3', borderRadius: 8, padding: '4px 8px', fontSize: 13 }}
+            onBlur={(e) => e.target.value !== (m.title ?? '') && run(supabase.rpc('school_set_title', { p_school: school.id, p_user: m.user_id, p_title: e.target.value }))} />
+          {!m.is_owner && (
+            <>
+              <select value={m.role} style={{ border: '1px solid #cfdbe3', borderRadius: 8, padding: 4, fontSize: 12 }} onChange={(e) => run(supabase.rpc('school_add_member', { p_school: school.id, p_username: m.username, p_role: e.target.value }))}>
+                <option value="admin">Admin</option><option value="member">Member</option>
+              </select>
+              {iAmOwner && <button type="button" className="sp-btn line" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => confirm(`Make ${m.username} the owner of ${school.name}?`) && run(supabase.rpc('school_set_owner', { p_school: school.id, p_user: m.user_id }))}>Make owner</button>}
+              <button type="button" className="sp-btn line" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => confirm(`Remove ${m.username}?`) && run(supabase.rpc('school_remove_member', { p_school: school.id, p_user: m.user_id }))}>Remove</button>
+            </>
+          )}
+        </div>
+      ))}
+      <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+        <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Add person by username" style={{ flex: '1 1 10rem', border: '1px solid #cfdbe3', borderRadius: 8, padding: '6px 9px', fontSize: 13, color: '#12212c' }} />
+        <select value={role} onChange={(e) => setRole(e.target.value)} style={{ border: '1px solid #cfdbe3', borderRadius: 8, padding: 4, fontSize: 12 }}><option value="member">Member</option><option value="admin">Admin</option></select>
+        <button type="button" className="sp-btn dark" style={{ background: '#0a2234', padding: '6px 14px' }} disabled={!name.trim()} onClick={() => run(supabase.rpc('school_add_member', { p_school: school.id, p_username: name, p_role: role })).then(() => setName(''))}>Add</button>
+      </div>
+      {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
+    </div>
+  );
+}
+
+function Branding({ school, design, setDesign, library, team, reload, onDone }: { school: School; design: Design; setDesign: (d: Design) => void; library: string[]; team: Member[]; reload: () => void; onDone: () => void }) {
   const [f, setF] = useState({
     tagline: school.tagline ?? '', badges: (school.badges ?? []).join(', '), services: (school.services ?? []).join(', '),
     year: school.founded_year ? String(school.founded_year) : '', description: school.description ?? '',
   });
-  const [tab, setTab] = useState<'look' | 'images' | 'text'>('look');
+  const [tab, setTab] = useState<'look' | 'images' | 'text' | 'show' | 'team'>('look');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const th = design.theme;
@@ -358,10 +408,10 @@ function Branding({ school, design, setDesign, library, onDone }: { school: Scho
     const { error } = await supabase.from('schools').update({
       tagline: f.tagline.trim() || null, badges: csv(f.badges, 6), services: csv(f.services, 14),
       founded_year: year && year >= 1900 && year <= 2100 ? year : null, accent: design.accent, description: f.description.trim() || null,
-      logo_path: design.logo, cover_path: design.cover, bg_path: design.bg, theme: design.theme,
+      logo_path: design.logo, cover_path: design.cover, bg_path: design.bg, theme: design.theme, show: design.show,
     }).eq('id', school.id);
     setBusy(false);
-    if (error) setErr(error.message.includes('column') ? 'Run database/22-school-pages.sql and database/23-school-theme.sql in Supabase first.' : error.message);
+    if (error) setErr(error.message.includes('column') ? 'Run database/22, 23 and 24 (school pages, theme, owner) in Supabase first.' : error.message);
     else onDone();
   }
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -386,7 +436,7 @@ function Branding({ school, design, setDesign, library, onDone }: { school: Scho
       <h2 className="text-lg font-extrabold">Design this page</h2>
       <p style={{ fontSize: 12, color: '#5b6e7b' }}>Changes show live on the page below. Nothing is saved until you press Save.</p>
       <div className="sp-tabs">
-        {([['look', '🎨 Colours & style'], ['images', '🖼 Pictures'], ['text', '✏️ Text']] as const).map(([k, l]) => (
+        {([['look', '🎨 Colours & style'], ['images', '🖼 Pictures'], ['text', '✏️ Text'], ['show', '👁 What to show'], ['team', '👥 Team & owner']] as const).map(([k, l]) => (
           <button key={k} className="sp-chip" aria-pressed={tab === k} onClick={() => setTab(k)} style={{ color: tab === k ? '#fff' : '#12212c', background: tab === k ? '#0a2234' : '#fff' }}>{l}</button>
         ))}
       </div>
@@ -443,6 +493,26 @@ function Branding({ school, design, setDesign, library, onDone }: { school: Scho
           <label>About text<textarea rows={4} value={f.description} onChange={set('description')} /></label>
         </div>
       )}
+
+      {tab === 'show' && (
+        <div>
+          <p style={{ fontSize: 12, color: '#5b6e7b' }}>Tick what visitors should see on the page.</p>
+          {SHOW_GROUPS.map(([group, items]) => (
+            <div key={group} className="mt-2">
+              <b style={{ fontSize: 12 }}>{group}</b>
+              <div className="sp-grid2">
+                {items.map(([k, l]) => (
+                  <label key={k} style={{ display: 'flex', gap: 6, alignItems: 'center', color: '#12212c', fontSize: 13 }}>
+                    <input type="checkbox" checked={design.show[k] !== false} onChange={(e) => setDesign({ ...design, show: { ...design.show, [k]: e.target.checked } })} />{l}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'team' && <TeamEditor school={school} team={team} reload={reload} />}
 
       {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
       <div className="mt-3 flex gap-2"><button className="sp-btn dark" style={{ background: '#0a2234' }} disabled={busy} onClick={save}>{busy ? 'Working…' : 'Save design'}</button><button className="sp-btn line" onClick={onDone}>Cancel</button></div>
