@@ -42,7 +42,7 @@ export default function MapDemo() {
           Switch an activity on and the pins for everything else fade out. Your choice is saved to your profile, and the
           feed follows it too.
         </p>
-        <ActivityChips value={chosen} onChange={setChosen} className="mt-5" />
+        <ActivityChips light value={chosen} onChange={setChosen} className="mt-5" />
         <p className="lp-count" aria-live="polite">
           {shown} of {PINS.length} example spots shown
         </p>
