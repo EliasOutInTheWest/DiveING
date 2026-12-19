@@ -91,12 +91,12 @@ export default function SchoolPro({ schoolId, spots, onSelectSpot }: { schoolId:
   }
 
   // ----- offers -----
-  const [of, setOf] = useState({ title: '', price: '', currency: 'USD', duration: '', schedule: '', description: '', date: '', dates: [] as string[] });
+  const [of, setOf] = useState({ title: '', price: '', currency: 'USD', duration: '', schedule: '', description: '', date: '', dates: [] as string[], category: 'scuba', level: '' });
   async function addOffer(kind: 'course' | 'dropin') {
     const price = of.price.trim() === '' ? null : Number(of.price);
     if (price !== null && !(price >= 0)) return setErr('Please enter a valid price.');
     const { error } = await supabase.from('school_offers').insert({
-      school_id: schoolId, kind, title: of.title.trim(), price, currency: of.currency, duration: of.duration.trim() || null,
+      school_id: schoolId, kind, title: of.title.trim(), ...(kind === 'course' ? { category: of.category, level_label: of.level.trim() || null } : {}), price, currency: of.currency, duration: of.duration.trim() || null,
       schedule: of.schedule.trim() || null, description: of.description.trim() || null, dates: of.dates,
     });
     if (!fail(error)) {
@@ -210,6 +210,14 @@ export default function SchoolPro({ schoolId, spots, onSelectSpot }: { schoolId:
             <input className={inputCls} type="number" min={0} step="0.01" placeholder="Price" value={of.price} onChange={(e) => setOf({ ...of, price: e.target.value })} />
             <select className="rounded border border-gray-300 px-2 text-sm" value={of.currency} onChange={(e) => setOf({ ...of, currency: e.target.value })}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select>
           </div>
+          {kind === 'course' && (
+            <div className="flex gap-2">
+              <select className="rounded border border-gray-300 px-2 text-sm" value={of.category} onChange={(e) => setOf({ ...of, category: e.target.value })}>
+                <option value="scuba">Scuba</option><option value="tec">Tec</option><option value="freediving">Freediving</option><option value="snorkel">Snorkel &amp; more</option><option value="other">Other</option>
+              </select>
+              <input className={inputCls} placeholder="Level tag (e.g. Beginner)" maxLength={30} value={of.level} onChange={(e) => setOf({ ...of, level: e.target.value })} />
+            </div>
+          )}
           <div className="flex gap-2">
             <input className={inputCls} placeholder="Duration (e.g. 3 days)" maxLength={60} value={of.duration} onChange={(e) => setOf({ ...of, duration: e.target.value })} />
             <input className={inputCls} placeholder="Schedule (e.g. every Sat 9:00)" maxLength={200} value={of.schedule} onChange={(e) => setOf({ ...of, schedule: e.target.value })} />

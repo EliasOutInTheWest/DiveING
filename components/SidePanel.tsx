@@ -465,6 +465,11 @@ export default function SidePanel({
               </div>
             ))}
 
+          {kind === 'school' && !editing && !drawing && (
+            <a href={`/school/${item.id}`} className="mb-3 block rounded-lg bg-teal-600 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-teal-700">
+              🌐 Open school page
+            </a>
+          )}
           {kind === 'school' && !editing && !drawing && <SchoolPro schoolId={item.id} spots={spots} onSelectSpot={onSelectSpot} />}
 
           <WeatherCard lat={item.lat} lng={item.lng} activity={item.activity} />

@@ -140,11 +140,13 @@ function MapView() {
 
   // links: /map?spot=ID selects a spot, /map?favourites=1 shows favourites only, /map?activity=hiking
   const [linkSpot, setLinkSpot] = useState<string | null>(null);
+  const [linkSchool, setLinkSchool] = useState<string | null>(null);
   const [linkFavourites, setLinkFavourites] = useState(false);
   const [linkActivity, setLinkActivity] = useState<string | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setLinkSpot(params.get('spot'));
+    setLinkSchool(params.get('school'));
     setLinkFavourites(params.get('favourites') === '1');
     setLinkActivity(params.get('activity')); // /map?activity=hiking from the start page
   }, []);
@@ -160,6 +162,12 @@ function MapView() {
     if (spots.some((s) => s.id === linkSpot)) setSelected({ kind: 'spot', id: linkSpot });
     setLinkSpot(null);
   }, [linkSpot, spots]);
+
+  useEffect(() => {
+    if (!linkSchool || schools.length === 0) return;
+    if (schools.some((s) => s.id === linkSchool)) setSelected({ kind: 'school', id: linkSchool });
+    setLinkSchool(null);
+  }, [linkSchool, schools]);
 
   useEffect(() => {
     if (!linkFavourites || !uid) return;
