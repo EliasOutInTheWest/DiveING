@@ -16,17 +16,36 @@ type School = {
   id: string; name: string; description: string | null; lat: number; lng: number; website: string | null; phone: string | null; email: string | null;
   address?: string | null; hours?: string | null; languages?: string | null; activity?: string | null;
   tagline?: string | null; badges?: string[] | null; services?: string[] | null; founded_year?: number | null;
-  accent?: string | null; logo_path?: string | null; cover_path?: string | null;
+  accent?: string | null; logo_path?: string | null; cover_path?: string | null; bg_path?: string | null; theme?: Theme | null;
 };
 type Offer = { id: string; kind: 'course' | 'dropin'; title: string; description: string | null; price: number | null; currency: string; duration: string | null; schedule: string | null; dates: string[]; category?: string | null; level_label?: string | null };
 type Member = { user_id: string; username: string; avatar_url: string | null; role: string; title?: string | null };
 type SchoolPhoto = { id: string; spot_id: string | null; path: string };
+type Theme = {
+  acc?: string; bg?: string; card?: string; ink?: string; muted?: string; hero?: string; heroInk?: string; btn?: string; btnInk?: string;
+  field?: string; fieldInk?: string; fieldLine?: string; radius?: number; font?: string; veil?: number;
+};
+type Design = { theme: Theme; accent: string; logo: string | null; cover: string | null; bg: string | null };
 type Stats = { followers: number; alumni: number; i_follow: boolean; i_trained: boolean };
 
 const BUCKET = 'school-photos';
 const pub = (p: string) => supabase.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
 const CATS = [['all', 'All'], ['scuba', 'Scuba'], ['tec', 'Tec'], ['freediving', 'Freediving'], ['snorkel', 'Snorkel & more'], ['other', 'Other']] as const;
 const ACCENTS = [['teal', '#3ed6d0'], ['ocean', '#5aaeff'], ['coral', '#ff8a73'], ['violet', '#b39dfa'], ['forest', '#5fe08b'], ['sun', '#fbc531']] as const;
+const FONTS: Record<string, [string, string]> = {
+  sans: ['Clean', 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'],
+  serif: ['Classic', 'Georgia, "Times New Roman", serif'],
+  rounded: ['Friendly', '"Trebuchet MS", "Segoe UI", Verdana, sans-serif'],
+  mono: ['Technical', 'ui-monospace, "SF Mono", Menlo, Consolas, monospace'],
+};
+const PRESETS: [string, Theme][] = [
+  ['Ocean', {}],
+  ['Night dive', { bg: '#0b1620', card: '#13222f', ink: '#e8f1f6', muted: '#8fa6b5', hero: '#050d14', btn: '#3ed6d0', btnInk: '#06302e', field: '#0b1620', fieldInk: '#e8f1f6', fieldLine: '#2a4152', acc: '#3ed6d0' }],
+  ['Sunny reef', { bg: '#fff6e6', card: '#ffffff', ink: '#3a2a12', muted: '#8a7352', hero: '#e8590c', btn: '#e8590c', btnInk: '#ffffff', acc: '#ffd43b', radius: 24, font: 'rounded' }],
+  ['Kelp forest', { bg: '#e7f2e9', card: '#ffffff', ink: '#12301d', muted: '#587a63', hero: '#0f3d24', btn: '#0f3d24', acc: '#5fe08b', font: 'serif' }],
+  ['Minimal', { bg: '#ffffff', card: '#f6f6f6', ink: '#111111', muted: '#6b6b6b', hero: '#111111', btn: '#111111', acc: '#ffffff', radius: 6, field: '#ffffff', fieldLine: '#cccccc' }],
+  ['Coral', { bg: '#fff0ec', card: '#ffffff', ink: '#3d0f06', muted: '#8a5a50', hero: '#c2410c', btn: '#c2410c', acc: '#ff8a73', radius: 28, font: 'rounded' }],
+];
 const money = (n: number | null, cur: string) => {
   if (n === null) return 'Ask';
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, maximumFractionDigits: n % 1 ? 2 : 0 }).format(n); } catch { return `${n} ${cur}`; }
@@ -49,6 +68,7 @@ export default function SchoolPage({ id }: { id: string }) {
   const [cat, setCat] = useState('all');
   const [open, setOpen] = useState<string | null>(null);
   const [edit, setEdit] = useState(false);
+  const [design, setDesign] = useState<Design | null>(null);
   const [msg, setMsg] = useState('');
 
   const isAdmin = role === 'admin';
@@ -119,17 +139,27 @@ export default function SchoolPage({ id }: { id: string }) {
   if (!school || state === 'missing') return <p className="p-6 text-sm text-gray-600">School not found. <Link href="/map" className="underline">Back to the map</Link></p>;
 
   const act = activityOf(school.activity);
+  const d: Design = design ?? { theme: school.theme ?? {}, accent: school.accent ?? 'teal', logo: school.logo_path ?? null, cover: school.cover_path ?? null, bg: school.bg_path ?? null };
+  const t = d.theme;
+  const vars: Record<string, string> = {};
+  const put = (k: string, v: string | number | undefined, unit = '') => { if (v !== undefined && v !== '') vars[k] = `${v}${unit}`; };
+  put('--acc', t.acc); put('--bg', t.bg); put('--card', t.card); put('--ink', t.ink); put('--muted', t.muted); put('--hero', t.hero); put('--hero-ink', t.heroInk);
+  put('--btn', t.btn); put('--btn-ink', t.btnInk); put('--field', t.field); put('--field-ink', t.fieldInk); put('--field-line', t.fieldLine);
+  put('--r', t.radius, 'px'); if (t.veil !== undefined) vars['--veil'] = String(t.veil / 100);
+  if (t.font && FONTS[t.font]) vars['--font'] = FONTS[t.font][1];
+  if (t.bg) { vars['--line'] = `color-mix(in srgb, ${t.ink ?? '#12212c'} 14%, ${t.card ?? '#fff'})`; vars['--soft'] = `color-mix(in srgb, ${t.ink ?? '#12212c'} 6%, ${t.card ?? '#fff'})`; }
+  if (d.bg) vars['--bgimg'] = `url(${pub(d.bg)})`;
   const book = () => document.getElementById('sp-courses')?.scrollIntoView({ behavior: 'smooth' });
   const join = (title: string, d: string) =>
     school.email ? `mailto:${school.email}?subject=${encodeURIComponent(`Join: ${title}${d ? ' – ' + d : ''}`)}` : school.website ?? '#';
 
   return (
-    <div className="sp" data-accent={school.accent ?? 'teal'}>
+    <div className="sp" data-accent={d.accent} style={vars as React.CSSProperties}>
       <section className="sp-hero">
-        {school.cover_path && <div className="sp-hero-cover" style={{ backgroundImage: `url(${pub(school.cover_path)})` }} />}
+        {d.cover && <div className="sp-hero-cover" style={{ backgroundImage: `url(${pub(d.cover)})` }} />}
         <div className="sp-hero-in">
           <div className="sp-logo">
-            {school.logo_path ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={pub(school.logo_path)} alt="" /> : school.name.charAt(0).toUpperCase()}
+            {d.logo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={pub(d.logo)} alt="" /> : school.name.charAt(0).toUpperCase()}
           </div>
           <div className="sp-head">
             <div className="sp-badges">
@@ -150,7 +180,7 @@ export default function SchoolPage({ id }: { id: string }) {
 
       <div className="sp-body">
         {msg && <p className="mx-auto mb-3 max-w-5xl rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900">{msg}</p>}
-        {isAdmin && edit && <Branding school={school} onDone={() => { setEdit(false); load(); }} />}
+        {isAdmin && edit && <Branding school={school} design={d} setDesign={setDesign} library={photos.map((p) => p.path)} onDone={() => { setEdit(false); setDesign(null); load(); }} />}
 
         <div className="sp-grid">
           <div>
@@ -278,7 +308,7 @@ export default function SchoolPage({ id }: { id: string }) {
         {isAdmin && (
           <div className="mx-auto mt-4 max-w-5xl">
             <div className="sp-card" style={{ background: '#fff' }}>
-              <div className="sp-row"><h2>Manage this page</h2><button className="sp-btn dark" onClick={() => setEdit((v) => !v)}>{edit ? 'Close look editor' : '🎨 Edit look & text'}</button></div>
+              <div className="sp-row"><h2>Manage this page</h2><button className="sp-btn dark" onClick={() => setEdit((v) => !v)}>{edit ? 'Close designer' : '🎨 Design this page'}</button></div>
               <p className="sp-sub">Courses, drop-ins, favourite spots, photos and team are managed below.</p>
               <div className="mt-3 text-gray-900"><SchoolPro schoolId={id} spots={spots} /></div>
             </div>
@@ -289,30 +319,35 @@ export default function SchoolPage({ id }: { id: string }) {
   );
 }
 
-// ---------- look & text editor (school admins) ----------
-function Branding({ school, onDone }: { school: School; onDone: () => void }) {
+// ---------- page designer (school admins) ----------
+const COLOR_FIELDS: [keyof Theme, string, string][] = [
+  ['bg', 'Page background', '#eef3f6'], ['card', 'Cards', '#ffffff'], ['ink', 'Text', '#12212c'], ['muted', 'Small text', '#5b6e7b'],
+  ['hero', 'Header colour', '#0a2234'], ['heroInk', 'Header text', '#ffffff'], ['acc', 'Accent / highlights', '#3ed6d0'],
+  ['btn', 'Buttons', '#0a2234'], ['btnInk', 'Button text', '#ffffff'],
+  ['field', 'Text fields', '#ffffff'], ['fieldInk', 'Text field text', '#12212c'], ['fieldLine', 'Text field border', '#cfdbe3'],
+];
+
+function Branding({ school, design, setDesign, library, onDone }: { school: School; design: Design; setDesign: (d: Design) => void; library: string[]; onDone: () => void }) {
   const [f, setF] = useState({
     tagline: school.tagline ?? '', badges: (school.badges ?? []).join(', '), services: (school.services ?? []).join(', '),
-    year: school.founded_year ? String(school.founded_year) : '', accent: school.accent ?? 'teal', description: school.description ?? '',
+    year: school.founded_year ? String(school.founded_year) : '', description: school.description ?? '',
   });
-  const [logo, setLogo] = useState(school.logo_path ?? null);
-  const [cover, setCover] = useState(school.cover_path ?? null);
+  const [tab, setTab] = useState<'look' | 'images' | 'text'>('look');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const th = design.theme;
+  const setTheme = (patch: Theme) => setDesign({ ...design, theme: { ...th, ...patch } });
+  const setImg = (k: 'logo' | 'cover' | 'bg', v: string | null) => setDesign({ ...design, [k]: v });
 
-  async function pick(kind: 'logo' | 'cover', file: File | undefined) {
+  async function upload(k: 'logo' | 'cover' | 'bg', file: File | undefined) {
     if (!file) return;
     setBusy(true); setErr('');
     try {
       const { full } = await resizeImage(file);
-      const path = `${school.id}/brand-${kind}-${crypto.randomUUID()}.${full.ext}`;
+      const path = `${school.id}/design-${k}-${crypto.randomUUID()}.${full.ext}`;
       const up = await supabase.storage.from(BUCKET).upload(path, full.blob, { contentType: full.ext === 'webp' ? 'image/webp' : 'image/jpeg', cacheControl: '31536000' });
       if (up.error) throw new Error(up.error.message);
-      const old = kind === 'logo' ? logo : cover;
-      (kind === 'logo' ? setLogo : setCover)(path);
-      if (old) await supabase.storage.from(BUCKET).remove([old]);
-      const { error } = await supabase.from('schools').update({ [kind === 'logo' ? 'logo_path' : 'cover_path']: path }).eq('id', school.id);
-      if (error) throw new Error(error.message);
+      setImg(k, path);
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Upload failed.');
     } finally { setBusy(false); }
@@ -322,30 +357,95 @@ function Branding({ school, onDone }: { school: School; onDone: () => void }) {
     const year = f.year.trim() ? Number(f.year) : null;
     const { error } = await supabase.from('schools').update({
       tagline: f.tagline.trim() || null, badges: csv(f.badges, 6), services: csv(f.services, 14),
-      founded_year: year && year >= 1900 && year <= 2100 ? year : null, accent: f.accent, description: f.description.trim() || null,
+      founded_year: year && year >= 1900 && year <= 2100 ? year : null, accent: design.accent, description: f.description.trim() || null,
+      logo_path: design.logo, cover_path: design.cover, bg_path: design.bg, theme: design.theme,
     }).eq('id', school.id);
     setBusy(false);
-    if (error) setErr(error.message.includes('column') ? 'Run database/22-school-pages.sql in Supabase first.' : error.message);
+    if (error) setErr(error.message.includes('column') ? 'Run database/22-school-pages.sql and database/23-school-theme.sql in Supabase first.' : error.message);
     else onDone();
   }
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
 
+  const picker = (k: 'logo' | 'cover' | 'bg', title: string, hint: string) => (
+    <div className="mt-3">
+      <label style={{ marginTop: 0, fontWeight: 700, color: '#12212c' }}>{title} <span style={{ fontWeight: 400 }}>– {hint}</span></label>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <input type="file" accept="image/*" disabled={busy} onChange={(e) => upload(k, e.target.files?.[0])} />
+        {design[k] && <button type="button" className="sp-btn line" style={{ padding: '4px 10px' }} onClick={() => setImg(k, null)}>Remove</button>}
+      </div>
+      {library.length > 0 && (
+        <div className="sp-lib">
+          {library.slice(0, 18).map((p) => <button key={p} type="button" aria-pressed={design[k] === p} aria-label="Use this picture" style={{ backgroundImage: `url(${pub(p)})` }} onClick={() => setImg(k, p)} />)}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="sp-edit mx-auto max-w-5xl">
-      <h2 className="text-lg font-extrabold">Edit look &amp; text</h2>
-      <div className="grid gap-x-4 sm:grid-cols-2">
-        <label>Logo (square)<input type="file" accept="image/*" disabled={busy} onChange={(e) => pick('logo', e.target.files?.[0])} /></label>
-        <label>Cover picture (wide, shown dark behind the title)<input type="file" accept="image/*" disabled={busy} onChange={(e) => pick('cover', e.target.files?.[0])} /></label>
+      <h2 className="text-lg font-extrabold">Design this page</h2>
+      <p style={{ fontSize: 12, color: '#5b6e7b' }}>Changes show live on the page below. Nothing is saved until you press Save.</p>
+      <div className="sp-tabs">
+        {([['look', '🎨 Colours & style'], ['images', '🖼 Pictures'], ['text', '✏️ Text']] as const).map(([k, l]) => (
+          <button key={k} className="sp-chip" aria-pressed={tab === k} onClick={() => setTab(k)} style={{ color: tab === k ? '#fff' : '#12212c', background: tab === k ? '#0a2234' : '#fff' }}>{l}</button>
+        ))}
       </div>
-      <label>Tagline<input type="text" maxLength={200} value={f.tagline} onChange={set('tagline')} placeholder="Small groups, big reefs. Learn to dive the Pacific way." /></label>
-      <label>Badges, comma separated (max 6, first one is highlighted)<input type="text" value={f.badges} onChange={set('badges')} placeholder="Founding Partner School, PADI 5 Star Dive Center" /></label>
-      <label>Founded (year)<input type="number" value={f.year} onChange={set('year')} placeholder="1992" /></label>
-      <label>“At the shop” tags, comma separated<input type="text" value={f.services} onChange={set('services')} placeholder="Gear store, Rentals, Repair centre, Charters, English, Deutsch" /></label>
-      <label>About text<textarea rows={4} value={f.description} onChange={set('description')} /></label>
-      <label>Accent colour</label>
-      <div className="sp-swatches">{ACCENTS.map(([k, c]) => <button key={k} type="button" className="sp-sw" aria-pressed={f.accent === k} aria-label={k} style={{ background: c }} onClick={() => setF((x) => ({ ...x, accent: k }))} />)}</div>
+
+      {tab === 'look' && (
+        <div>
+          <label>Start from a style</label>
+          <div className="sp-presets">
+            {PRESETS.map(([n, p]) => (
+              <button key={n} type="button" className="sp-preset" onClick={() => setDesign({ ...design, theme: p })}>
+                <i style={{ background: `linear-gradient(90deg, ${p.hero ?? '#0a2234'} 50%, ${p.bg ?? '#eef3f6'} 50%)` }} />{n}
+              </button>
+            ))}
+          </div>
+          <label>Quick accent</label>
+          <div className="sp-swatches">
+            {ACCENTS.map(([k, c]) => <button key={k} type="button" className="sp-sw" aria-pressed={design.accent === k && !th.acc} aria-label={k} style={{ background: c }} onClick={() => setDesign({ ...design, accent: k, theme: { ...th, acc: undefined } })} />)}
+          </div>
+          <div className="sp-grid2 mt-2">
+            {COLOR_FIELDS.map(([k, label, def]) => (
+              <label key={k}>{label}
+                <input type="color" value={(th[k] as string | undefined) ?? def} onChange={(e) => setTheme({ [k]: e.target.value })} />
+              </label>
+            ))}
+          </div>
+          <div className="sp-grid2">
+            <label>Font
+              <select className="w-full" style={{ border: '1px solid #cfdbe3', borderRadius: 8, padding: 6 }} value={th.font ?? 'sans'} onChange={(e) => setTheme({ font: e.target.value })}>
+                {Object.entries(FONTS).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}
+              </select>
+            </label>
+            <label>Corner roundness ({th.radius ?? 18}px)<input type="range" min={0} max={36} value={th.radius ?? 18} onChange={(e) => setTheme({ radius: Number(e.target.value) })} /></label>
+            <label>Header picture darkness ({th.veil ?? 55}%)<input type="range" min={0} max={100} value={th.veil ?? 55} onChange={(e) => setTheme({ veil: Number(e.target.value) })} /></label>
+          </div>
+          <button type="button" className="sp-btn line" style={{ marginTop: 10 }} onClick={() => setDesign({ ...design, theme: {} })}>Reset colours &amp; style</button>
+        </div>
+      )}
+
+      {tab === 'images' && (
+        <div>
+          {picker('logo', 'Logo', 'square, shown in the header')}
+          {picker('cover', 'Header picture', 'wide, behind the school name')}
+          {picker('bg', 'Page background picture', 'optional, fills the area behind the cards')}
+          <p style={{ fontSize: 11, color: '#5b6e7b', marginTop: 8 }}>Tip: the small squares are pictures already uploaded to this school (see Photos below). Upload new ones with the button.</p>
+        </div>
+      )}
+
+      {tab === 'text' && (
+        <div>
+          <label>Tagline<input type="text" maxLength={200} value={f.tagline} onChange={set('tagline')} placeholder="Small groups, big reefs." /></label>
+          <label>Badges, comma separated (max 6, first one is highlighted)<input type="text" value={f.badges} onChange={set('badges')} placeholder="Founding Partner School, PADI 5 Star Dive Center" /></label>
+          <label>Founded (year)<input type="number" value={f.year} onChange={set('year')} placeholder="1992" /></label>
+          <label>“At the shop” tags, comma separated<input type="text" value={f.services} onChange={set('services')} placeholder="Gear store, Rentals, Charters, English, Deutsch" /></label>
+          <label>About text<textarea rows={4} value={f.description} onChange={set('description')} /></label>
+        </div>
+      )}
+
       {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
-      <div className="mt-3 flex gap-2"><button className="sp-btn dark" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button><button className="sp-btn line" onClick={onDone}>Cancel</button></div>
+      <div className="mt-3 flex gap-2"><button className="sp-btn dark" style={{ background: '#0a2234' }} disabled={busy} onClick={save}>{busy ? 'Working…' : 'Save design'}</button><button className="sp-btn line" onClick={onDone}>Cancel</button></div>
     </div>
   );
 }
