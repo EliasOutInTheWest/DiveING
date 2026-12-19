@@ -102,3 +102,15 @@
 .sp-lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr)); gap: 6px; margin-top: 6px; }
 .sp-lib button { aspect-ratio: 1; border-radius: 8px; border: 2px solid transparent; background-size: cover; background-position: center; cursor: pointer; padding: 0; }
 .sp-lib button[aria-pressed='true'] { border-color: #0a2234; }
+
+/* "Manage this page": dark glass like the map panel, independent of the page design */
+.sp .sp-manage { background: #0b1f33; color: #e8f4f1; }
+.sp .sp-manage .sp-sub { color: rgba(232, 244, 241, 0.65); }
+.sp .sp-manage input:not([type='file']):not([type='checkbox']), .sp .sp-manage select, .sp .sp-manage textarea {
+  background: rgba(255, 255, 255, 0.07) !important; color: #e8f4f1 !important; border-color: rgba(255, 255, 255, 0.2) !important; }
+.sp .sp-manage input::placeholder, .sp .sp-manage textarea::placeholder { color: rgba(232, 244, 241, 0.45); }
+.sp .sp-manage select option { color: #12212c; background: #fff; }
+/* designer panel stays light and readable on any theme */
+.sp .sp-edit select, .sp .sp-edit option { background: #fff; color: #12212c; }
+.sp .sp-edit .sp-btn.line { background: #fff; }
+.sp .sp-manage .sp-btn.dark { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); }
