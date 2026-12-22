@@ -6,10 +6,10 @@ const DEM_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{
 
 // zoom -> [thin line every, thick line (with number) every], in metres or feet
 const THRESHOLDS_M: Record<number, [number, number]> = {
-  4: [1000, 4000], 6: [500, 2000], 8: [200, 1000], 9: [100, 500], 10: [50, 200], 11: [20, 100], 12: [10, 50], 13: [5, 20], 14: [2, 10],
+  4: [1000, 4000], 7: [500, 2000], 9: [200, 1000], 10: [100, 500], 11: [50, 200], 12: [20, 100], 13: [10, 50],
 };
 const THRESHOLDS_FT: Record<number, [number, number]> = {
-  4: [3000, 12000], 6: [1500, 6000], 8: [600, 3000], 9: [300, 1500], 10: [150, 600], 11: [60, 300], 12: [30, 150], 13: [15, 60], 14: [6, 30],
+  4: [3000, 12000], 7: [1500, 6000], 9: [600, 3000], 10: [300, 1500], 11: [150, 600], 12: [60, 300], 13: [30, 150],
 };
 
 type DemSourceLike = { contourProtocolUrl: (o: Record<string, unknown>) => string };
@@ -49,8 +49,8 @@ export async function applyContours(map: maplibregl.Map, on: boolean, imperial: 
   if (map.getSource(wanted)) return;
   map.addSource(wanted, {
     type: 'vector',
-    tiles: [dem.contourProtocolUrl({ multiplier: imperial ? 3.28084 : 1, thresholds: imperial ? THRESHOLDS_FT : THRESHOLDS_M, contourLayer: 'contours', elevationKey: 'ele', levelKey: 'level', extent: 4096, buffer: 1 })],
-    maxzoom: 15,
+    tiles: [dem.contourProtocolUrl({ multiplier: imperial ? 3.28084 : 1, thresholds: imperial ? THRESHOLDS_FT : THRESHOLDS_M, contourLayer: 'contours', elevationKey: 'ele', levelKey: 'level', extent: 4096, buffer: 1, overzoom: 1, subsampleBelow: 200 })],
+    maxzoom: 13,
     attribution: 'Depth: GEBCO / ETOPO1 via Mapzen, contours by maplibre-contour',
   });
   const before = firstSymbol(map);
