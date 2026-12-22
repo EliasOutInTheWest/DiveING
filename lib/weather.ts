@@ -19,6 +19,7 @@ export type Day = {
 };
 
 import type { Tide } from '@/lib/tide';
+import type { Current } from '@/lib/current';
 
 export type WeatherData = {
   place: { elevation: number | null; timezone: string; utc_offset_seconds: number };
@@ -47,6 +48,7 @@ export type WeatherData = {
     sst: number | null; // sea surface temperature °C
     distance_km: number;
   } | null;
+  current: Current | null; // ocean current speed and direction (only near the sea)
   tide: Tide | null; // water level, highs and lows (only near the sea)
   fetched_at: string;
 };

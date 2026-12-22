@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { WeatherData } from '@/lib/weather';
 import { computeTide, type Tide } from '@/lib/tide';
+import { computeCurrent, type Current } from '@/lib/current';
 
 export const runtime = 'nodejs';
 
@@ -42,7 +43,7 @@ export async function GET(req: Request) {
   const marineUrl =
     `${MARINE}?latitude=${la}&longitude=${lo}&timezone=auto&forecast_days=7&past_days=1` +
     `&current=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,wind_wave_height,sea_surface_temperature` +
-    `&hourly=wave_height,sea_level_height_msl&daily=wave_height_max,wave_period_max,swell_wave_height_max`;
+    `&hourly=wave_height,sea_level_height_msl,ocean_current_velocity,ocean_current_direction&daily=wave_height_max,wave_period_max,swell_wave_height_max`;
 
   const [f, m] = await Promise.allSettled([getJson(forecastUrl), getJson(marineUrl)]);
   if (f.status !== 'fulfilled') {
@@ -57,6 +58,7 @@ export async function GET(req: Request) {
   let sea: WeatherData['sea'] = null;
   const marineHours: Record<string, number | null> = {};
   let tide: Tide | null = null;
+  let current: Current | null = null;
   const marineDays: Record<string, { wave: number | null; period: number | null; swell: number | null }> = {};
   if (m.status === 'fulfilled') {
     const mj = m.value;
@@ -77,6 +79,11 @@ export async function GET(req: Request) {
         tide = computeTide(mj.hourly?.time ?? [], (mj.hourly?.sea_level_height_msl ?? []).map(num), String(cur.time ?? ''));
       } catch {
         tide = null;
+      }
+      try {
+        current = computeCurrent(mj.hourly?.time ?? [], (mj.hourly?.ocean_current_velocity ?? []).map(num), (mj.hourly?.ocean_current_direction ?? []).map(num), String(cur.time ?? ''));
+      } catch {
+        current = null;
       }
       (mj.hourly?.time ?? []).forEach((t: string, i: number) => (marineHours[t] = num(mj.hourly.wave_height?.[i])));
       (mj.daily?.time ?? []).forEach((t: string, i: number) => {
@@ -145,6 +152,7 @@ export async function GET(req: Request) {
     days,
     hours,
     sea,
+    current,
     tide,
     fetched_at: new Date().toISOString(),
   };

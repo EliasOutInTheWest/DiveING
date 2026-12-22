@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import TideBlock from '@/components/TideBlock';
+import CurrentBlock from '@/components/CurrentBlock';
 import {
   assess, assessDay, bestDay, compass, dayName, fmtLen, fmtRain, fmtSpeed, fmtTemp, hhmm, seaWord, weatherLook, windWord,
   type Level, type Units, type WeatherData,
@@ -286,6 +287,7 @@ export default function WeatherCard({ lat, lng, activity }: { lat: number; lng: 
         </div>
 
         {data.tide && <TideBlock tide={data.tide} units={units} nowTime={data.now.time} />}
+        {data.current && <CurrentBlock current={data.current} nowTime={data.now.time} />}
 
         {strip.length > 0 && (
           <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">

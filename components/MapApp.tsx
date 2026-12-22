@@ -54,6 +54,8 @@ function MapView() {
   const [routesVersion, setRoutesVersion] = useState(0);
   const [depthMap, setDepthMap] = useState(false);
   const [view3d, setView3d] = useState(false);
+  const [contours, setContours] = useState(false);
+  const [seaChart, setSeaChart] = useState(false);
   const [softStyle, setSoftStyle] = useState(true);
   const [fish, setFish] = useState(true);
   const [overlay, setOverlay] = useState<Overlay>('none');
@@ -79,6 +81,8 @@ function MapView() {
       } catch {}
     }
     if (p.depth !== undefined) setDepthMap(p.depth);
+    if (p.contours !== undefined) setContours(p.contours);
+    if (p.seaChart !== undefined) setSeaChart(p.seaChart);
     if (p.view3d !== undefined) setView3d(p.view3d);
     if (p.overlay !== undefined) setOverlay(p.overlay);
     if (p.windHour !== undefined) setWindHour(p.windHour);
@@ -376,6 +380,8 @@ function MapView() {
         routes={routes}
         mode={mode}
         depthMap={depthMap && showDepthFilter}
+        contours={contours && showDepthFilter}
+        seaChart={seaChart && showDepthFilter}
         terrain3d={view3d && mode.type === 'idle'}
         softStyle={softStyle}
         fish={fish}
@@ -493,7 +499,7 @@ function MapView() {
           </div>
         )}
         <MapSettings
-          value={{ soft: softStyle, fish, depth: depthMap, view3d, overlay, windHour }}
+          value={{ soft: softStyle, fish, depth: depthMap, contours, seaChart, view3d, overlay, windHour }}
           onChange={changeSettings}
           showDepth={showDepthFilter}
         />
