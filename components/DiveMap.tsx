@@ -8,7 +8,6 @@ import { depthColorExpression } from '@/lib/depth';
 import { activityOf } from '@/lib/activities';
 import { applyMapTheme } from '@/lib/mapTheme';
 import { startFish } from '@/lib/fish';
-import { applyCharts } from '@/lib/seaLayers';
 import { startRain, startWind } from '@/lib/weatherLayer';
 import { providerTypeOf } from '@/lib/providers';
 
@@ -60,7 +59,6 @@ type Props = {
   mode: Mode;
   depthMap: boolean;
   terrain3d: boolean;
-  seaChart?: boolean; // official nautical chart (US / Canada)
   softStyle: boolean; // pastel colours (true) or the classic basemap colours (false)
   fish?: boolean; // swimming fish in the adventure look
   overlay?: 'none' | 'rain' | 'wind';
@@ -83,7 +81,6 @@ export default function DiveMap({
   mode,
   depthMap,
   terrain3d,
-  seaChart = false,
   softStyle,
   fish = true,
   overlay = 'none',
@@ -496,12 +493,6 @@ export default function DiveMap({
     }
   }, [depthMap, terrain3d, ready]);
 
-  // 8) Official sea chart
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !ready) return;
-    applyCharts(map, seaChart);
-  }, [seaChart, ready]);
 
   return <div ref={container} className="h-full w-full" />;
 }
