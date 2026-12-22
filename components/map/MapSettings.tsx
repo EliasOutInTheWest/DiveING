@@ -7,7 +7,6 @@ export type MapSettingsValue = {
   soft: boolean;
   fish: boolean;
   depth: boolean;
-  contours: boolean;
   seaChart: boolean;
   view3d: boolean;
   overlay: Overlay;
@@ -54,7 +53,6 @@ export default function MapSettings({
           <Row label="🧭 Adventure look" hint="Colours and the fish. Off = classic map" on={value.soft} onClick={() => onChange({ soft: !value.soft })} />
           <Row label="🐟 Swimming fish" hint="Only in the adventure look" on={value.fish && value.soft} disabled={!value.soft} onClick={() => onChange({ fish: !value.fish })} />
           {showDepth && <Row label="🌊 Depth map" on={value.depth} onClick={() => onChange({ depth: !value.depth })} />}
-          {showDepth && <Row label="〰️ Depth lines" hint="Rough, from coarse world data" on={value.contours} onClick={() => onChange({ contours: !value.contours })} />}
           {showDepth && <Row label="🗺 Sea chart" hint="Official charts with real depths, USA & Canada, zoom 7+" on={value.seaChart} onClick={() => onChange({ seaChart: !value.seaChart })} />}
           <Row label="⛰ 3D terrain" on={value.view3d} onClick={() => onChange({ view3d: !value.view3d })} />
 
