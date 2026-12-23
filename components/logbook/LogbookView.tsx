@@ -6,6 +6,7 @@ import PlusPrompt from '@/components/billing/PlusPrompt';
 import { ACTIVITIES, activityOf } from '@/lib/activities';
 import { deleteEntry, fmtMinutes, loadEntries, saveEntry, stats, toCsv, type Entry, type EntryInput } from '@/lib/logbook';
 import { supabase } from '@/lib/supabase';
+import { loadCopy, saveCopy } from '@/lib/offline';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -67,6 +68,7 @@ export default function LogbookView() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   const [loadError, setLoadError] = useState('');
+  const [offlineCopy, setOfflineCopy] = useState<number | null>(null);
   const [filter, setFilter] = useState('all');
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const [form, setForm] = useState<Form>(emptyForm());
@@ -76,15 +78,25 @@ export default function LogbookView() {
 
   const uid = user?.id;
   const load = useCallback(async () => {
-    const { data, error } = await loadEntries();
+    const key = `logbook:${uid ?? ''}`;
+    const { data, error } = await loadEntries().catch(() => ({ data: [] as Entry[], error: 'Network error' }));
     if (error) {
+      const copy = await loadCopy<Entry[]>(key);
+      if (copy) {
+        setEntries(copy.value);
+        setOfflineCopy(copy.savedAt);
+        setState('ok');
+        return;
+      }
       setLoadError(error);
       setState('error');
       return;
     }
+    setOfflineCopy(null);
+    void saveCopy(key, data);
     setEntries(data);
     setState('ok');
-  }, []);
+  }, [uid]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -227,6 +239,11 @@ export default function LogbookView() {
         </div>
       </div>
 
+      {offlineCopy !== null && (
+        <p className="mt-4 rounded-2xl bg-amber-500/15 px-4 py-3 text-sm text-amber-700">
+          📴 No connection. This is the copy saved on this device ({new Date(offlineCopy).toLocaleString()}). Adding or changing entries needs internet.
+        </p>
+      )}
       {state === 'error' && (
         <p className="mt-4 rounded-2xl bg-red-500/15 px-4 py-3 text-sm text-red-600">
           Could not load the logbook ({loadError}). Did you run plus.sql in Supabase?

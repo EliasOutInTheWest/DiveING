@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import QuotaNote from '@/components/billing/QuotaNote';
 import { ACCEPT_MEDIA, isVideoFile, uploadMedia, videoCaps } from '@/lib/upload';
+import { isOffline, queueAdd } from '@/lib/offline';
 
 // Choose several photos and videos, add a caption, and post them one after the other.
 type Item = { key: string; file: File; url: string; video: boolean; status: 'wait' | 'busy' | 'ok' | 'err'; msg: string };
+// 'ok' with msg 'queued' means: saved on this device, uploads when the connection is back
 const MAX_BATCH = 10;
 
 export default function MediaPicker({ spotId, onUploaded, onBusy }: { spotId: string; onUploaded: (count: number) => void; onBusy?: (busy: boolean) => void }) {
@@ -66,12 +68,34 @@ export default function MediaPicker({ spotId, onUploaded, onBusy }: { spotId: st
     let ok = 0;
     for (const it of itemsRef.current.filter((i) => i.status !== 'ok')) {
       patch(it.key, { status: 'busy', msg: '' });
+      const saveForLater = async () => {
+        await queueAdd({ id: crypto.randomUUID(), userId: user.id, spotId, caption, isPrivate: priv, plus: isPlus, file: it.file, createdAt: Date.now() });
+        patch(it.key, { status: 'ok', msg: 'queued' });
+        ok++;
+      };
+      if (isOffline()) {
+        try {
+          await saveForLater();
+        } catch {
+          patch(it.key, { status: 'err', msg: 'No connection and this device could not save the file for later.' });
+        }
+        continue;
+      }
       try {
         await uploadMedia({ file: it.file, spotId, caption, userId: user.id, plus: isPlus, isPrivate: priv, onStep: setStep });
         patch(it.key, { status: 'ok', msg: '' });
         ok++;
       } catch (e) {
-        patch(it.key, { status: 'err', msg: e instanceof Error ? e.message : 'Upload failed.' });
+        const msg = e instanceof Error ? e.message : 'Upload failed.';
+        if (isOffline() || /^Network problem/.test(msg)) {
+          try {
+            await saveForLater();
+            continue;
+          } catch {
+            /* fall through to the error */
+          }
+        }
+        patch(it.key, { status: 'err', msg });
       }
     }
     setStep('');
@@ -110,7 +134,7 @@ export default function MediaPicker({ spotId, onUploaded, onBusy }: { spotId: st
                 <div className={`text-[11px] ${it.status === 'err' ? 'text-red-600' : it.status === 'ok' ? 'text-emerald-600' : 'text-gray-500'}`}>
                   {it.status === 'wait' && `${it.video ? 'Video' : 'Photo'}, ${(it.file.size / 1048576).toFixed(1)} MB, waiting`}
                   {it.status === 'busy' && `⏳ ${step || 'Uploading…'}`}
-                  {it.status === 'ok' && '✓ Posted'}
+                  {it.status === 'ok' && (it.msg === 'queued' ? '📴 Saved. It will upload by itself when you are online again' : '✓ Posted')}
                   {it.status === 'err' && it.msg}
                 </div>
               </div>
