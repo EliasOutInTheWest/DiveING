@@ -53,7 +53,7 @@ export default function MapSettings({
           <Row label="🧭 Adventure look" hint="Colours and the fish. Off = classic map" on={value.soft} onClick={() => onChange({ soft: !value.soft })} />
           <Row label="🐟 Swimming fish" hint="Only in the adventure look" on={value.fish && value.soft} disabled={!value.soft} onClick={() => onChange({ fish: !value.fish })} />
           {showDepth && <Row label="🌊 Depth map" on={value.depth} onClick={() => onChange({ depth: !value.depth })} />}
-          {showDepth && <Row label="〰️ Depth lines" hint="Rough, global (about 450 m grid). Not for navigation" on={value.depthLines} onClick={() => onChange({ depthLines: !value.depthLines })} />}
+          {showDepth && <Row label="〰️ Depth lines" hint="Exact in Canada and Europe from zoom 11, coarse elsewhere. Not for navigation" on={value.depthLines} onClick={() => onChange({ depthLines: !value.depthLines })} />}
           <Row label="⛰ 3D terrain" on={value.view3d} onClick={() => onChange({ view3d: !value.view3d })} />
 
           <div className="mt-1 border-t border-gray-200 px-2 pt-2">

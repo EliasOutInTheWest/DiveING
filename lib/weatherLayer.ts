@@ -222,18 +222,3 @@ export function startCurrents(map: maplibregl.Map, getHour: () => number) {
     },
   };
 }
-
-// ---- depth lines: contour lines of the sea floor (rough, from the GEBCO grid) ----
-export function applyDepthLines(map: maplibregl.Map, on: boolean) {
-  const ID = 'dv-depthlines';
-  if (!on) {
-    if (map.getLayer(ID)) map.removeLayer(ID);
-    if (map.getSource(ID)) map.removeSource(ID);
-    return;
-  }
-  if (map.getSource(ID)) return;
-  const tiles = `${window.location.origin}/api/depthlines/{z}/{x}/{y}`;
-  const before = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
-  map.addSource(ID, { type: 'raster', tiles: [tiles], tileSize: 256, minzoom: 3, maxzoom: 12, attribution: 'Depth lines: GEBCO via OpenDEM' });
-  map.addLayer({ id: ID, type: 'raster', source: ID, paint: { 'raster-opacity': 0.9 } }, before);
-}

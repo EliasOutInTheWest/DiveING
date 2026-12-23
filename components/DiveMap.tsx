@@ -8,7 +8,8 @@ import { depthColorExpression } from '@/lib/depth';
 import { activityOf } from '@/lib/activities';
 import { applyMapTheme } from '@/lib/mapTheme';
 import { startFish } from '@/lib/fish';
-import { applyDepthLines, startCurrents, startRain, startWind } from '@/lib/weatherLayer';
+import { startCurrents, startRain, startWind } from '@/lib/weatherLayer';
+import { applyDepthLines } from '@/lib/depthLines';
 import { providerTypeOf } from '@/lib/providers';
 
 // ---------------------------------------------------------------
@@ -453,6 +454,19 @@ export default function DiveMap({
     const map = mapRef.current;
     if (!map || !ready) return;
 
+    // The depth map uses its own, coarser tile source: from zoom 10 up the tiles contain patches of single
+    // surveys with hard edges and flat areas. Stopping at zoom 9 (about the resolution of the real data) and
+    // stretching smoothly gives a clean picture.
+    if (depthMap && !map.getSource('dem-depth')) {
+      map.addSource('dem-depth', {
+        type: 'raster-dem',
+        tiles: [DEM_TILES],
+        encoding: 'terrarium',
+        tileSize: 256,
+        maxzoom: 9,
+        attribution: 'Depth: GEBCO, ETOPO1 via Mapzen',
+      });
+    }
     if ((depthMap || terrain3d) && !map.getSource('dem')) {
       map.addSource('dem', {
         type: 'raster-dem',
@@ -471,7 +485,7 @@ export default function DiveMap({
         {
           id: 'depth-color',
           type: 'color-relief',
-          source: 'dem',
+          source: 'dem-depth',
           paint: {
             'color-relief-color': depthColorExpression() as never,
             'color-relief-opacity': 0.8,
@@ -485,7 +499,7 @@ export default function DiveMap({
           type: 'hillshade',
           source: 'dem',
           paint: {
-            'hillshade-exaggeration': 0.35,
+            'hillshade-exaggeration': 0.3,
             'hillshade-shadow-color': '#0b2a4a',
             'hillshade-highlight-color': '#ffffff',
           },
