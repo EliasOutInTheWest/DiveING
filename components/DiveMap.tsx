@@ -8,7 +8,7 @@ import { depthColorExpression } from '@/lib/depth';
 import { activityOf } from '@/lib/activities';
 import { applyMapTheme } from '@/lib/mapTheme';
 import { startFish } from '@/lib/fish';
-import { startRain, startWind } from '@/lib/weatherLayer';
+import { applyDepthLines, startCurrents, startRain, startWind } from '@/lib/weatherLayer';
 import { providerTypeOf } from '@/lib/providers';
 
 // ---------------------------------------------------------------
@@ -61,7 +61,8 @@ type Props = {
   terrain3d: boolean;
   softStyle: boolean; // pastel colours (true) or the classic basemap colours (false)
   fish?: boolean; // swimming fish in the adventure look
-  overlay?: 'none' | 'rain' | 'wind';
+  overlay?: 'none' | 'rain' | 'wind' | 'current';
+  depthLines?: boolean;
   windHour?: number; // 0 = now ... 24 = in 24 hours
   imperial?: boolean;
   movable?: { kind: 'spot' | 'school'; id: string } | null; // only this pin can be dragged to a new place
@@ -84,6 +85,7 @@ export default function DiveMap({
   softStyle,
   fish = true,
   overlay = 'none',
+  depthLines = false,
   windHour = 0,
   imperial = false,
   movable = null,
@@ -223,6 +225,14 @@ export default function DiveMap({
     const map = mapRef.current;
     if (!map || !ready) return;
     if (overlay === 'rain') return startRain(map);
+    if (overlay === 'current') {
+      const w = startCurrents(map, () => hourRef.current);
+      windRef.current = w;
+      return () => {
+        w.stop();
+        windRef.current = null;
+      };
+    }
     if (overlay === 'wind') {
       const w = startWind(map, () => hourRef.current, () => impRef.current);
       windRef.current = w;
@@ -232,6 +242,13 @@ export default function DiveMap({
       };
     }
   }, [overlay, ready]);
+
+  // depth contour lines
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    applyDepthLines(map, depthLines);
+  }, [depthLines, ready]);
 
   // 2) (Re)create the markers whenever the data changes
   useEffect(() => {

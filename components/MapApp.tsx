@@ -57,6 +57,7 @@ function MapView() {
   const [softStyle, setSoftStyle] = useState(true);
   const [fish, setFish] = useState(true);
   const [overlay, setOverlay] = useState<Overlay>('none');
+  const [depthLines, setDepthLines] = useState(false);
   const [windHour, setWindHour] = useState(0);
   const [moving, setMoving] = useState<{ kind: 'spot' | 'school'; id: string } | null>(null);
   const [imperial, setImperial] = useState(false);
@@ -81,6 +82,7 @@ function MapView() {
     if (p.depth !== undefined) setDepthMap(p.depth);
     if (p.view3d !== undefined) setView3d(p.view3d);
     if (p.overlay !== undefined) setOverlay(p.overlay);
+    if (p.depthLines !== undefined) setDepthLines(p.depthLines);
     if (p.windHour !== undefined) setWindHour(p.windHour);
   }
   function toggleStyle() {
@@ -380,6 +382,7 @@ function MapView() {
         softStyle={softStyle}
         fish={fish}
         overlay={overlay}
+        depthLines={depthLines && showDepthFilter}
         windHour={windHour}
         imperial={imperial}
         movable={mode.type === 'idle' ? moving : null}
@@ -493,7 +496,7 @@ function MapView() {
           </div>
         )}
         <MapSettings
-          value={{ soft: softStyle, fish, depth: depthMap, view3d, overlay, windHour }}
+          value={{ soft: softStyle, fish, depth: depthMap, depthLines, view3d, overlay, windHour }}
           onChange={changeSettings}
           showDepth={showDepthFilter}
         />

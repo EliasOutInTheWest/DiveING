@@ -128,3 +128,112 @@ export function startWind(map: maplibregl.Map, getHour: () => number, imperial: 
     },
   };
 }
+
+
+// ---- ocean currents: a grid of arrows over the sea with a forecast for the next 24 hours (Open-Meteo marine model) ----
+function currentColor(kn: number) {
+  return kn < 0.5 ? '#16a34a' : kn < 1 ? '#ca8a04' : kn < 2 ? '#ea580c' : '#dc2626';
+}
+
+export function startCurrents(map: maplibregl.Map, getHour: () => number) {
+  let pts: Pt[] = [];
+  let markers: maplibregl.Marker[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let abort: AbortController | undefined;
+  let stopped = false;
+  const COLS_C = 7;
+  const ROWS_C = 6;
+
+  function draw() {
+    markers.forEach((m) => m.remove());
+    markers = [];
+    const h = Math.max(0, Math.min(24, getHour()));
+    for (const p of pts) {
+      const v = p.speed[h]; // km/h
+      const d = p.dir[h]; // degrees, where the water flows to
+      if (typeof v !== 'number' || typeof d !== 'number') continue; // land: no data
+      const kn = v * 0.539957;
+      const c = currentColor(kn);
+      const el = document.createElement('div');
+      el.className = 'dv-wind';
+      el.style.pointerEvents = 'none';
+      const len = 14 + Math.min(14, kn * 7);
+      el.innerHTML =
+        `<svg width="30" height="30" viewBox="-15 -15 30 30" style="transform:rotate(${Math.round(d)}deg);transition:transform 300ms;overflow:visible">` +
+        `<path d="M0,${-len / 2} L6,${len / 2 - 3} L0,${len / 2 - 7} L-6,${len / 2 - 3} Z" fill="${c}" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>` +
+        `<div class="dv-wind-num" style="color:${c}">${kn.toFixed(1)}</div>`;
+      markers.push(new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map));
+    }
+  }
+
+  async function load() {
+    if (stopped) return;
+    if (map.getZoom() < 6) {
+      pts = [];
+      draw();
+      return;
+    }
+    const b = map.getBounds();
+    const w = b.getWest();
+    const e = b.getEast();
+    const s = Math.max(b.getSouth(), -80);
+    const n = Math.min(b.getNorth(), 80);
+    const lats: number[] = [];
+    const lngs: number[] = [];
+    for (let r = 0; r < ROWS_C; r++) {
+      for (let c = 0; c < COLS_C; c++) {
+        lats.push(+(s + ((r + 0.5) / ROWS_C) * (n - s)).toFixed(3));
+        lngs.push(+(w + ((c + 0.5) / COLS_C) * (e - w)).toFixed(3));
+      }
+    }
+    abort?.abort();
+    abort = new AbortController();
+    try {
+      const url =
+        `https://marine-api.open-meteo.com/v1/marine?latitude=${lats.join(',')}&longitude=${lngs.join(',')}` +
+        `&hourly=ocean_current_velocity,ocean_current_direction&forecast_hours=25&timezone=GMT`;
+      const res = await fetch(url, { signal: abort.signal });
+      if (!res.ok) throw new Error(String(res.status));
+      const j = await res.json();
+      const arr = Array.isArray(j) ? j : [j];
+      pts = arr.map((o, i) => ({ lat: lats[i], lng: lngs[i], speed: o?.hourly?.ocean_current_velocity ?? [], dir: o?.hourly?.ocean_current_direction ?? [] }));
+      if (!stopped) draw();
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') console.error('current layer:', err);
+    }
+  }
+
+  const onMove = () => {
+    clearTimeout(timer);
+    timer = setTimeout(load, 800);
+  };
+  map.on('moveend', onMove);
+  load();
+
+  return {
+    redraw: draw,
+    stop() {
+      stopped = true;
+      clearTimeout(timer);
+      abort?.abort();
+      map.off('moveend', onMove);
+      markers.forEach((m) => m.remove());
+      markers = [];
+    },
+  };
+}
+
+// ---- depth lines: contour lines of the sea floor (rough, from the GEBCO grid) ----
+export function applyDepthLines(map: maplibregl.Map, on: boolean) {
+  const ID = 'dv-depthlines';
+  if (!on) {
+    if (map.getLayer(ID)) map.removeLayer(ID);
+    if (map.getSource(ID)) map.removeSource(ID);
+    return;
+  }
+  if (map.getSource(ID)) return;
+  const tiles = `${window.location.origin}/api/depthlines/{z}/{x}/{y}`;
+  const before = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+  map.addSource(ID, { type: 'raster', tiles: [tiles], tileSize: 256, minzoom: 3, maxzoom: 12, attribution: 'Depth lines: GEBCO via OpenDEM' });
+  map.addLayer({ id: ID, type: 'raster', source: ID, paint: { 'raster-opacity': 0.9 } }, before);
+}

@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 
-export type Overlay = 'none' | 'rain' | 'wind';
+export type Overlay = 'none' | 'rain' | 'wind' | 'current';
 export type MapSettingsValue = {
   soft: boolean;
   fish: boolean;
   depth: boolean;
   view3d: boolean;
   overlay: Overlay;
+  depthLines: boolean;
   windHour: number;
 };
 
@@ -52,12 +53,13 @@ export default function MapSettings({
           <Row label="🧭 Adventure look" hint="Colours and the fish. Off = classic map" on={value.soft} onClick={() => onChange({ soft: !value.soft })} />
           <Row label="🐟 Swimming fish" hint="Only in the adventure look" on={value.fish && value.soft} disabled={!value.soft} onClick={() => onChange({ fish: !value.fish })} />
           {showDepth && <Row label="🌊 Depth map" on={value.depth} onClick={() => onChange({ depth: !value.depth })} />}
+          {showDepth && <Row label="〰️ Depth lines" hint="Rough, global (about 450 m grid). Not for navigation" on={value.depthLines} onClick={() => onChange({ depthLines: !value.depthLines })} />}
           <Row label="⛰ 3D terrain" on={value.view3d} onClick={() => onChange({ view3d: !value.view3d })} />
 
           <div className="mt-1 border-t border-gray-200 px-2 pt-2">
             <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">Weather on the map</div>
             <div className="flex gap-1">
-              {([['none', 'Off'], ['rain', '🌧 Rain'], ['wind', '💨 Wind']] as [Overlay, string][]).map(([k, label]) => (
+              {([['none', 'Off'], ['rain', '🌧 Rain'], ['wind', '💨 Wind'], ['current', '🌊 Current']] as [Overlay, string][]).map(([k, label]) => (
                 <button
                   key={k}
                   onClick={() => onChange({ overlay: k })}
@@ -68,7 +70,7 @@ export default function MapSettings({
                 </button>
               ))}
             </div>
-            {value.overlay === 'wind' && (
+            {(value.overlay === 'wind' || value.overlay === 'current') && (
               <div className="mt-2">
                 <div className="mb-1 text-[10px] text-gray-500">Forecast</div>
                 <div className="flex gap-1">
@@ -83,7 +85,7 @@ export default function MapSettings({
                     </button>
                   ))}
                 </div>
-                <p className="mt-1 text-[10px] text-gray-500">Arrows point where the wind blows. Zoom in for a finer view.</p>
+                <p className="mt-1 text-[10px] text-gray-500">{value.overlay === 'current' ? 'Arrows show where the water flows to, number = knots (green calm, red very strong). Only over sea, zoom in to level 6 or more. Rough model, check local tables.' : 'Arrows point where the wind blows. Zoom in for a finer view.'}</p>
               </div>
             )}
             {value.overlay === 'rain' && <p className="mt-1.5 text-[10px] text-gray-500">Latest rain radar. Light blue = drizzle, yellow/red = heavy rain. Radar covers land and coasts.</p>}
