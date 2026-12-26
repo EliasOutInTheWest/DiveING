@@ -610,7 +610,7 @@
   padding: 4px 4px 7px;
   border-radius: 14px;
   border: 2px solid var(--rule);
-  font-size: 0.9rem;
+  font-size: 0.78rem;
   font-weight: 700;
 }
 .dv .dv-look svg {
@@ -794,6 +794,27 @@
 @media (hover: hover) {
   .dv .dv-pin:hover .dv-pin-tip {
     opacity: 1;
+  }
+}
+/* the cartoon map: everything gets a thick ink line and the pins hop */
+.dv [data-look='adventure'] .dv-pin-in::before {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #3b2f3e, 2px 3px 0 4px rgba(59, 47, 62, 0.28);
+}
+.dv [data-look='adventure'] .dv-pin-picked .dv-pin-in::before {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--accent-2), 0 0 0 7px #3b2f3e;
+}
+.dv [data-look='adventure'] .dv-cluster {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #3b2f3e, 1px 4px 0 4px rgba(59, 47, 62, 0.28);
+}
+.dv [data-look='adventure'] .dv-pin:hover .dv-pin-in {
+  animation: dv-hop 0.45s var(--dv-ease);
+}
+@keyframes dv-hop {
+  40% {
+    transform: translateY(-9px) scale(1.12, 1.18);
+  }
+  75% {
+    transform: translateY(0) scale(1.2, 0.98);
   }
 }
 /* several pins close together: the ring shows the mix of activities */

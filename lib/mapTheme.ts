@@ -1,20 +1,45 @@
 import type maplibregl from 'maplibre-gl';
+import { addAdventure, CARTOON, INK, removeAdventure } from '@/lib/adventureLook';
 
 // ---------------------------------------------------------------
-// The three looks of the map. Only layers that belong to the basemap are touched and
+// The looks of the map. Only layers that belong to the basemap are touched and
 // their original colours are remembered, so "classic" brings them back exactly.
-//   chart   = "Outdoor": fresh greens, clear blue water, shaded mountains (default)
+//   adventure = cartoon map with every street, trails and useful places (default, see lib/adventureLook.ts)
+//   chart   = "Outdoor": calm greens, clear blue water, shaded mountains
 //   night   = dark green land and deep blue sea
 //   classic = the basemap as it comes
 // ---------------------------------------------------------------
-export type MapLook = 'chart' | 'night' | 'classic';
+export type MapLook = 'adventure' | 'chart' | 'night' | 'classic';
 
 type Palette = Record<
   | 'land' | 'water' | 'waterLine' | 'park' | 'wood' | 'sand' | 'ice' | 'building' | 'built' | 'aero' | 'roadMajor' | 'roadMain' | 'road' | 'casing' | 'path' | 'rail' | 'boundary' | 'text' | 'textWater' | 'halo' | 'haloWater',
   string
 >;
 
-const PALETTES: Record<'chart' | 'night', Palette> = {
+const PALETTES: Record<'adventure' | 'chart' | 'night', Palette> = {
+  adventure: {
+    land: '#d9ec9f',
+    water: '#4fc3ea',
+    waterLine: '#38b0dd',
+    park: '#a8dc7a',
+    wood: '#8fcf6c',
+    sand: '#ffe6a3',
+    ice: '#ffffff',
+    building: '#ffd9a8',
+    built: '#fbe9c4',
+    aero: '#e9ddf0',
+    roadMajor: '#ff9447',
+    roadMain: '#ffe07a',
+    road: '#ffffff',
+    casing: '#6d5a55',
+    path: '#a3431a',
+    rail: INK,
+    boundary: '#8a4fd1',
+    text: INK,
+    textWater: '#0b4f73',
+    halo: '#fffdf2',
+    haloWater: 'rgba(214,245,255,0.95)',
+  },
   chart: {
     land: '#edf1e4',
     water: '#8ecdea',
@@ -111,7 +136,10 @@ export function applyMapTheme(map: maplibregl.Map, baseLayerIds: string[], look:
   for (const [key, old] of mem) {
     const [kind, id, prop] = key.split('|');
     if (!map.getLayer(id)) continue;
-    if (kind === 'l') map.setLayoutProperty(id, prop, old as never);
+    if (kind === 'z') {
+      const [min, max] = old as [number, number];
+      map.setLayerZoomRange(id, min, max);
+    } else if (kind === 'l') map.setLayoutProperty(id, prop, old as never);
     else map.setPaintProperty(id, prop, old as never);
   }
   if (look === 'classic') return;
@@ -129,10 +157,24 @@ export function applyMapTheme(map: maplibregl.Map, baseLayerIds: string[], look:
     }
   };
 
+  const from = (id: string, zoom: number) => {
+    const l = map.getLayer(id)!;
+    const key = `z|${id}|`;
+    if (!mem.has(key)) mem.set(key, [l.minzoom ?? 0, l.maxzoom ?? 24]);
+    map.setLayerZoomRange(id, zoom, l.maxzoom ?? 24);
+  };
+  const cartoon = look === 'adventure';
+
   for (const id of baseLayerIds) {
     const layer = map.getLayer(id);
     if (!layer) continue;
     const type = layer.type as string;
+
+    // the cartoon map draws its own streets, trails and railways
+    if (cartoon && type === 'line' && (layer as { sourceLayer?: string }).sourceLayer === 'transportation') {
+      set(id, 'visibility', 'none', true);
+      continue;
+    }
 
     if (type === 'raster') {
       if (/natural_earth|shaded/i.test(id)) set(id, 'raster-opacity', 0); // we draw our own mountains
@@ -149,12 +191,34 @@ export function applyMapTheme(map: maplibregl.Map, baseLayerIds: string[], look:
       const water = /water|ocean|sea|lake|river/i.test(id);
       set(id, 'text-color', water ? C.textWater : C.text);
       set(id, 'text-halo-color', water ? C.haloWater : C.halo);
-      set(id, 'text-halo-width', 1.5);
+      set(id, 'text-halo-width', cartoon ? 2 : 1.5);
+      if (cartoon) {
+        set(id, 'text-halo-blur', 0);
+        set(id, 'text-font', [CARTOON], true);
+        set(id, 'text-letter-spacing', water ? 0.08 : 0, true);
+        set(id, 'text-transform', 'none', true);
+        // street names much earlier than in the basemap
+        if (id === 'highway-name-major') from(id, 11.5);
+        if (id === 'highway-name-minor') from(id, 13.5);
+        if (id === 'highway-name-path') from(id, 13);
+        if (/^highway-name/.test(id)) set(id, 'text-size', ['interpolate', ['linear'], ['zoom'], 12, 11, 15, 13.5, 18, 17], true);
+        if (id === 'highway-name-path') set(id, 'text-color', '#8a3512');
+        if (id === 'label_other') set(id, 'text-size', ['interpolate', ['linear'], ['zoom'], 8, 11, 13, 14, 16, 17], true);
+        if (/^label_(town|village)$/.test(id)) set(id, 'text-size', ['interpolate', ['linear'], ['zoom'], 7, 12, 11, 16, 14, 20], true);
+        if (id === 'label_city') set(id, 'text-size', ['interpolate', ['linear'], ['zoom'], 4, 13, 8, 18, 12, 26], true);
+      }
       continue;
     }
 
     const c = colourFor(C, id, type);
     if (c) set(id, c.prop, c.value);
+    if (cartoon) {
+      if (/landcover_wood/.test(id)) set(id, 'fill-opacity', 0.75);
+      if (id === 'park') set(id, 'fill-opacity', 0.45);
+      if (id === 'landuse_residential') set(id, 'fill-opacity', 0.8);
+      if (id === 'building') set(id, 'fill-outline-color', '#b98a5e');
+      if (type === 'fill-extrusion') set(id, 'fill-extrusion-opacity', 0.9);
+    }
     if (type === 'line' && /boundary/i.test(id)) set(id, 'line-opacity', 0.55);
     if (type === 'fill' && /pattern/i.test(id)) set(id, 'fill-opacity', 0.25);
 
@@ -170,9 +234,14 @@ export function applyMapTheme(map: maplibregl.Map, baseLayerIds: string[], look:
 // ---------------------------------------------------------------
 const OWN = ['dv-relief', 'dv-shallow', 'dv-shore'];
 
-export function applyChartExtras(map: maplibregl.Map, look: MapLook, demSource: string | null) {
+export function applyChartExtras(map: maplibregl.Map, look: MapLook, demSource: string | null, feet = false) {
   for (const id of OWN) if (map.getLayer(id)) map.removeLayer(id);
+  removeAdventure(map);
   if (look === 'classic') return;
+  if (look === 'adventure') {
+    if (demSource) addAdventure(map, demSource, feet);
+    return;
+  }
   const layers = map.getStyle().layers;
   const waterAt = layers.findIndex((l) => l.type === 'fill' && 'source-layer' in l && l['source-layer'] === 'water');
   if (waterAt < 0) return; // the simple raster map: nothing to hook on to

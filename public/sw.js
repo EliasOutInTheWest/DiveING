@@ -1,6 +1,6 @@
 // DiveING service worker: faster loading and a friendly page when there is no connection.
 // Data (Supabase, /api) is never cached here, so what you see is always live when you are online.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const STATIC = `diveing-static-${VERSION}`;
 const OFFLINE_URL = '/offline.html';
 const TILES = `diveing-tiles-${VERSION}`;
@@ -54,7 +54,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   // built files and icons never change under the same name: cache first
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
+  if (url.pathname.startsWith('/_next/static/') || (url.pathname.startsWith('/icons/') || url.pathname.startsWith('/fonts/'))) {
     e.respondWith(
       caches.match(req).then(
         (hit) =>

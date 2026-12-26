@@ -293,6 +293,17 @@ export default function SidePanel({
               )}
             </div>
           )}
+          {!drawing && item && (
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700"
+            >
+              <Glyph name="route" size={18} />
+              Directions
+            </a>
+          )}
         </div>
         <button
           onClick={onClose}

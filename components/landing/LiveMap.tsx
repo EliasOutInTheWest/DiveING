@@ -22,7 +22,7 @@ export default function LiveMap() {
   const [spots, setSpots] = useState<Spot[]>([]);
   const [schools, setSchools] = useState<School[]>([]);
   const [acts, setActs] = useState<string[]>([]);
-  const [look, setLook] = useState<MapLook>('chart');
+  const [look, setLook] = useState<MapLook>('adventure');
   const [tilt, setTilt] = useState(false);
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export default function LiveMap() {
         <button type="button" className="dv-mapbtn" aria-pressed={tilt} onClick={() => setTilt((v) => !v)}>
           <Glyph name="mountain" size={20} /> 3D
         </button>
-        <button type="button" className="dv-mapbtn" aria-pressed={look === 'night'} onClick={() => setLook((v) => (v === 'night' ? 'chart' : 'night'))}>
+        <button type="button" className="dv-mapbtn" aria-pressed={look === 'night'} onClick={() => setLook((v) => (v === 'night' ? 'adventure' : 'night'))}>
           <Glyph name="moon" size={19} /> Night
         </button>
       </div>

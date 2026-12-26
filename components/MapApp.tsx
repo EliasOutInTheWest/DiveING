@@ -58,7 +58,7 @@ function MapView() {
   const [routesVersion, setRoutesVersion] = useState(0);
   const [depthMap, setDepthMap] = useState(false);
   const [view3d, setView3d] = useState(false);
-  const [look, setLook] = useState<MapLook>('chart');
+  const [look, setLook] = useState<MapLook>('adventure');
   const [fish, setFish] = useState(true);
   const [overlay, setOverlay] = useState<Overlay>('none');
   const [depthLines, setDepthLines] = useState(false);
@@ -68,7 +68,7 @@ function MapView() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem('dv-map-style');
-      if (saved === 'classic' || saved === 'night') setLook(saved);
+      if (saved === 'classic' || saved === 'night' || saved === 'chart') setLook(saved);
       if (localStorage.getItem('dv-fish') === 'off') setFish(false);
       setImperial(localStorage.getItem('dv-units') === 'imperial');
     } catch {}

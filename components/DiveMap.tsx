@@ -11,6 +11,7 @@ import { groupPins, NO_GROUPS_FROM, ringOf, type PinGroup, type PinItem } from '
 import { glyphSvg } from '@/lib/glyphs';
 import { startFish } from '@/lib/fish';
 import { startCurrents, startRain, startWind } from '@/lib/weatherLayer';
+import { cartoonFont } from '@/lib/adventureLook';
 import { applyDepthLines } from '@/lib/depthLines';
 import { providerTypeOf } from '@/lib/providers';
 
@@ -100,7 +101,7 @@ export default function DiveMap({
   mode,
   depthMap,
   terrain3d,
-  look = 'chart',
+  look = 'adventure',
   fish = true,
   overlay = 'none',
   depthLines = false,
@@ -149,6 +150,7 @@ export default function DiveMap({
       center: [-123.37, 48.42], // [lng, lat], change to your region
       zoom: embedded ? 9.4 : 9,
       cooperativeGestures: embedded,
+      transformRequest: (url) => cartoonFont(url),
     });
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
     if (!embedded) map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right');
@@ -228,13 +230,14 @@ export default function DiveMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 1b) switch between soft and classic colours
+  // 1b) switch between the looks
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
     applyMapTheme(map, baseLayers.current, look);
     if (look !== 'classic') addDem(map);
-    applyChartExtras(map, look, look !== 'classic' ? 'dem' : null);
+    applyChartExtras(map, look, look !== 'classic' ? 'dem' : null, imperial);
+    map.getContainer().dataset.look = look;
 
     // swimming fish in the water (not in the classic look)
     if (look === 'classic' || !fish) return;
@@ -243,7 +246,7 @@ export default function DiveMap({
       return l?.type === 'fill' && /water|ocean|sea|lake/i.test(id) && !/name|label/i.test(id);
     });
     return startFish(map, water);
-  }, [look, fish, ready]);
+  }, [look, fish, ready, imperial]);
 
   // 1c) weather on the map (rain radar / wind arrows)
   const hourRef = useRef(windHour);
@@ -598,7 +601,7 @@ export default function DiveMap({
       was3d.current = false;
     }
     // the depth map brings its own shading, twice would be too dark
-    if (map.getLayer('dv-relief')) map.setLayoutProperty('dv-relief', 'visibility', depthMap ? 'none' : 'visible');
+    for (const id of ['dv-relief', 'adv-hills']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', depthMap ? 'none' : 'visible');
   }, [depthMap, terrain3d, ready, look]);
 
 
