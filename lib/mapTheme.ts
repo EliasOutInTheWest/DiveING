@@ -3,7 +3,7 @@ import type maplibregl from 'maplibre-gl';
 // ---------------------------------------------------------------
 // The three looks of the map. Only layers that belong to the basemap are touched and
 // their original colours are remembered, so "classic" brings them back exactly.
-//   chart   = printed sea chart: sand and green land, pale blue water, dark shoreline (default)
+//   chart   = "Outdoor": fresh greens, clear blue water, shaded mountains (default)
 //   night   = dark green land and deep blue sea
 //   classic = the basemap as it comes
 // ---------------------------------------------------------------
@@ -16,27 +16,27 @@ type Palette = Record<
 
 const PALETTES: Record<'chart' | 'night', Palette> = {
   chart: {
-    land: '#f7e8bd',
-    water: '#a5d6e8',
-    waterLine: '#6db5d1',
-    park: '#d6e3a8',
-    wood: '#c2d898',
-    sand: '#fbf1d3',
+    land: '#edf1e4',
+    water: '#8ecdea',
+    waterLine: '#6fbbe0',
+    park: '#d3e7bd',
+    wood: '#bfdca8',
+    sand: '#f6ecd0',
     ice: '#ffffff',
-    building: '#dcc58c',
-    built: '#f0dba4',
-    aero: '#e8d9b0',
-    roadMajor: '#d9822b',
+    building: '#dcdfd3',
+    built: '#e7e9df',
+    aero: '#e1e5e0',
+    roadMajor: '#f7a64a',
     roadMain: '#ffffff',
-    road: '#fffaf0',
-    casing: '#c2a566',
-    path: '#a07f45',
-    rail: '#9a8a68',
-    boundary: '#b5126f',
-    text: '#0e2a3f',
-    textWater: '#14506f',
-    halo: 'rgba(255,248,226,0.92)',
-    haloWater: 'rgba(214,238,246,0.85)',
+    road: '#ffffff',
+    casing: '#cbd0c2',
+    path: '#b08b5b',
+    rail: '#b3b8ae',
+    boundary: '#7b8f95',
+    text: '#17343c',
+    textWater: '#1c5f80',
+    halo: 'rgba(255,255,255,0.92)',
+    haloWater: 'rgba(196,230,245,0.8)',
   },
   night: {
     land: '#153f37',
@@ -166,8 +166,7 @@ export function applyMapTheme(map: maplibregl.Map, baseLayerIds: string[], look:
 }
 
 // ---------------------------------------------------------------
-// What a paper chart has and a web map has not: a drawn shoreline with a pale shallow strip
-// along it, and shaded mountains. Own layers, added below roads and names.
+// What makes it an outdoor map: shaded mountains, and a lighter strip of shallow water along the coast. Own layers, added below roads and names.
 // ---------------------------------------------------------------
 const OWN = ['dv-relief', 'dv-shallow', 'dv-shore'];
 
@@ -188,10 +187,10 @@ export function applyChartExtras(map: maplibregl.Map, look: MapLook, demSource: 
         type: 'hillshade',
         source: demSource,
         paint: {
-          'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 5, 0.3, 10, 0.42, 14, 0.25],
-          'hillshade-shadow-color': night ? '#04201c' : '#80683a',
-          'hillshade-highlight-color': night ? '#5fa48d' : '#fffbea',
-          'hillshade-accent-color': night ? '#0d322b' : '#b29a5e',
+          'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 5, 0.35, 10, 0.5, 14, 0.3],
+          'hillshade-shadow-color': night ? '#04201c' : '#4d6b52',
+          'hillshade-highlight-color': night ? '#5fa48d' : '#ffffff',
+          'hillshade-accent-color': night ? '#0d322b' : '#8ba386',
         },
       },
       water.id // under the water, so the sea stays flat
@@ -208,7 +207,7 @@ export function applyChartExtras(map: maplibregl.Map, look: MapLook, demSource: 
       minzoom: 6,
       layout: { 'line-join': 'round' },
       paint: {
-        'line-color': night ? '#2f8fae' : '#d3edf5',
+        'line-color': night ? '#2f8fae' : '#c4e8f7',
         // at most 8 px in total: the tiles only carry that much beyond their edge, more would show seams
         'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 9, 7],
         'line-offset': ['interpolate', ['linear'], ['zoom'], 6, 1.5, 9, 3.5],
@@ -227,7 +226,7 @@ export function applyChartExtras(map: maplibregl.Map, look: MapLook, demSource: 
       filter: sea,
       minzoom: 4,
       layout: { 'line-join': 'round' },
-      paint: { 'line-color': night ? '#8fd0c0' : '#0e2a3f', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 0.4, 9, 0.9, 14, 1.6], 'line-opacity': night ? 0.55 : 0.85 },
+      paint: { 'line-color': night ? '#8fd0c0' : '#4f9cc0', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 0.4, 9, 0.9, 14, 1.6], 'line-opacity': night ? 0.55 : 0.85 },
     },
     above
   );

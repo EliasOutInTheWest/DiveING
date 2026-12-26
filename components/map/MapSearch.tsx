@@ -11,9 +11,9 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 
 type Hit = { sel: Selection; name: string; sub: string; icon: string; color: string; sign: boolean; rank: number };
 
-export default function MapSearch({ spots, schools, onSelect }: { spots: Spot[]; schools: School[]; onSelect: (s: Selection) => void }) {
-  const [q, setQ] = useState('');
-  const [open, setOpen] = useState(false);
+export default function MapSearch({ spots, schools, onSelect, start = '' }: { spots: Spot[]; schools: School[]; onSelect: (s: Selection) => void; start?: string }) {
+  const [q, setQ] = useState(start);
+  const [open, setOpen] = useState(start.length > 1);
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
@@ -33,7 +33,7 @@ export default function MapSearch({ spots, schools, onSelect }: { spots: Spot[];
     }
     for (const s of schools) {
       const r = rank(s.name);
-      if (r >= 0) out.push({ sel: { kind: 'school', id: s.id }, name: s.name, sub: providerName(s.activity, s.provider_type), icon: providerTypeOf(s.provider_type).value, color: '#0e2a3f', sign: true, rank: r });
+      if (r >= 0) out.push({ sel: { kind: 'school', id: s.id }, name: s.name, sub: providerName(s.activity, s.provider_type), icon: providerTypeOf(s.provider_type).value, color: '#06232b', sign: true, rank: r });
     }
     return out.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name)).slice(0, 8);
   }, [q, spots, schools]);

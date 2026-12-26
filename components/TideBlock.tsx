@@ -54,7 +54,7 @@ export default function TideBlock({ tide, units, nowTime }: { tide: Tide; units:
         </div>
         <div className="min-w-0 flex-1">
           <div className="h-2 overflow-hidden rounded-full bg-gray-200" aria-hidden>
-            <div className="h-full rounded-full bg-sky-500" style={{ width: `${small ? 50 : tide.pct}%` }} />
+            <div className="h-full rounded-full" style={{ background: "#1484b8", width: `${small ? 50 : tide.pct}%` }} />
           </div>
           <div className="mt-1 flex justify-between text-[10px] text-gray-500">
             <span>low</span>
@@ -81,7 +81,7 @@ export default function TideBlock({ tide, units, nowTime }: { tide: Tide; units:
 
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-[70px] w-full" role="img" aria-label="Water level, 12 hours back to 36 hours ahead">
         <path d={area} fill="currentColor" className="text-sky-500/20" />
-        <path d={line} fill="none" stroke="currentColor" strokeWidth="2" className="text-sky-600" vectorEffect="non-scaling-stroke" />
+        <path d={line} fill="none" stroke="currentColor" strokeWidth="2" style={{ color: "#1484b8" }} vectorEffect="non-scaling-stroke" />
         <line x1={nx} x2={nx} y1="0" y2={H} stroke="currentColor" strokeDasharray="3 3" className="text-gray-400" vectorEffect="non-scaling-stroke" />
         <circle cx={nx} cy={ny} r="4" className="fill-sky-600" stroke="#fff" strokeWidth="1.5" />
       </svg>

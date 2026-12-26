@@ -39,7 +39,7 @@ const RASTER_STYLE: maplibregl.StyleSpecification = {
   layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }],
 };
 
-const SIGN = '#0e2a3f'; // schools, shops, rentals
+const SIGN = '#06232b'; // schools, shops, rentals
 const PANEL_WIDTH = 384; // same as Tailwind w-96 used by the side panels
 
 // Elevation + sea floor depth as tiles (coarse global data, about 450 m in the ocean)
@@ -76,7 +76,7 @@ type Props = {
   mode: Mode;
   depthMap: boolean;
   terrain3d: boolean;
-  look: MapLook; // pastel colours (true) or the classic basemap colours (false)
+  look: MapLook;
   fish?: boolean; // swimming fish in the adventure look
   overlay?: 'none' | 'rain' | 'wind' | 'current';
   depthLines?: boolean;
@@ -87,6 +87,7 @@ type Props = {
   onSelect: (s: Selection | null) => void;
   onMapClick: (p: LngLat) => void;
   onBackgroundClick: () => void;
+  embedded?: boolean; // as a part of a longer page: scrolling the page does not zoom the map
 };
 
 export default function DiveMap({
@@ -110,6 +111,7 @@ export default function DiveMap({
   onSelect,
   onMapClick,
   onBackgroundClick,
+  embedded = false,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -145,10 +147,11 @@ export default function DiveMap({
       container: container.current,
       style: BASEMAP === 'vector' ? VECTOR_STYLE : RASTER_STYLE,
       center: [-123.37, 48.42], // [lng, lat], change to your region
-      zoom: 9,
+      zoom: embedded ? 9.4 : 9,
+      cooperativeGestures: embedded,
     });
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
-    map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right');
+    if (!embedded) map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 110 }), 'bottom-left');
     map.on('error', (e) => console.error('MAP ERROR:', e.error?.message ?? e));
 
@@ -161,7 +164,7 @@ export default function DiveMap({
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
       });
-      // boat routes: magenta dashes with a white edge, like the tracks on a sea chart
+      // boat routes: orange dashes with a white edge, easy to see on land and water
       map.addLayer({
         id: 'routes-edge',
         type: 'line',
@@ -174,7 +177,7 @@ export default function DiveMap({
         type: 'line',
         source: 'routes',
         layout: { 'line-join': 'round' },
-        paint: { 'line-color': '#d0157f', 'line-width': 3.5, 'line-dasharray': [2.2, 1.3] },
+        paint: { 'line-color': '#ff5a1f', 'line-width': 3.5, 'line-dasharray': [2.2, 1.3] },
       });
 
       // what the user is drawing right now (new pin or new route)
@@ -221,6 +224,8 @@ export default function DiveMap({
       mapRef.current = null;
       setReady(false);
     };
+    // the map is made once; "embedded" never changes while it lives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 1b) switch between soft and classic colours

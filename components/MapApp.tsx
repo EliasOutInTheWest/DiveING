@@ -143,12 +143,14 @@ function MapView() {
   }, [uid, likesVersion]);
 
   // links: /map?spot=ID selects a spot, /map?favourites=1 shows favourites only, /map?activity=hiking
+  const [linkQuery, setLinkQuery] = useState(''); // /map?q=reef from the search on the start page
   const [linkSpot, setLinkSpot] = useState<string | null>(null);
   const [linkSchool, setLinkSchool] = useState<string | null>(null);
   const [linkFavourites, setLinkFavourites] = useState(false);
   const [linkActivity, setLinkActivity] = useState<string | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    setLinkQuery((params.get('q') ?? '').slice(0, 60));
     setLinkSpot(params.get('spot'));
     setLinkSchool(params.get('school'));
     setLinkFavourites(params.get('favourites') === '1');
@@ -408,7 +410,7 @@ function MapView() {
             <Link href="/" className="dv-maplogo" aria-label="DiveING, start page">
               <Logo word={false} size={26} />
             </Link>
-            <MapSearch spots={spots} schools={schools} onSelect={setSelected} />
+            <MapSearch key={linkQuery} start={linkQuery} spots={spots} schools={schools} onSelect={setSelected} />
             <button onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} aria-label={`Filters${filterCount > 0 ? `, ${filterCount} active` : ''}`} className="dv-mapbtn dv-filterbtn">
               <Glyph name="filter" size={21} />
               {filterCount > 0 && <span>{filterCount}</span>}

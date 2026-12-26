@@ -1,20 +1,19 @@
 @import "tailwindcss";
 
-/* ---------- the colours of the site: a printed sea chart ---------- */
+/* ---------- the colours of the site ---------- */
 :root {
-  --ink: #0e2a3f; /* text, lines */
-  --ink-2: #43596a; /* quieter text */
-  --ink-3: #5c707f; /* smallest text, still readable */
+  --ink: #06232b; /* text: a very dark sea green */
+  --ink-2: #3c555d; /* quieter text */
+  --ink-3: #4b636b; /* smallest text, still readable */
   --paper: #ffffff;
-  --shallow: #e3f2f7; /* pale water: page background */
-  --water: #bfe3ee;
-  --deep: #164f70;
-  --sand: #f8e3a3; /* land on a chart */
-  --magenta: #b5126f; /* the one accent: actions, routes, what is selected */
-  --magenta-2: #d0157f;
-  --rule: #c9d8df;
+  --shallow: #f2f6f6; /* page background of the app */
+  --sand: #ffe3d6; /* light accent background */
+  --accent: #d43f08; /* signal orange: buttons, links, what is selected (white text is readable on it) */
+  --accent-dark: #b23405;
+  --accent-2: #ff5a1f; /* the bright version, for shapes and focus rings, not for text */
+  --rule: #d9e2e3;
   --body: var(--font-lp), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --display: var(--font-display), var(--font-lp), ui-sans-serif, system-ui, sans-serif;
+  --display: var(--body);
 }
 
 @theme inline {
@@ -45,10 +44,10 @@ body {
   gap: 0.5rem;
   color: inherit;
   font-family: var(--display);
-  font-variation-settings: 'wdth' 112, 'wght' 800;
-  font-size: 1.25rem;
+  font-variation-settings: 'wdth' 116, 'wght' 850;
+  font-size: 1.3rem;
   line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 /* activity buttons (start page, map, feed, people) */
@@ -64,7 +63,7 @@ body {
   gap: 7px;
   min-height: 40px;
   padding: 0 14px 0 11px;
-  border-radius: 8px;
+  border-radius: 999px;
   border: 1.5px solid var(--rule);
   background: #fff;
   color: var(--ink);
@@ -108,4 +107,12 @@ body {
   background: #fff;
   border-color: #fff;
   color: var(--ink);
+}
+
+/* the menu at the top needs the room: only the symbol of the logo */
+@media (min-width: 900px) and (max-width: 1060px) {
+  .lp-top .dv-mark span,
+  .dv-head .dv-mark span {
+    display: none;
+  }
 }

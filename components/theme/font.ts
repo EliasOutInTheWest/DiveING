@@ -1,24 +1,15 @@
 import localFont from 'next/font/local';
 
-// The two fonts of the site, bundled with the code (both Open Font License).
-//  Atkinson Hyperlegible Next: all normal text. Made to stay readable in bad light, so also outside in the sun.
-//  Anybody: headlines. It has a width axis (50 to 150 %), used to stretch and squeeze words to a line.
+// Archivo, bundled with the code (Open Font License). One family for everything: normal width for text,
+// wide and heavy for headlines (it has a width axis from 62 to 125 %).
 // Letters outside Latin-1 fall back to the system font.
-const body = localFont({
-  src: './fonts/atkinson-latin.woff2',
-  weight: '200 800',
+const archivo = localFont({
+  src: './fonts/archivo-latin.woff2',
+  weight: '100 900',
   variable: '--font-lp',
   display: 'swap',
-});
-
-const display = localFont({
-  src: './fonts/anybody-latin.woff2',
-  weight: '100 900',
-  variable: '--font-display',
-  display: 'swap',
-  preload: true,
-  declarations: [{ prop: 'font-stretch', value: '50% 150%' }],
+  declarations: [{ prop: 'font-stretch', value: '62% 125%' }],
 });
 
 // Pages add `font.variable` to their wrapper.
-export const font = { variable: `${body.variable} ${display.variable}` };
+export const font = archivo;

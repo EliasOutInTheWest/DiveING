@@ -83,7 +83,7 @@ export default function CreatePanel({ kind, at, isAdmin, defaultActivity, onCanc
         <div>
           <span
             className="inline-block rounded-full px-2 py-0.5 text-xs font-medium text-white"
-            style={{ backgroundColor: kind === 'spot' ? activity.color : '#0e2a3f' }}
+            style={{ backgroundColor: kind === 'spot' ? activity.color : '#06232b' }}
           >
             {kind === 'spot'
               ? `New ${activity.spot.toLowerCase()}`

@@ -249,7 +249,7 @@ export default function SidePanel({
         <div>
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-white ${kind === 'spot' ? 'rounded-full' : 'rounded'}`}
-            style={{ backgroundColor: kind === 'spot' ? activity.color : '#0e2a3f' }}
+            style={{ backgroundColor: kind === 'spot' ? activity.color : '#06232b' }}
           >
             <Glyph name={kind === 'spot' ? activity.value : providerTypeOf((item as School).provider_type).value} size={16} />
             {kind === 'spot' ? activity.spot : providerName(item.activity, (item as School).provider_type)}

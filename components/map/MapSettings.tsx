@@ -18,7 +18,7 @@ export type MapSettingsValue = {
 const HOURS = [0, 3, 6, 12, 24];
 
 const LOOKS: { key: MapLook; label: string; land: string; water: string; line: string }[] = [
-  { key: 'chart', label: 'Chart', land: '#f7e8bd', water: '#a5d6e8', line: '#0e2a3f' },
+  { key: 'chart', label: 'Outdoor', land: '#e6eedb', water: '#8ecdea', line: '#ffffff' },
   { key: 'night', label: 'Night', land: '#153f37', water: '#17627f', line: '#8fd0c0' },
   { key: 'classic', label: 'Classic', land: '#f4f1ea', water: '#9ec7f0', line: '#c9c3b6' },
 ];

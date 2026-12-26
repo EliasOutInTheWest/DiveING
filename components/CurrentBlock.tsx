@@ -4,10 +4,10 @@ import { hhmm } from '@/lib/weather';
 import { CALM_KN, type Current } from '@/lib/current';
 
 const LEVELS = [
-  { label: 'Calm', hint: 'Easy for everyone', color: '#16a34a' },
-  { label: 'Moderate', hint: 'Plan your dive with the flow', color: '#ca8a04' },
-  { label: 'Strong', hint: 'Experienced divers, drift dive', color: '#ea580c' },
-  { label: 'Very strong', hint: 'Dangerous, usually not diveable', color: '#dc2626' },
+  { label: 'Calm', hint: 'Easy for everyone', color: '#15803d' },
+  { label: 'Moderate', hint: 'Plan your dive with the flow', color: '#a16207' },
+  { label: 'Strong', hint: 'Experienced divers, drift dive', color: '#c2410c' },
+  { label: 'Very strong', hint: 'Dangerous, usually not diveable', color: '#b91c1c' },
 ] as const;
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const compass = (d: number) => COMPASS[Math.round(d / 45) % 8];
