@@ -1,45 +1,77 @@
 /* =========================================================
-   DiveING app theme: map, feed, profile, people, settings.
-   Everything is scoped to ".dv" so nothing else on the site changes.
-   It re-colours the existing Tailwind classes to the dark ocean look
-   of the start page, and adds a few "dv-" helper classes.
+   DiveING app theme: map, feed, profile, people, chat, settings.
+   Everything is scoped to ".dv". The components use normal Tailwind classes;
+   here those classes get the colours of the sea chart (see app/globals.css).
+   ".dv-dark" (also the feed) switches the same classes to light text on dark.
    ========================================================= */
 
 .dv {
-  --dv-deep: #051820;
-  --dv-night: #0b1f33;
-  --dv-glass: rgba(8, 26, 41, 0.88);
-  --dv-glass-2: rgba(255, 255, 255, 0.06);
-  --dv-line: rgba(255, 255, 255, 0.13);
-  --dv-foam: #e8f4f1;
-  --dv-dim: rgba(232, 244, 241, 0.68);
-  --dv-faint: rgba(232, 244, 241, 0.46);
-  --dv-accent: #0ea5e9;
-  --dv-accent-2: #14b8a6;
+  --t1: var(--ink);
+  --t2: var(--ink-2);
+  --t3: var(--ink-3);
+  --link: var(--magenta);
+  --surface: #ffffff;
+  --inset: #eaf4f8; /* boxes inside a surface */
+  --inset-2: #d5e6ed;
+  --pick: #fbe6f1; /* light accent background */
+  --line: var(--rule);
+  --field: #ffffff;
+  --field-line: #8da2af;
+  --bad: #b42318;
+  --good: #1d6b3a;
+  --warn: #8a4b00;
+  --track: rgba(14, 42, 63, 0.14);
+  --dv-deep: #ffffff; /* gap colour around avatars */
+  --shadow: 0 1px 0 rgba(14, 42, 63, 0.12), 0 10px 28px -14px rgba(14, 42, 63, 0.45);
   --dv-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --dv-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
-  font-family: var(--font-lp), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--body);
   -webkit-font-smoothing: antialiased;
-  color: var(--dv-foam);
+  color: var(--t1);
+  color-scheme: light;
+}
+.dv.dv-feed,
+.dv .dv-dark {
+  --t1: #ffffff;
+  --t2: #d2dfe6;
+  --t3: #a9bcc7;
+  --link: #ffa3d2;
+  --surface: #12293b;
+  --inset: #1d3a50;
+  --inset-2: #2a4b64;
+  --pick: #5a1540;
+  --line: #35556b;
+  --field: #0c2030;
+  --field-line: #6d8798;
+  --bad: #ffb0a6;
+  --good: #9be0b3;
+  --warn: #ffd089;
+  --track: rgba(255, 255, 255, 0.18);
+  color: var(--t1);
   color-scheme: dark;
 }
 .dv-page {
   min-height: 100dvh;
-  background: radial-gradient(900px 520px at 90% -5%, rgba(14, 165, 233, 0.2), transparent 70%),
-    radial-gradient(700px 500px at -5% 40%, rgba(147, 51, 234, 0.13), transparent 70%),
-    radial-gradient(800px 500px at 50% 110%, rgba(20, 184, 166, 0.14), transparent 70%), var(--dv-deep);
-  background-attachment: fixed;
+  background: var(--shallow);
 }
 
-/* ---------- surfaces (white -> glass) ---------- */
+/* ---------- surfaces ---------- */
 .dv .bg-white:not(.dv-keep),
+.dv .bg-white\/70,
 .dv .bg-white\/90,
-.dv .bg-white\/95 {
-  background: var(--dv-glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: inset 0 0 0 1px var(--dv-line), 0 18px 50px -18px rgba(0, 0, 0, 0.6);
-  color: var(--dv-foam);
+.dv .bg-white\/95,
+.dv .dv-glass {
+  background: var(--surface);
+  color: var(--t1);
+}
+.dv .bg-white:not(.dv-keep):not(.shadow-none),
+.dv .bg-white\/90,
+.dv .bg-white\/95,
+.dv .dv-glass {
+  box-shadow: var(--shadow);
+}
+.dv .bg-white .bg-white:not(.dv-keep),
+.dv .dv-glass .bg-white:not(.dv-keep) {
+  box-shadow: none;
 }
 .dv .bg-slate-50 {
   background: transparent;
@@ -49,312 +81,849 @@
 .dv .hover\:bg-gray-50:hover,
 .dv .hover\:bg-gray-100:hover,
 .dv .hover\:bg-white:hover {
-  background: var(--dv-glass-2);
+  background: var(--inset);
 }
 .dv .bg-gray-200,
+.dv .bg-gray-200\/60,
+.dv .bg-gray-300,
 .dv .hover\:bg-gray-200:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--inset-2);
+}
+.dv .bg-white\/5,
+.dv .bg-white\/10,
+.dv .hover\:bg-white\/10:hover {
+  background: var(--track);
 }
 .dv .bg-sky-50,
 .dv .bg-sky-100,
 .dv .hover\:bg-sky-50:hover {
-  background: rgba(14, 165, 233, 0.2);
-}
-/* inside a glass surface, nested light boxes stay subtle */
-.dv .bg-white .bg-white:not(.dv-keep) {
-  background: #0d2740;
-  box-shadow: inset 0 0 0 1px var(--dv-line), 0 18px 40px -12px rgba(0, 0, 0, 0.7);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background: var(--pick);
 }
 
 /* ---------- text ---------- */
 .dv .text-gray-900,
 .dv .text-gray-800,
 .dv .text-slate-900 {
-  color: var(--dv-foam);
+  color: var(--t1);
 }
 .dv .text-gray-700,
 .dv .text-gray-600,
 .dv .hover\:text-gray-800:hover {
-  color: var(--dv-dim);
+  color: var(--t2);
 }
 .dv .text-gray-500,
 .dv .text-gray-400 {
-  color: var(--dv-faint);
+  color: var(--t3);
 }
+.dv .text-sky-600,
 .dv .text-sky-700,
-.dv .text-sky-800 {
-  color: #7dd3fc;
+.dv .text-sky-800,
+.dv .text-sky-900,
+.dv .text-sky-100 {
+  color: var(--link);
+}
+.dv .text-sky-500\/20 {
+  color: color-mix(in srgb, #1c86b4 28%, transparent);
 }
 .dv .text-red-600,
 .dv .text-red-500,
 .dv .hover\:text-red-600:hover {
-  color: #fca5a5;
+  color: var(--bad);
 }
-.dv .text-green-700 {
-  color: #86efac;
+.dv .text-green-700,
+.dv .text-emerald-600,
+.dv .text-emerald-700 {
+  color: var(--good);
 }
+.dv .text-amber-600,
 .dv .text-amber-700,
+.dv .text-amber-800,
+.dv .text-orange-600,
 .dv .text-orange-700 {
-  color: #fcd34d;
+  color: var(--warn);
+}
+.dv .text-amber-500 {
+  color: #c77700;
+}
+.dv .dv-dark .text-amber-500,
+.dv.dv-feed .text-amber-500 {
+  color: #ffc44d;
 }
 
 /* ---------- lines ---------- */
 .dv .border-gray-100,
-.dv .border-gray-200,
+.dv .border-gray-200 {
+  border-color: var(--line);
+}
 .dv .border-gray-300 {
-  border-color: var(--dv-line);
+  border-color: var(--field-line);
 }
 .dv .divide-gray-100 > :not(:last-child),
 .dv .divide-gray-200 > :not(:last-child) {
-  border-color: var(--dv-line);
+  border-color: var(--line);
 }
 .dv .border-sky-600,
 .dv .border-sky-500 {
-  border-color: var(--dv-accent);
+  border-color: var(--magenta);
 }
 .dv .ring-sky-200 {
-  --tw-ring-color: rgba(14, 165, 233, 0.45);
+  --tw-ring-color: rgba(181, 18, 111, 0.4);
 }
 
-/* ---------- primary buttons ---------- */
+/* ---------- buttons ---------- */
 .dv .bg-sky-600,
 .dv .bg-sky-500 {
-  background: linear-gradient(135deg, #0ea5e9, #0891b2 60%, #0d9488);
+  background: var(--magenta);
   color: #fff;
-  box-shadow: 0 8px 24px -8px rgba(14, 165, 233, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 .dv .hover\:bg-sky-700:hover,
 .dv .hover\:bg-sky-600:hover {
-  background: linear-gradient(135deg, #38bdf8, #0ea5e9 60%, #14b8a6);
-  filter: brightness(1.05);
+  background: #970c5b;
 }
-.dv .bg-orange-500 {
-  background: linear-gradient(135deg, #f59e0b, #ea580c);
+.dv .bg-orange-500,
+.dv .bg-teal-600 {
+  background: var(--ink);
+  color: #fff;
+}
+.dv .hover\:bg-orange-600:hover,
+.dv .hover\:bg-teal-700:hover {
+  background: #1c4562;
 }
 .dv button,
 .dv a {
-  transition: transform 0.25s var(--dv-spring), background-color 0.25s, box-shadow 0.3s, border-color 0.25s,
-    color 0.2s, filter 0.2s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
-.dv button:not(:disabled):hover {
-  transform: translateY(-1px);
-}
-.dv button:not(:disabled):active {
-  transform: scale(0.97);
+.dv button:not(:disabled) {
+  cursor: pointer;
 }
 .dv .dv-active {
-  background: var(--dv-foam);
-  color: var(--dv-deep);
-  box-shadow: 0 6px 20px -6px rgba(255, 255, 255, 0.45);
+  background: var(--ink);
+  color: #fff;
+}
+.dv.dv-feed .dv-active,
+.dv .dv-dark .dv-active {
+  background: #fff;
+  color: var(--ink);
 }
 
-/* ---------- rounder shapes ---------- */
-.dv .rounded {
-  border-radius: 0.8rem;
+/* ---------- shapes: small, firm corners like a printed form ---------- */
+.dv .rounded,
+.dv .rounded-md {
+  border-radius: 7px;
 }
 .dv .rounded-lg {
-  border-radius: 1rem;
+  border-radius: 8px;
 }
 .dv .rounded-xl {
-  border-radius: 1.2rem;
+  border-radius: 10px;
+}
+.dv .rounded-2xl {
+  border-radius: 12px;
+}
+.dv .rounded-3xl {
+  border-radius: 14px;
 }
 
 /* ---------- form fields ---------- */
-.dv input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+.dv input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
 .dv select,
 .dv textarea {
-  background-color: rgba(255, 255, 255, 0.07);
-  color: var(--dv-foam);
-  border-color: var(--dv-line);
+  background-color: var(--field);
+  color: var(--t1);
+  border-color: var(--field-line);
 }
 .dv input::placeholder,
 .dv textarea::placeholder {
-  color: var(--dv-faint);
+  color: var(--t3);
+  opacity: 1;
 }
 .dv input:focus,
 .dv select:focus,
 .dv textarea:focus {
   outline: none;
-  border-color: var(--dv-accent);
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.3);
+  border-color: var(--magenta);
+  box-shadow: 0 0 0 3px rgba(208, 21, 127, 0.25);
 }
 .dv option {
-  background: #0b1f33;
-  color: var(--dv-foam);
+  background: var(--field);
+  color: var(--t1);
 }
 .dv input[type='checkbox'],
 .dv input[type='radio'],
 .dv input[type='range'] {
-  accent-color: var(--dv-accent);
+  accent-color: var(--magenta);
 }
 .dv :focus-visible {
-  outline: 2px solid #7dd3fc;
+  outline: 3px solid var(--magenta-2);
   outline-offset: 2px;
 }
 .dv ::selection {
-  background: rgba(14, 165, 233, 0.45);
+  background: rgba(208, 21, 127, 0.25);
 }
 .dv * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  scrollbar-color: var(--field-line) transparent;
 }
 
-/* ---------- panels slide in ---------- */
+/* ---------- movement: only for things that open ---------- */
 @keyframes dv-slide {
   from {
+    translate: -32px 0;
     opacity: 0;
-    translate: -24px 0;
   }
 }
-@keyframes dv-rise {
+@keyframes dv-up {
   from {
+    translate: 0 40px;
     opacity: 0;
-    translate: 0 18px;
   }
 }
 @keyframes dv-pop {
   from {
     opacity: 0;
-    scale: 0.94;
+    scale: 0.96;
   }
 }
 .dv aside.bg-white {
-  animation: dv-slide 0.45s var(--dv-ease) both;
-  border-radius: 0 1.5rem 1.5rem 0;
+  animation: dv-slide 0.32s var(--dv-ease) both;
+  border-right: 1.5px solid var(--ink);
+  box-shadow: none;
+  padding-bottom: 6.5rem;
 }
 @media (max-width: 639px) {
   .dv aside.bg-white {
-    border-radius: 0;
+    animation-name: dv-up;
+    border-right: 0;
   }
 }
-.dv .dv-rise {
-  animation: dv-rise 0.7s var(--dv-ease) both;
-  animation-delay: var(--d, 0ms);
-}
 .dv .dv-pop {
-  animation: dv-pop 0.4s var(--dv-spring) both;
+  animation: dv-pop 0.22s var(--dv-ease) both;
 }
 
 /* ---------- helpers used by the components ---------- */
-.dv .dv-glass {
-  background: var(--dv-glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: inset 0 0 0 1px var(--dv-line), 0 18px 50px -18px rgba(0, 0, 0, 0.6);
-  color: var(--dv-foam);
-}
 .dv .dv-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  border-radius: 999px;
-  padding: 0.45rem 0.95rem;
-  font-weight: 600;
-  font-size: 0.875rem;
-  background: var(--dv-glass);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: inset 0 0 0 1px var(--dv-line);
-  color: var(--dv-foam);
+  gap: 0.4rem;
+  border-radius: 8px;
+  padding: 0.5rem 0.95rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  color: var(--t1);
   text-decoration: none;
 }
 .dv .dv-pill:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-.dv .dv-logo {
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  font-size: 1.15rem;
-  background: linear-gradient(90deg, #7dd3fc, #5eead4 50%, #fcd34d);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  border-color: var(--t1);
 }
 .dv .dv-title {
-  font-weight: 800;
-  letter-spacing: -0.025em;
-}
-.dv .dv-hover-lift {
-  transition: transform 0.3s var(--dv-spring), box-shadow 0.3s;
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 95, 'wght' 760;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
 }
 .dv .dv-hover-lift:hover {
-  transform: translateY(-3px);
-  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.4), 0 22px 50px -20px rgba(14, 165, 233, 0.5);
+  box-shadow: inset 0 0 0 1.5px var(--t1);
 }
 
-/* ---------- map controls and popups ---------- */
+/* ---------- the map page ---------- */
 .dv .maplibregl-ctrl-group {
-  background: var(--dv-glass);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  border-radius: 1rem;
-  box-shadow: inset 0 0 0 1px var(--dv-line);
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
-.dv .maplibregl-ctrl-group button + button {
-  border-top: 1px solid var(--dv-line);
+.dv .maplibregl-ctrl-group button {
+  width: 42px;
+  height: 42px;
 }
-.dv .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-  filter: invert(1) hue-rotate(180deg) brightness(1.2);
+.dv .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--rule);
+}
+.dv .maplibregl-ctrl-top-right {
+  top: 62px;
+  right: 2px;
 }
 .dv .maplibregl-ctrl-attrib {
-  background: rgba(5, 24, 32, 0.7);
-  color: var(--dv-dim);
-  border-radius: 0.6rem 0 0 0;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink-2);
+  font-family: var(--body);
 }
 .dv .maplibregl-ctrl-attrib a {
-  color: #7dd3fc;
+  color: var(--ink);
 }
 .dv .maplibregl-popup-content {
-  background: var(--dv-glass);
-  color: var(--dv-foam);
-  border-radius: 1rem;
-  box-shadow: inset 0 0 0 1px var(--dv-line), 0 18px 40px -12px rgba(0, 0, 0, 0.6);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
 }
-.dv .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
-  border-top-color: rgba(8, 26, 41, 0.9);
+.dv .dv-mapbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 700;
+  box-shadow: var(--shadow);
 }
-.dv .maplibregl-popup-anchor-top .maplibregl-popup-tip {
-  border-bottom-color: rgba(8, 26, 41, 0.9);
+.dv .dv-mapbtn:hover {
+  background: var(--shallow);
 }
-/* a soft dusk tint on the (light) map so the dark panels belong to it */
-.dv .dv-mapwrap::after {
+.dv .dv-mapbtn[aria-expanded='true'],
+.dv .dv-mapbtn[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.dv .dv-mapbtn-main {
+  background: var(--magenta);
+  color: #fff;
+}
+.dv .dv-mapbtn-main:hover {
+  background: #970c5b;
+}
+
+/* top of the map: search + filters at the left, login at the right, activities below */
+.dv .dv-maptop {
+  position: absolute;
+  z-index: 12;
+  inset: 0 0 auto 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px 0;
+  display: grid;
+  grid-template: 'find auth' auto 'acts acts' auto / minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  pointer-events: none;
+}
+.dv .dv-maptop > * {
+  pointer-events: auto;
+}
+.dv .dv-maptop-find {
+  grid-area: find;
+  position: relative;
+  display: flex;
+  width: min(100%, 390px);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.dv .dv-maplogo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  border-right: 1px solid var(--rule);
+  color: var(--ink);
+  border-radius: 8px 0 0 8px;
+}
+.dv .dv-filterbtn {
+  height: 48px;
+  min-width: 48px;
+  padding: 0 13px;
+  box-shadow: none;
+  border-left: 1px solid var(--rule);
+  border-radius: 0 8px 8px 0;
+}
+.dv .dv-filterbtn span {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--magenta);
+  color: #fff;
+  font-size: 0.8rem;
+}
+.dv .dv-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+}
+.dv .dv-search input[type='search'] {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.dv .dv-search input[type='search']:focus {
+  box-shadow: none;
+}
+.dv .dv-search:focus-within {
+  outline: 3px solid var(--magenta-2);
+  outline-offset: -3px;
+}
+.dv .dv-hits,
+.dv .dv-filters {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  max-height: min(62dvh, 560px);
+  overflow-y: auto;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--ink), 0 18px 40px -16px rgba(14, 42, 63, 0.55);
+}
+.dv .dv-filters {
+  padding: 16px;
+}
+.dv .dv-hits {
+  padding: 6px;
+}
+.dv .dv-hits button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  text-align: left;
+  line-height: 1.25;
+}
+.dv .dv-hits [aria-selected='true'] button {
+  background: var(--inset);
+}
+.dv .dv-sym {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--act);
+  color: #fff;
+}
+.dv .dv-sym-sign {
+  border-radius: 6px;
+}
+.dv .dv-mapauth {
+  grid-area: auth;
+  position: relative;
+  min-height: 48px;
+  display: grid;
+  align-items: center;
+  padding: 6px 14px !important;
+}
+.dv .dv-maptop-acts {
+  grid-area: acts;
+  justify-self: start;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+.dv .dv-maptop-acts .act-chips {
+  flex-wrap: nowrap;
+}
+.dv .dv-maptop-acts .act-chip {
+  flex: none;
+  border-color: transparent;
+  box-shadow: var(--shadow);
+}
+/* the navigation sits in the middle at the top: below 1320 px there is no room next to it */
+@media (min-width: 900px) and (max-width: 1319px) {
+  .dv .dv-maptop {
+    padding-top: 76px;
+  }
+}
+@media (max-width: 1319px) {
+  .dv .maplibregl-ctrl-top-right {
+    top: 130px;
+  }
+}
+@media (max-width: 899px) {
+  .dv .maplibregl-ctrl-top-right {
+    top: 112px;
+  }
+  /* phones zoom with two fingers */
+  .dv .maplibregl-ctrl-zoom-in,
+  .dv .maplibregl-ctrl-zoom-out {
+    display: none !important;
+  }
+}
+.dv .dv-hint {
+  position: absolute;
+  z-index: 12;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 76px);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  padding: 10px 12px 10px 18px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+.dv .dv-hint button {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+.dv .dv-mapside {
+  position: absolute;
+  z-index: 11;
+  right: 14px;
+  bottom: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.dv .dv-layers {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: min(344px, calc(100vw - 28px));
+  max-height: calc(100dvh - 160px);
+  overflow-y: auto;
+  padding: 12px 18px 18px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--ink), 0 18px 40px -16px rgba(14, 42, 63, 0.55);
+}
+.dv .dv-look {
+  display: grid;
+  gap: 5px;
+  padding: 4px 4px 7px;
+  border-radius: 8px;
+  border: 2px solid var(--rule);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.dv .dv-look svg {
+  width: 100%;
+  border-radius: 4px;
+}
+.dv .dv-look[aria-pressed='true'] {
+  border-color: var(--magenta);
+  color: var(--magenta);
+}
+.dv .dv-switch {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 13px;
+  background: #8597a3;
+}
+.dv .dv-switch::after {
   content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 0.18s;
+}
+.dv .dv-switch.on {
+  background: var(--magenta);
+}
+.dv .dv-switch.on::after {
+  translate: 18px 0;
+}
+.dv .dv-seg {
+  display: flex;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.dv .dv-seg button {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 7px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dv .dv-seg button + button {
+  border-left: 1px solid var(--rule);
+}
+.dv .dv-seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.dv .dv-depthscale {
+  width: 240px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  font-size: 0.8rem;
+}
+.dv .dv-depthscale div {
+  height: 12px;
+  margin: 6px 0 2px;
+}
+.dv .dv-depthscale small {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+@media (max-width: 899px) {
+  .dv .dv-mapside {
+    z-index: 16; /* the layers sheet covers the tab bar */
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 98px);
+  }
+  .dv .dv-layers {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 30;
+    width: auto;
+    max-height: 82dvh;
+    border-radius: 14px 14px 0 0;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  }
+}
+
+/* ---------- map pins ---------- */
+.dv .dv-pin {
+  width: 34px;
+  height: 42px;
+  cursor: pointer;
+}
+.dv .dv-pin:hover {
+  z-index: 4;
+}
+.dv .dv-pin-in {
   position: absolute;
   inset: 0;
+  transform-origin: 50% 100%;
+  transition: transform 0.18s var(--dv-ease);
+  color: #fff;
+}
+.dv .dv-pin-in::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50% 50% 4px 50%;
+  rotate: 45deg;
+  background: var(--act);
+  box-shadow: 0 0 0 2px #fff, 2px 2px 5px 1px rgba(14, 42, 63, 0.45);
+}
+.dv .dv-pin-in svg {
+  position: absolute;
+  left: 7px;
+  top: 7px;
+}
+/* schools, shops, rentals: a square sign on a short post */
+.dv .dv-pin-sign .dv-pin-in::before {
+  border-radius: 6px;
+  rotate: none;
+  background: var(--ink);
+}
+.dv .dv-pin-sign .dv-pin-in::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 34px;
+  border: 6px solid transparent;
+  border-top: 8px solid #fff;
+}
+.dv .dv-pin-badge {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--act);
+  box-shadow: 0 0 0 2px #fff;
+}
+.dv .dv-pin .dv-pin-badge svg {
+  position: static;
+}
+.dv .dv-pin:hover .dv-pin-in {
+  transform: scale(1.12);
+}
+.dv .dv-pin-picked .dv-pin-in {
+  transform: scale(1.4) !important;
+}
+.dv .dv-pin-picked .dv-pin-in::before {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--magenta-2);
+}
+.dv .dv-pin-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  translate: -50% 0;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
   pointer-events: none;
-  z-index: 1;
-  /* dark vignette with a hint of teal at the edges, like the start page */
-  background: radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(2, 20, 22, 0.45) 100%),
-    linear-gradient(180deg, rgba(14, 165, 233, 0.07), transparent 25%);
+  opacity: 0;
+}
+@media (hover: hover) {
+  .dv .dv-pin:hover .dv-pin-tip {
+    opacity: 1;
+  }
+}
+/* several pins close together: the ring shows the mix of activities */
+.dv .dv-cluster {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ring);
+  box-shadow: 0 0 0 2px #fff, 1px 3px 7px 1px rgba(14, 42, 63, 0.4);
+  cursor: pointer;
+}
+.dv .dv-cluster span {
+  display: grid;
+  place-items: center;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 14px;
+}
+.dv .dv-cluster:hover span {
+  background: var(--sand);
+}
+
+/* wind and current arrows on the map */
+.dv .dv-wind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff;
+  font-weight: 800;
+}
+.dv .dv-wind-arrow {
+  font-size: 22px;
+  transition: transform 300ms;
+}
+.dv .dv-wind-num {
+  font-size: 11px;
+  margin-top: -2px;
 }
 
 /* ---------- feed ---------- */
-.dv-feed {
-  background: var(--dv-deep);
+.dv.dv-feed {
+  background: #08151f;
 }
 .dv-feed .dv-rail {
-  background: rgba(8, 26, 41, 0.55);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  background: rgba(8, 24, 36, 0.62);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3);
 }
 .dv-feed .dv-rail:hover {
-  background: rgba(14, 165, 233, 0.55);
+  background: var(--ink);
 }
 .dv-feed .dv-scrim {
-  background: linear-gradient(0deg, rgba(5, 24, 32, 0.92), rgba(5, 24, 32, 0.45) 55%, transparent);
+  background: linear-gradient(0deg, rgba(6, 18, 28, 0.94), rgba(6, 18, 28, 0.5) 55%, transparent);
 }
 .dv-feed .dv-bar {
-  background: linear-gradient(90deg, #0ea5e9, #14b8a6, #fcd34d);
+  background: #ff5fae;
 }
 .dv-feed .dv-chip {
-  background: rgba(14, 165, 233, 0.3);
-  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.4);
+  background: rgba(8, 24, 36, 0.7);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+.dv .dv-seg-dark {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(8, 24, 36, 0.72);
+}
+.dv .dv-seg-dark button {
+  padding: 0 14px;
+  min-height: 41px;
+  color: #fff;
+}
+.dv .dv-seg-dark button + button {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.dv .dv-seg-dark button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ink);
+}
+.dv .dv-feedtop {
+  position: absolute;
+  z-index: 20;
+  inset: 0 0 auto 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+.dv .dv-feedtop > * {
+  pointer-events: auto;
+}
+.dv .dv-feedtop-row {
+  display: flex;
+  gap: 8px;
+}
+.dv .dv-feedtop-acts {
+  flex-basis: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dv .dv-feedtop-acts .act-chips {
+  flex-wrap: nowrap;
+  width: max-content;
+  margin: 0 auto;
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  .dv .dv-feedtop {
+    padding-top: 76px;
+  }
+}
+
+/* ---------- top line of the profile, people, chat and settings pages ---------- */
+.dv .dv-head {
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 14px;
+  background: #fff;
+  border-bottom: 1.5px solid var(--ink);
+}
+@media (min-width: 900px) {
+  .dv .dv-head {
+    padding-inline: 24px;
+    min-height: 77px;
+  }
+}
+
+.dv .dv-head .bg-white {
+  box-shadow: none;
 }
 
 /* ---------- profile ---------- */
@@ -362,28 +931,138 @@
   position: relative;
   overflow: hidden;
 }
-.dv .dv-banner::before {
-  content: '';
-  position: absolute;
-  inset: -40%;
-  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0.22), transparent 25%, rgba(255, 255, 255, 0.12) 50%, transparent 75%, rgba(255, 255, 255, 0.22));
-  animation: dv-spin 24s linear infinite;
-  mix-blend-mode: soft-light;
-}
-@keyframes dv-spin {
-  to {
-    rotate: 360deg;
-  }
-}
-.dv .dv-stat {
-  transition: transform 0.3s var(--dv-spring), background-color 0.3s;
-}
 .dv .dv-stat:hover {
-  transform: translateY(-3px);
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--inset);
 }
 .dv .dv-avatar-ring {
-  box-shadow: 0 0 0 4px var(--dv-deep), 0 0 0 6px rgba(125, 211, 252, 0.7), 0 14px 30px -8px rgba(14, 165, 233, 0.6);
+  box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--ink);
+}
+
+/* ---------- XP, levels, achievements ---------- */
+.dv .dv-medal {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--track);
+  box-shadow: inset 0 0 0 2px var(--track);
+  opacity: 0.5;
+}
+.dv .dv-medal-on {
+  opacity: 1;
+  background: var(--m);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+.dv .dv-toast {
+  animation: dv-up 0.35s var(--dv-ease) both;
+}
+.dv .dv-xpbar {
+  transition: width 1s var(--dv-ease);
+}
+
+/* ---------- main navigation: at the top on computers, a tab bar at the bottom on phones ---------- */
+.dv-dock {
+  position: fixed;
+  z-index: 15; /* above the map, below side panels, pop-ups and dialogs */
+  display: flex;
+  font-family: var(--body);
+  background: #fff;
+  inset: auto 0 0 0;
+  padding: 0 4px env(safe-area-inset-bottom, 0px);
+  border-top: 1.5px solid var(--ink);
+}
+.dv-dock-item {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 60px;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: none;
+  line-height: 1.1;
+}
+.dv-dock-item:hover {
+  color: var(--ink);
+}
+.dv-dock-on,
+.dv-dock-on:hover {
+  color: var(--magenta);
+}
+.dv-dock-on::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px 14% auto;
+  height: 4px;
+  background: var(--magenta);
+}
+.dv-dock-me {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.dv.dv-dock-dark {
+  background: #12293b;
+  border-color: #35556b;
+}
+.dv-dock-dark .dv-dock-item {
+  color: #d2dfe6;
+}
+.dv-dock-dark .dv-dock-on {
+  color: #ff9fd0;
+}
+.dv-dock-dark .dv-dock-on::before {
+  background: #ff5fae;
+}
+@media (min-width: 900px) {
+  .dv-dock {
+    inset: 14px auto auto 50%;
+    translate: -50% 0;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: 0 1px 0 rgba(14, 42, 63, 0.12), 0 10px 28px -14px rgba(14, 42, 63, 0.45);
+  }
+  .dv-dock-item {
+    flex: none;
+    flex-direction: row;
+    gap: 7px;
+    height: 48px;
+    padding: 0 13px;
+    font-size: 15px;
+  }
+  .dv-dock-item svg {
+    width: 21px;
+    height: 21px;
+  }
+  .dv-dock-on::before {
+    inset: auto 13px 0;
+  }
+}
+
+/* phones: name, settings and log out live behind "Me" in the tab bar */
+@media (max-width: 899px) {
+  .dv .dv-wideonly,
+  .dv .dv-auth-idle {
+    display: none;
+  }
+}
+
+/* map: keep the attribution above the bottom bar on phones */
+@media (max-width: 899px) {
+  .dv .maplibregl-ctrl-bottom-right,
+  .dv .maplibregl-ctrl-bottom-left {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 62px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -395,171 +1074,6 @@
     transition-duration: 0.001ms !important;
   }
 }
-
-.dv .text-sky-900,
-.dv .text-sky-100 {
-  color: #bae6fd;
-}
-
-/* panels that sit on top of content stay nearly solid so text never bleeds through */
-.dv aside.bg-white,
-.dv .bg-white\/95 {
-  background: rgba(7, 24, 38, 0.96);
-}
-
-/* ---------- map pins: emoji on the normal pin ---------- */
-/* same box as the 27 x 41 px pin, so it moves and scales with it */
-.dv .dv-pin-ico {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 27px;
-  height: 41px;
-  padding-top: 5px;
-  box-sizing: border-box;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  font-size: 14px;
-  line-height: 1;
-  pointer-events: none;
-  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
-}
-.dv .dv-pin-badge {
-  position: absolute;
-  right: -7px;
-  top: -3px;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 9px;
-  line-height: 1;
-}
-/* hide the plain white dot of the default pin, the emoji takes its place */
-.dv .maplibregl-marker svg circle {
-  display: none;
-}
-
-/* ---------- XP, levels, achievements ---------- */
-.dv .dv-medal {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.07);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
-  opacity: 0.45;
-}
-.dv .dv-medal-on {
-  opacity: 1;
-  background: radial-gradient(circle at 32% 28%, #ffffffaa, transparent 45%), var(--m);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), 0 6px 16px -4px var(--m);
-}
-.dv .dv-toast {
-  animation: dv-toast-in 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both;
-}
-@keyframes dv-toast-in {
-  from {
-    opacity: 0;
-    translate: 0 40px;
-    scale: 0.9;
-  }
-}
-.dv .dv-xpbar {
-  transition: width 1s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-/* ---------- main navigation bar (bottom centre, same on every page) ---------- */
-.dv-dock {
-  position: fixed;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-  translate: -50% 0;
-  z-index: 15; /* above the map, below side panels, pop-ups and dialogs */
-  display: flex;
-  gap: 2px;
-  padding: 6px;
-  border-radius: 999px;
-  background: rgba(7, 24, 38, 0.82);
-  -webkit-backdrop-filter: blur(20px) saturate(1.5);
-  backdrop-filter: blur(20px) saturate(1.5);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 18px 44px -12px rgba(0, 0, 0, 0.65);
-  animation: dv-rise 0.7s var(--dv-ease, ease) both;
-  font-family: var(--font-lp), ui-sans-serif, system-ui, sans-serif;
-}
-.dv-dock-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 58px;
-  padding: 7px 10px 6px;
-  border-radius: 999px;
-  color: rgba(232, 244, 241, 0.7);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-  line-height: 1.1;
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), background-color 0.25s, color 0.2s;
-}
-.dv-dock-item:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
-  transform: translateY(-2px);
-}
-.dv-dock-on,
-.dv-dock-on:hover {
-  color: #04202b;
-  background: linear-gradient(135deg, #7dd3fc, #5eead4);
-  box-shadow: 0 8px 22px -8px rgba(94, 234, 212, 0.9);
-}
-.dv-dock-me {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  font-size: 12px;
-  font-weight: 800;
-  background: rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
-.dv-dock-on .dv-dock-me {
-  background: rgba(4, 32, 43, 0.15);
-}
-@media (min-width: 640px) {
-  .dv-dock-item {
-    flex-direction: row;
-    gap: 7px;
-    min-width: 0;
-    padding: 9px 16px;
-    font-size: 13px;
-  }
-}
-
-/* map: keep the attribution above the bottom bar on phones */
-@media (max-width: 640px) {
-  .dv .maplibregl-ctrl-bottom-right,
-  .dv .maplibregl-ctrl-bottom-left {
-    bottom: 84px;
-  }
-}
-/* side panels: scroll room at the bottom */
-.dv aside.bg-white {
-  padding-bottom: 6.5rem;
-}
-
-/* performance: lighter blur on phones, skip off-screen rendering */
-@media (max-width: 640px) {
-  .dv .dv-glass, .dv .dv-pill, .dv aside.bg-white { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-}
-@media (prefers-reduced-motion: reduce) { .dv * { animation-duration: .01ms !important; } }
 
 /* ===== DiveING Plus: gold frame, badge and small animated touches ===== */
 .dv .dv-gold { isolation: isolate; }
@@ -631,8 +1145,3 @@
 @media (prefers-reduced-motion: reduce) {
   .dv .dv-gold::before, .dv .dv-gold::after, .dv .dv-plus-badge, .dv .dv-glint::after, .dv .dv-xpbar-plus::after { animation: none !important; }
 }
-
-/* wind arrows on the map */
-.dv .dv-wind { display: flex; flex-direction: column; align-items: center; line-height: 1; text-shadow: 0 0 3px #fff, 0 0 3px #fff; font-weight: 800; }
-.dv .dv-wind-arrow { font-size: 22px; transition: transform 300ms; }
-.dv .dv-wind-num { font-size: 11px; margin-top: -2px; }

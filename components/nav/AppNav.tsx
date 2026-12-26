@@ -1,12 +1,13 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import '@/components/theme/theme.css';
 
-// The one navigation of the whole site: a floating bar at the bottom centre,
+// The one navigation of the whole site: a tab bar at the bottom on phones, at the top on computers,
 // the same on the start page, map, feed, people, profiles and settings.
 // It looks up the login by itself, so it also works on the start page.
 
@@ -109,14 +110,14 @@ export default function AppNav() {
       active: onMe,
       node: (
         <span className="dv-dock-me" aria-hidden="true">
-          {user ? (username ?? user.email ?? '?').charAt(0).toUpperCase() : '☺'}
+          {user ? (username ?? user.email ?? '?').charAt(0).toUpperCase() : <Glyph name="user" size={15} width={2.4} />}
         </span>
       ),
     },
   ];
 
   return (
-    <nav className="dv dv-dock" aria-label="Main navigation">
+    <nav className={`dv dv-dock ${path.startsWith('/feed') ? 'dv-dock-dark' : ''}`} aria-label="Main navigation">
       {items.map((it) => (
         <Link key={it.key} href={it.href} aria-current={it.active ? 'page' : undefined} className={`dv-dock-item ${it.active ? 'dv-dock-on' : ''}`}>
           {it.node}

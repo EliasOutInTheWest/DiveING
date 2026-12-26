@@ -53,7 +53,7 @@ export default function GearList({ userId, isMe }: { userId: string; isMe: boole
     <div>
       {isMe && isVerified && (
         <form onSubmit={add} className="mb-4 space-y-2 rounded-xl bg-gray-100 p-3">
-          <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Add gear</div>
+          <div className="text-[13px] font-semibold text-gray-700">Add gear</div>
           <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} placeholder="e.g. Scubapro Hydros Pro BCD" className="w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm" />
           <div className="flex gap-2">
             <select value={cat} onChange={(e) => setCat(e.target.value)} className="rounded border border-gray-300 px-2 py-1.5 text-sm">

@@ -11,12 +11,12 @@ export type Activity = {
 };
 
 export const ACTIVITIES: Activity[] = [
-  { value: 'diving', label: 'Diving', emoji: '🤿', color: '#0ea5e9', spot: 'Dive spot', provider: 'Dive school' },
-  { value: 'hiking', label: 'Hiking', emoji: '🥾', color: '#16a34a', spot: 'Hiking spot', provider: 'Hiking guide / club' },
-  { value: 'camping', label: 'Camping', emoji: '⛺', color: '#d97706', spot: 'Campsite', provider: 'Camping provider' },
-  { value: 'biking', label: 'Biking', emoji: '🚴', color: '#9333ea', spot: 'Biking spot', provider: 'Bike shop / tours' },
-  { value: 'climbing', label: 'Climbing', emoji: '🧗', color: '#dc2626', spot: 'Climbing spot', provider: 'Climbing gym / guide' },
-  { value: 'paddling', label: 'Paddling', emoji: '🛶', color: '#0d9488', spot: 'Paddling spot', provider: 'Paddling school / rental' },
+  { value: 'diving', label: 'Diving', emoji: '🤿', color: '#0a6fa8', spot: 'Dive spot', provider: 'Dive school' },
+  { value: 'hiking', label: 'Hiking', emoji: '🥾', color: '#2f7a2e', spot: 'Hiking spot', provider: 'Hiking guide / club' },
+  { value: 'camping', label: 'Camping', emoji: '⛺', color: '#a85500', spot: 'Campsite', provider: 'Camping provider' },
+  { value: 'biking', label: 'Biking', emoji: '🚴', color: '#6b3fb5', spot: 'Biking spot', provider: 'Bike shop / tours' },
+  { value: 'climbing', label: 'Climbing', emoji: '🧗', color: '#c2362b', spot: 'Climbing spot', provider: 'Climbing gym / guide' },
+  { value: 'paddling', label: 'Paddling', emoji: '🛶', color: '#00786f', spot: 'Paddling spot', provider: 'Paddling school / rental' },
 ];
 
 export const ACTIVITY_VALUES = ACTIVITIES.map((a) => a.value);

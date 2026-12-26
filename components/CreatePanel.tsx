@@ -6,7 +6,7 @@ import { SCHOOL_COLUMNS, SPOT_COLUMNS, type LngLat, type School, type Spot } fro
 import { buildPayload, fieldsFor, inputClass, optionLabel, type Kind } from '@/lib/fields';
 import { activityOf } from '@/lib/activities';
 import { checkProgress } from '@/lib/progress';
-import { providerName, providerTypeOf } from '@/lib/providers';
+import { providerName } from '@/lib/providers';
 
 type Props = {
   kind: Kind;
@@ -83,11 +83,11 @@ export default function CreatePanel({ kind, at, isAdmin, defaultActivity, onCanc
         <div>
           <span
             className="inline-block rounded-full px-2 py-0.5 text-xs font-medium text-white"
-            style={{ backgroundColor: kind === 'spot' ? activity.color : '#f97316' }}
+            style={{ backgroundColor: kind === 'spot' ? activity.color : '#0e2a3f' }}
           >
             {kind === 'spot'
               ? `New ${activity.spot.toLowerCase()}`
-              : `${providerTypeOf(form.provider_type).emoji} New ${providerName(form.activity, form.provider_type).toLowerCase()}`}
+              : `New ${providerName(form.activity, form.provider_type).toLowerCase()}`}
           </span>
           <p className="mt-2 text-xs text-gray-500">
             Location: {at[1].toFixed(5)}, {at[0].toFixed(5)}. Click the map again to move the pin.

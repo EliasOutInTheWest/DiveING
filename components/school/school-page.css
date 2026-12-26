@@ -89,7 +89,7 @@
 .sp-swatches { display: flex; gap: 8px; margin-top: 6px; }
 .sp-sw { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #aab9c3; cursor: pointer; padding: 0; }
 .sp-sw[aria-pressed='true'] { box-shadow: 0 0 0 3px #0a2234; }
-.sp-empty { color: #7b8d99; font-size: 0.85rem; padding: 8px 0; }
+.sp-empty { color: var(--muted); font-size: 0.85rem; padding: 8px 0; }
 
 /* text fields on the page itself (and in the manager) follow the designer */
 .sp-card input:not([type='file']):not([type='checkbox']), .sp-card select, .sp-card textarea { background: var(--field) !important; color: var(--field-ink) !important; border-color: var(--field-line) !important; border-radius: calc(var(--r) * 0.45) !important; }
@@ -137,3 +137,6 @@
 .sp .sp-manage .sp-btn.dark { background: var(--acc); color: var(--acc-ink); }
 .sp .sp-edit .sp-err { color: #b91c1c; }
 .sp .sp-edit .sp-btn:disabled { background: #475569 !important; }
+.sp .sp-card.sp-manage .sp-sub, .sp .sp-manage .sp-empty { color: #b4c6d0; }
+/* the letter inside a round picture placeholder is always white */
+.sp .sp-card .sp-person span[aria-hidden='true'], .sp .sp-edit span[aria-hidden='true'].rounded-full { color: #fff; font-size: 1rem; }

@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import QuotaNote from '@/components/billing/QuotaNote';
@@ -111,7 +112,7 @@ export default function MediaPicker({ spotId, onUploaded, onBusy }: { spotId: st
   return (
     <div>
       <label className="flex cursor-pointer flex-col items-center justify-center rounded border-2 border-dashed border-gray-300 px-3 py-5 text-center text-gray-600 hover:border-sky-400 hover:bg-sky-50">
-        <span className="text-2xl">📷 🎬</span>
+        <Glyph name="camera" size={34} width={1.8} />
         <span className="mt-1 font-medium">{items.length ? 'Add more photos or videos' : 'Choose photos or videos'}</span>
         <span className="mt-0.5 text-xs text-gray-500">
           You can pick several at once (up to {MAX_BATCH}). Photos: JPG, PNG, WebP. Videos: MP4, MOV or WebM, max. {caps.seconds} seconds and {caps.mb} MB

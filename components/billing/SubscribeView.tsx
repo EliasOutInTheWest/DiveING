@@ -113,13 +113,13 @@ export default function SubscribeView({ checkout }: { checkout?: string }) {
         {on && (
           <dl className="mt-4 grid gap-2 border-t border-gray-200 pt-4 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs uppercase tracking-wide text-gray-500">Status</dt>
+              <dt className="text-xs text-gray-500">Status</dt>
               <dd className="font-semibold">
                 {s === 'trialing' ? `Free trial until ${fmtDate(access.trial_end)}` : s === 'past_due' ? 'Payment problem: please update your card' : 'Active'}
               </dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-gray-500">
+              <dt className="text-xs text-gray-500">
                 {access.cancel_at_period_end ? 'Ends on' : s === 'trialing' ? 'First payment' : 'Next payment'}
               </dt>
               <dd className="font-semibold">{fmtDate(access.current_period_end)}</dd>
@@ -142,7 +142,7 @@ export default function SubscribeView({ checkout }: { checkout?: string }) {
       <section className="dv-glass dv-rise mt-4 overflow-hidden rounded-3xl" style={{ ['--d' as string]: '80ms' }}>
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="text-xs uppercase tracking-wide text-gray-500">
+            <tr className="text-xs text-gray-500">
               <th className="px-4 py-3 font-semibold" />
               <th className="px-2 py-3 text-center font-semibold">Visitor</th>
               <th className="px-2 py-3 text-center font-semibold">Free account</th>

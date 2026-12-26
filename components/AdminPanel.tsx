@@ -174,7 +174,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
             <p className="p-4 text-sm text-gray-500">No accounts found.</p>
           ) : (
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+              <thead className="bg-gray-50 text-xs text-gray-500">
                 <tr>
                   <th className="px-4 py-2 font-medium">Account</th>
                   <th className="px-4 py-2 font-medium">Dates</th>

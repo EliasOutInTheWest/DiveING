@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import Link from 'next/link';
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -102,19 +103,19 @@ export default function AuthBox({ onOpenAdmin, className }: Props) {
 
   return (
     <div
-      className={`${className ?? 'absolute right-14 top-2.5 z-10'} rounded bg-white p-2 text-sm text-gray-900 shadow`}
+      className={`${className ?? 'absolute right-14 top-2.5 z-10'} ${user && !(isAdmin && onOpenAdmin) ? 'dv-auth-idle' : ''} rounded bg-white p-2 text-sm text-gray-900 shadow`}
     >
       {user ? (
         <div className="flex items-center gap-2">
           <Link
             href={username ? `/u/${username}` : '/settings'}
             title="My profile"
-            className="max-w-40 truncate font-medium hover:underline"
+            className="dv-wideonly max-w-40 truncate font-medium hover:underline"
           >
             {username ?? user.email}
           </Link>
-          <Link href="/settings" title="Profile settings" aria-label="Settings" className="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50">
-            ⚙
+          <Link href="/settings" title="Profile settings" aria-label="Settings" className="dv-wideonly rounded border border-gray-300 p-1 hover:bg-gray-50">
+            <Glyph name="gear" size={18} />
           </Link>
           {isAdmin &&
             (onOpenAdmin ? (
@@ -129,7 +130,7 @@ export default function AuthBox({ onOpenAdmin, className }: Props) {
             ))}
           <button
             onClick={() => supabase.auth.signOut()}
-            className="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50"
+            className="dv-wideonly rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50"
           >
             Log out
           </button>
@@ -238,7 +239,7 @@ export default function AuthBox({ onOpenAdmin, className }: Props) {
         </div>
       ) : (
         <button onClick={() => setOpen(true)} className="font-medium text-sky-700 hover:underline">
-          Log in / Sign up
+          Log in<span className="dv-wideonly"> / Sign up</span>
         </button>
       )}
     </div>

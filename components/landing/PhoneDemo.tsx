@@ -1,66 +1,39 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { ACTIVITIES } from '@/lib/activities';
-import { usePrefersReducedMotion } from '@/components/landing/hooks';
+import { useState } from 'react';
+import Glyph from '@/components/Glyph';
 
-// Example posts for the phone preview. Nothing here comes from the database.
+// Example posts for the feed preview. The pictures are renderings of the example island, nothing comes from the database.
 const POSTS = [
-  { act: 'diving', user: 'mika', text: 'Calm morning, 12 m, the kelp was glowing.', spot: 'Easy Reef', likes: 128 },
-  { act: 'hiking', user: 'jonas', text: 'Clouds below us at the summit.', spot: 'Summit Trail', likes: 342 },
   { act: 'camping', user: 'ava', text: 'Fire, stars, nobody else here.', spot: 'Pine Camp', likes: 87 },
-  { act: 'biking', user: 'leo', text: 'The last descent, 6 minutes of flow.', spot: 'Ridge Loop', likes: 215 },
+  { act: 'diving', user: 'mika', text: 'Calm morning, 12 m, the reef was glowing.', spot: 'Easy Reef', likes: 128 },
+  { act: 'climbing', user: 'noor', text: 'Third try, finally the top.', spot: 'Granite Crag', likes: 164 },
+  { act: 'biking', user: 'leo', text: 'The last descent, six minutes of flow.', spot: 'Ridge Loop', likes: 215 },
 ];
-const SLIDE_MS = 3600;
 
 export default function PhoneDemo() {
-  const reduced = usePrefersReducedMotion();
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    if (reduced) return;
-    const t = window.setTimeout(() => setIndex((v) => (v + 1) % POSTS.length), SLIDE_MS);
-    return () => window.clearTimeout(t);
-  }, [index, reduced]);
-
+  const [liked, setLiked] = useState<Record<string, boolean>>({});
   return (
-    <div className="lp-phone" role="img" aria-label="Example of the feed: full-screen photos and videos you swipe through">
-      <div className="lp-phone-screen">
-        <div className="lp-phone-dots" aria-hidden="true">
-          {POSTS.map((_, i) => (
-            <button key={i} type="button" tabIndex={-1} onClick={() => setIndex(i)} className={i === index ? 'on' : ''} />
-          ))}
-        </div>
-        <div className="lp-track" style={{ transform: `translateY(-${index * 100}%)` }}>
-          {POSTS.map((p, i) => {
-            const a = ACTIVITIES.find((x) => x.value === p.act) ?? ACTIVITIES[0];
-            return (
-              <div key={p.user} className={`lp-slide lp-sky-${p.act}`} data-on={i === index}>
-                <span className="lp-slide-emoji" aria-hidden="true">
-                  {a.emoji}
-                </span>
-                <div className="lp-slide-rail" aria-hidden="true">
-                  <span className="lp-heart">
-                    ♥<i>{p.likes}</i>
-                  </span>
-                  <span className="lp-pinbtn">📍</span>
-                </div>
-                <span className="lp-burst" aria-hidden="true">
-                  ♥
-                </span>
-                <div className="lp-slide-text">
-                  <b>@{p.user}</b>
-                  <p>{p.text}</p>
-                  <span>
-                    {a.emoji} {p.spot}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <span className="lp-phone-notch" aria-hidden="true" />
+    <div className="lp-posts" role="group" aria-label="Example posts from the feed, scroll sideways for more">
+      {POSTS.map((p) => (
+        <article key={p.user} className="lp-post">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/landing/post-${p.act}.webp`} alt={`Example picture: ${p.spot}`} width={540} height={750} loading="lazy" />
+          <div className="lp-post-text">
+            <b>@{p.user}</b>
+            <p>{p.text}</p>
+            <span>
+              <Glyph name={p.act} size={16} /> {p.spot}
+            </span>
+          </div>
+          <button type="button" aria-pressed={!!liked[p.user]} aria-label={`Like the post of ${p.user}`} onClick={() => setLiked((l) => ({ ...l, [p.user]: !l[p.user] }))}>
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+              <path d="M12 20.5C5 15.5 2.5 12 2.5 8.5A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.5 1.9c0 3.5-2.5 7-9.5 12Z" />
+            </svg>
+            {p.likes + (liked[p.user] ? 1 : 0)}
+          </button>
+        </article>
+      ))}
     </div>
   );
 }

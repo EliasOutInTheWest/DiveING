@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import AuthBox from '@/components/AuthBox';
 import AuthProvider from '@/components/AuthProvider';
+import Logo from '@/components/nav/Logo';
 import AppNav from '@/components/nav/AppNav';
 import { font } from '@/components/theme/font';
 import '@/components/theme/theme.css';
@@ -13,15 +14,15 @@ export default function SocialShell({ children, wide }: { children: ReactNode; w
   return (
     <AuthProvider>
       <div className={`dv dv-page ${font.variable}`}>
-        <header className="dv-glass sticky top-0 z-20 !rounded-none">
-          <nav className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
-            <Link href="/" className="dv-logo">
-              DiveING
+        <header className="dv-head">
+          <nav className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <Link href="/" aria-label="DiveING, start page">
+              <Logo />
             </Link>
             <AuthBox className="relative" />
           </nav>
         </header>
-        <main className={`dv-rise mx-auto px-4 pb-32 pt-6 ${wide ? 'max-w-3xl' : 'max-w-xl'}`}>{children}</main>
+        <main className={`mx-auto px-4 pb-32 pt-6 min-[900px]:pt-10 ${wide ? 'max-w-3xl' : 'max-w-xl'}`}>{children}</main>
         <AppNav />
       </div>
     </AuthProvider>

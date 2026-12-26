@@ -1,11 +1,11 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import { useEffect, useMemo, useState } from 'react';
 import { fetchAll } from '@/lib/fetchAll';
 import { useDirtyFlag } from '@/components/DirtyContext';
 import MediaPicker from '@/components/MediaPicker';
 import { countryName } from '@/lib/countries';
-import { activityOf } from '@/lib/activities';
 
 type SpotOption = { id: string; name: string; country_code: string | null; activity: string | null };
 
@@ -68,7 +68,7 @@ export default function UploadPanel({ onClose, onUploaded }: Props) {
           {chosen ? (
             <div className="mt-1 flex items-center justify-between rounded border border-sky-300 bg-sky-50 px-2 py-1.5">
               <span>
-                {activityOf(chosen.activity).emoji} {chosen.name}
+                <Glyph name={chosen.activity ?? 'diving'} size={16} className="mr-1 inline align-[-3px]" /> {chosen.name}
                 {chosen.country_code ? ` (${countryName(chosen.country_code)})` : ''}
               </span>
               <button onClick={() => setSpotId('')} disabled={busy} className="text-xs text-sky-700 hover:underline">
@@ -92,7 +92,7 @@ export default function UploadPanel({ onClose, onUploaded }: Props) {
                       onClick={() => setSpotId(s.id)}
                       className="block w-full px-2 py-1.5 text-left hover:bg-sky-50"
                     >
-                      {activityOf(s.activity).emoji} {s.name}
+                      <Glyph name={s.activity ?? 'diving'} size={16} className="mr-1 inline align-[-3px]" /> {s.name}
                       {s.country_code && <span className="text-gray-400"> · {countryName(s.country_code)}</span>}
                     </button>
                   </li>

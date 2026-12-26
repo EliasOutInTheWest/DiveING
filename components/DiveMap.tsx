@@ -6,7 +6,9 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import type { BoatRoute, LngLat, Mode, School, Selection, Spot } from '@/lib/types';
 import { depthColorExpression } from '@/lib/depth';
 import { activityOf } from '@/lib/activities';
-import { applyMapTheme } from '@/lib/mapTheme';
+import { applyChartExtras, applyMapTheme, type MapLook } from '@/lib/mapTheme';
+import { groupPins, NO_GROUPS_FROM, ringOf, type PinGroup, type PinItem } from '@/lib/cluster';
+import { glyphSvg } from '@/lib/glyphs';
 import { startFish } from '@/lib/fish';
 import { startCurrents, startRain, startWind } from '@/lib/weatherLayer';
 import { applyDepthLines } from '@/lib/depthLines';
@@ -37,10 +39,24 @@ const RASTER_STYLE: maplibregl.StyleSpecification = {
   layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }],
 };
 
+const SIGN = '#0e2a3f'; // schools, shops, rentals
 const PANEL_WIDTH = 384; // same as Tailwind w-96 used by the side panels
 
 // Elevation + sea floor depth as tiles (coarse global data, about 450 m in the ocean)
 const DEM_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+
+// shared by the mountain shading, the 3D view and the depth relief
+function addDem(map: maplibregl.Map) {
+  if (map.getSource('dem')) return;
+  map.addSource('dem', {
+    type: 'raster-dem',
+    tiles: [DEM_TILES],
+    encoding: 'terrarium',
+    tileSize: 256,
+    maxzoom: 12,
+    attribution: 'Terrain: Mapzen, GEBCO, ETOPO1, SRTM',
+  });
+}
 
 type DraftFeature = {
   type: 'Feature';
@@ -60,7 +76,7 @@ type Props = {
   mode: Mode;
   depthMap: boolean;
   terrain3d: boolean;
-  softStyle: boolean; // pastel colours (true) or the classic basemap colours (false)
+  look: MapLook; // pastel colours (true) or the classic basemap colours (false)
   fish?: boolean; // swimming fish in the adventure look
   overlay?: 'none' | 'rain' | 'wind' | 'current';
   depthLines?: boolean;
@@ -83,7 +99,7 @@ export default function DiveMap({
   mode,
   depthMap,
   terrain3d,
-  softStyle,
+  look = 'chart',
   fish = true,
   overlay = 'none',
   depthLines = false,
@@ -99,12 +115,11 @@ export default function DiveMap({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [ready, setReady] = useState(false);
   const was3d = useRef(false);
-  const markerEls = useRef(new Map<string, HTMLElement>());
   const zoomBefore = useRef<number | null>(null);
   const baseLayers = useRef<string[]>([]);
-  const softRef = useRef(softStyle);
+  const lookRef = useRef(look);
   useEffect(() => {
-    softRef.current = softStyle;
+    lookRef.current = look;
   });
 
   // Latest values for listeners that live as long as the map
@@ -133,23 +148,33 @@ export default function DiveMap({
       zoom: 9,
     });
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
+    map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right');
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 110 }), 'bottom-left');
     map.on('error', (e) => console.error('MAP ERROR:', e.error?.message ?? e));
 
     map.on('load', () => {
       // remember which layers belong to the basemap, then colour them
       baseLayers.current = map.getStyle().layers.map((l) => l.id);
-      applyMapTheme(map, baseLayers.current, softRef.current);
+      applyMapTheme(map, baseLayers.current, lookRef.current);
       // saved boat routes of the selected school / spot
       map.addSource('routes', {
         type: 'geojson',
         data: { type: 'FeatureCollection', features: [] },
       });
+      // boat routes: magenta dashes with a white edge, like the tracks on a sea chart
+      map.addLayer({
+        id: 'routes-edge',
+        type: 'line',
+        source: 'routes',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.85 },
+      });
       map.addLayer({
         id: 'routes-line',
         type: 'line',
         source: 'routes',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#0369a1', 'line-width': 4, 'line-opacity': 0.85 },
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': '#d0157f', 'line-width': 3.5, 'line-dasharray': [2.2, 1.3] },
       });
 
       // what the user is drawing right now (new pin or new route)
@@ -202,16 +227,18 @@ export default function DiveMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    applyMapTheme(map, baseLayers.current, softStyle);
+    applyMapTheme(map, baseLayers.current, look);
+    if (look !== 'classic') addDem(map);
+    applyChartExtras(map, look, look !== 'classic' ? 'dem' : null);
 
-    // swimming fish in the water (only in the adventure look)
-    if (!softStyle || !fish) return;
+    // swimming fish in the water (not in the classic look)
+    if (look === 'classic' || !fish) return;
     const water = baseLayers.current.filter((id) => {
       const l = map.getLayer(id);
       return l?.type === 'fill' && /water|ocean|sea|lake/i.test(id) && !/name|label/i.test(id);
     });
     return startFish(map, water);
-  }, [softStyle, fish, ready]);
+  }, [look, fish, ready]);
 
   // 1c) weather on the map (rain radar / wind arrows)
   const hourRef = useRef(windHour);
@@ -251,89 +278,141 @@ export default function DiveMap({
     applyDepthLines(map, depthLines);
   }, [depthLines, ready]);
 
-  // 2) (Re)create the markers whenever the data changes
+  // 2) The pins. Pins that would overlap are drawn as one group with a number.
+  // Round = spot (colour and icon of its activity), square sign = school, shop, rental or tours.
+  const selectedKey = selected ? `${selected.kind}:${selected.id}` : null;
+  const pickRef = useRef(selectedKey);
+  const drawPins = useRef<() => void>(() => {});
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    const markers: maplibregl.Marker[] = [];
+    type Pin = PinItem & { kind: 'spot' | 'school'; id: string; name: string; icon: string; badge?: string };
+    const pins: Pin[] = [];
+    const addSpot = (s: Spot) => {
+      const a = activityOf(s.activity);
+      pins.push({ key: `spot:${s.id}`, kind: 'spot', id: s.id, name: s.name, lng: s.lng, lat: s.lat, color: a.color, icon: a.value });
+    };
+    const addSchool = (s: School) =>
+      pins.push({ key: `school:${s.id}`, kind: 'school', id: s.id, name: s.name, lng: s.lng, lat: s.lat, color: SIGN, icon: providerTypeOf(s.provider_type).value, badge: activityOf(s.activity).value });
+    visibleSpots.forEach(addSpot);
+    visibleSchools.forEach(addSchool);
+    const byKey = new Map(pins.map((p) => [p.key, p]));
 
-    // The normal map pin (as before). An emoji is laid over its round head;
-    // schools / shops also get a small badge with the activity.
-    function add(kind: 'spot' | 'school', id: string, lng: number, lat: number, color: string, emoji: string, badge?: string) {
-      const marker = new maplibregl.Marker({ color, draggable: movable?.kind === kind && movable.id === id }).setLngLat([lng, lat]).addTo(map!);
-      const el = marker.getElement();
-      const icon = document.createElement('span');
-      icon.className = 'dv-pin-ico';
-      icon.setAttribute('aria-hidden', 'true');
-      icon.textContent = emoji;
-      el.appendChild(icon);
-      if (badge) {
-        const b = document.createElement('span');
-        b.className = 'dv-pin-badge';
-        b.textContent = badge;
-        icon.appendChild(b);
-      }
-      el.style.cursor = 'pointer';
-      el.style.transition = 'opacity 200ms';
-      markerEls.current.set(`${kind}:${id}`, el);
+    const shown = new Map<string, maplibregl.Marker>();
+
+    function pinMarker(p: Pin) {
+      const el = document.createElement('div');
+      el.className = `dv-pin ${p.kind === 'school' ? 'dv-pin-sign' : ''}`;
+      el.style.setProperty('--act', p.color);
+      const badge = p.badge ? `<span class="dv-pin-badge" style="--act:${activityOf(p.badge).color}">${glyphSvg(p.badge, 13, '#fff', 2.6)}</span>` : '';
+      el.innerHTML = `<div class="dv-pin-in">${glyphSvg(p.icon, 20, '#fff', 2.2)}${badge}</div><span class="dv-pin-tip"></span>`;
+      (el.lastElementChild as HTMLElement).textContent = p.name;
+      const drag = movable?.kind === p.kind && movable.id === p.id;
+      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom', draggable: drag }).setLngLat([p.lng, p.lat]).addTo(map!);
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', p.name);
+      el.tabIndex = 0;
       let justDragged = false;
-      if (movable?.kind === kind && movable.id === id) {
+      if (drag) {
         marker.on('dragstart', () => {
           justDragged = true;
         });
         marker.on('dragend', async () => {
-          const p = marker.getLngLat();
-          const ok = (await moveRef.current?.(kind, id, p.lng, p.lat)) ?? false;
-          if (!ok) marker.setLngLat([lng, lat]); // saving failed: snap back
+          const q = marker.getLngLat();
+          const ok = (await moveRef.current?.(p.kind, p.id, q.lng, q.lat)) ?? false;
+          if (!ok) marker.setLngLat([p.lng, p.lat]); // saving failed: snap back
           setTimeout(() => (justDragged = false), 50);
         });
         el.title = 'Drag to the new place';
       }
-      el.addEventListener('click', (e) => {
+      const open = (e: Event) => {
         if (justDragged) {
           e.stopPropagation();
           return;
         }
         if (modeRef.current.type !== 'idle') return; // let the map handle the click
         e.stopPropagation();
-        onSelect({ kind, id });
+        onSelect({ kind: p.kind, id: p.id });
+      };
+      el.addEventListener('click', open);
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open(e);
+        }
       });
-      markers.push(marker);
+      return marker;
     }
 
-    // spot pin: colour + emoji of its activity (blue diver, green boot, ...)
-    // school / rental / shop pin: orange, emoji of its type, small badge with the activity
-    visibleSpots.forEach((s) => {
-      const a = activityOf(s.activity);
-      add('spot', s.id, s.lng, s.lat, a.color, a.emoji);
-    });
-    visibleSchools.forEach((s) =>
-      add('school', s.id, s.lng, s.lat, '#f97316', providerTypeOf(s.provider_type).emoji, activityOf(s.activity).emoji)
-    );
+    function groupMarker(g: PinGroup) {
+      const el = document.createElement('div');
+      const n = g.items.length;
+      const size = n < 10 ? 40 : n < 50 ? 48 : 58;
+      el.className = 'dv-cluster';
+      el.style.width = el.style.height = `${size}px`;
+      el.style.setProperty('--ring', ringOf(g.items));
+      el.innerHTML = `<span>${n}</span>`;
+      const marker = new maplibregl.Marker({ element: el }).setLngLat([g.lng, g.lat]).addTo(map!);
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', `${n} places, zoom in`);
+      el.tabIndex = 0;
+      const open = (e: Event) => {
+        if (modeRef.current.type !== 'idle') return;
+        e.stopPropagation();
+        const b = new maplibregl.LngLatBounds();
+        g.items.forEach((p) => b.extend([p.lng, p.lat]));
+        const cam = map!.cameraForBounds(b, { padding: 90, maxZoom: NO_GROUPS_FROM });
+        map!.easeTo({ center: [g.lng, g.lat], ...cam, zoom: Math.max(map!.getZoom() + 1, Math.min(NO_GROUPS_FROM, cam?.zoom ?? 0)), duration: 600 });
+      };
+      el.addEventListener('click', open);
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open(e);
+        }
+      });
+      return marker;
+    }
+
+    function draw() {
+      const pick = pickRef.current;
+      const alone = new Set<string>();
+      if (pick) alone.add(pick);
+      if (movable) alone.add(`${movable.kind}:${movable.id}`);
+      const groups = groupPins(pins, Math.floor(map!.getZoom() * 2) / 2, alone);
+      const want = new Set(groups.map((g) => g.id));
+      shown.forEach((m, id) => {
+        if (want.has(id)) return;
+        m.remove();
+        shown.delete(id);
+      });
+      for (const g of groups) if (!shown.has(g.id)) shown.set(g.id, g.items.length === 1 ? pinMarker(byKey.get(g.items[0].key)!) : groupMarker(g));
+      // the chosen pin grows, all others step back
+      shown.forEach((m, id) => {
+        const el = m.getElement();
+        el.classList.toggle('dv-pin-picked', id === pick);
+        el.style.zIndex = id === pick ? '5' : '';
+        m.setOpacity(pick && id !== pick ? '0.45' : '1');
+      });
+    }
+    drawPins.current = draw;
+    draw();
+    map.on('zoomend', draw);
 
     return () => {
-      markers.forEach((m) => m.remove());
-      markerEls.current.clear();
+      map.off('zoomend', draw);
+      drawPins.current = () => {};
+      shown.forEach((m) => m.remove());
+      shown.clear();
     };
   }, [visibleSpots, visibleSchools, onSelect, movable]);
 
-  // 2b) Highlight the selected pin, make all others lighter
+  // 2b) Another pin was chosen
   useEffect(() => {
-    const key = selected ? `${selected.kind}:${selected.id}` : null;
-    markerEls.current.forEach((el, k) => {
-      const isSelected = k === key;
-      el.style.opacity = key && !isSelected ? '0.3' : '1';
-      el.style.zIndex = isSelected ? '5' : '';
-      // scale the pin and its emoji together, from the tip
-      const grow = isSelected ? 'scale(1.3)' : '';
-      el.querySelectorAll<HTMLElement>('svg, .dv-pin-ico').forEach((n) => {
-        n.style.transition = 'transform 150ms';
-        n.style.transformOrigin = '50% 100%';
-        n.style.transform = grow;
-      });
-    });
-  }, [selected, visibleSpots, visibleSchools]);
+    pickRef.current = selectedKey;
+    drawPins.current();
+  }, [selectedKey]);
 
   // 3) Selecting zooms in a bit, selecting another pin only moves, deselecting zooms back out
   useEffect(() => {
@@ -391,7 +470,7 @@ export default function DiveMap({
       routes.forEach((r) => r.geojson.coordinates.forEach((c) => bounds.extend(c)));
       const wide = window.innerWidth >= 640;
       map.fitBounds(bounds, {
-        padding: { top: 70, bottom: 70, left: (wide ? PANEL_WIDTH : 0) + 50, right: 60 },
+        padding: { top: 150, bottom: 110, left: (wide ? PANEL_WIDTH : 0) + 50, right: 60 },
         maxZoom: 13,
         duration: 700,
       });
@@ -467,16 +546,7 @@ export default function DiveMap({
         attribution: 'Depth: GEBCO, ETOPO1 via Mapzen',
       });
     }
-    if ((depthMap || terrain3d) && !map.getSource('dem')) {
-      map.addSource('dem', {
-        type: 'raster-dem',
-        tiles: [DEM_TILES],
-        encoding: 'terrarium',
-        tileSize: 256,
-        maxzoom: 12,
-        attribution: 'Terrain: Mapzen, GEBCO, ETOPO1, SRTM',
-      });
-    }
+    if (depthMap || terrain3d) addDem(map);
 
     if (depthMap && !map.getLayer('depth-color')) {
       // put the layers below the labels of the basemap
@@ -522,7 +592,9 @@ export default function DiveMap({
       map.easeTo({ pitch: 0 });
       was3d.current = false;
     }
-  }, [depthMap, terrain3d, ready]);
+    // the depth map brings its own shading, twice would be too dark
+    if (map.getLayer('dv-relief')) map.setLayoutProperty('dv-relief', 'visibility', depthMap ? 'none' : 'visible');
+  }, [depthMap, terrain3d, ready, look]);
 
 
 

@@ -58,7 +58,7 @@ export default function GearTools() {
   return (
     <div className="lp-gt">
       <div className="lp-gt-tabs" role="tablist">
-        {([['wet', '🤿 Wetsuit'], ['dry', '🧥 Drysuit']] as [Suit, string][]).map(([k, label]) => (
+        {([['wet', 'Wetsuit'], ['dry', 'Drysuit']] as [Suit, string][]).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={suit === k} onClick={() => setSuit(k)} className={suit === k ? 'on' : ''}>
             {label}
           </button>
@@ -88,7 +88,7 @@ export default function GearTools() {
           <label className="lp-gt-field">
             Your body weight
             <span className="lp-gt-kg">
-              <input type="number" min={30} max={160} value={kg} onChange={(e) => setKg(Math.max(0, Math.min(200, Number(e.target.value) || 0)))} /> kg
+              <input type="number" min={30} max={160} value={kg} onChange={(e) => setKg(Math.max(0, Math.min(200, Number(e.target.value) || 0)))} /> kg{' '}
               <em>({round(lbBody)} lb)</em>
             </span>
           </label>

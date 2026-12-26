@@ -16,6 +16,10 @@ import {
   type Spot,
 } from '@/lib/types';
 import DiveMap from '@/components/DiveMap';
+import MapSearch from '@/components/map/MapSearch';
+import Glyph from '@/components/Glyph';
+import Logo from '@/components/nav/Logo';
+import type { MapLook } from '@/lib/mapTheme';
 import MapSettings, { type MapSettingsValue, type Overlay } from '@/components/map/MapSettings';
 import dynamic from 'next/dynamic';
 import SidePanel from '@/components/SidePanel';
@@ -54,7 +58,7 @@ function MapView() {
   const [routesVersion, setRoutesVersion] = useState(0);
   const [depthMap, setDepthMap] = useState(false);
   const [view3d, setView3d] = useState(false);
-  const [softStyle, setSoftStyle] = useState(true);
+  const [look, setLook] = useState<MapLook>('chart');
   const [fish, setFish] = useState(true);
   const [overlay, setOverlay] = useState<Overlay>('none');
   const [depthLines, setDepthLines] = useState(false);
@@ -63,7 +67,8 @@ function MapView() {
   const [imperial, setImperial] = useState(false);
   useEffect(() => {
     try {
-      if (localStorage.getItem('dv-map-style') === 'classic') setSoftStyle(false);
+      const saved = localStorage.getItem('dv-map-style');
+      if (saved === 'classic' || saved === 'night') setLook(saved);
       if (localStorage.getItem('dv-fish') === 'off') setFish(false);
       setImperial(localStorage.getItem('dv-units') === 'imperial');
     } catch {}
@@ -72,7 +77,12 @@ function MapView() {
     if (moving && (!selected || selected.id !== moving.id)) setMoving(null);
   }, [selected, moving]);
   function changeSettings(p: Partial<MapSettingsValue>) {
-    if (p.soft !== undefined && p.soft !== softStyle) toggleStyle();
+    if (p.look !== undefined) {
+      setLook(p.look);
+      try {
+        localStorage.setItem('dv-map-style', p.look);
+      } catch {}
+    }
     if (p.fish !== undefined) {
       setFish(p.fish);
       try {
@@ -84,14 +94,6 @@ function MapView() {
     if (p.overlay !== undefined) setOverlay(p.overlay);
     if (p.depthLines !== undefined) setDepthLines(p.depthLines);
     if (p.windHour !== undefined) setWindHour(p.windHour);
-  }
-  function toggleStyle() {
-    setSoftStyle((v) => {
-      try {
-        localStorage.setItem('dv-map-style', v ? 'classic' : 'soft');
-      } catch {}
-      return !v;
-    });
   }
   const [ratings, setRatings] = useState<Record<string, RatingInfo>>({});
   const [ratingsVersion, setRatingsVersion] = useState(0);
@@ -240,10 +242,15 @@ function MapView() {
     : undefined;
 
   // pins after the filters
-  const { visibleSpots, visibleSchools } = useMemo(
+  const filtered = useMemo(
     () => applyFilters(spots, schools, filters, likedSpotIds, activities),
     [spots, schools, filters, likedSpotIds, activities]
   );
+  // the open spot or school always has a pin, also when it was found by search and the filters hide it
+  const extraSpot = selected?.kind === 'spot' && item && !filtered.visibleSpots.some((x) => x.id === item.id) ? (item as Spot) : null;
+  const extraSchool = selected?.kind === 'school' && item && !filtered.visibleSchools.some((x) => x.id === item.id) ? (item as School) : null;
+  const visibleSpots = useMemo(() => (extraSpot ? [...filtered.visibleSpots, extraSpot] : filtered.visibleSpots), [filtered, extraSpot]);
+  const visibleSchools = useMemo(() => (extraSchool ? [...filtered.visibleSchools, extraSchool] : filtered.visibleSchools), [filtered, extraSchool]);
   const countryCodes = useMemo(() => {
     const set = new Set<string>();
     spots.forEach((s) => s.country_code && set.add(s.country_code));
@@ -379,7 +386,7 @@ function MapView() {
         mode={mode}
         depthMap={depthMap && showDepthFilter}
         terrain3d={view3d && mode.type === 'idle'}
-        softStyle={softStyle}
+        look={look}
         fish={fish}
         overlay={overlay}
         depthLines={depthLines && showDepthFilter}
@@ -394,115 +401,87 @@ function MapView() {
 
       <AppNav />
 
-      {moving && (
-        <div className="absolute left-1/2 top-[4.25rem] z-[12] flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-lg">
-          <span>✋ Drag the pin to the new place. It saves when you let go.</span>
-          <button onClick={() => setMoving(null)} className="rounded-full bg-white/25 px-3 py-1">Cancel</button>
-        </div>
-      )}
-
-      {/* toolbar: add pins, hints while placing / drawing */}
-      <div className="absolute left-1/2 top-14 sm:top-2.5 z-10 flex -translate-x-1/2 items-center gap-2 !rounded-full bg-white p-2 pl-3 text-sm text-gray-900 shadow">
-        {mode.type === 'idle' && (
-          <>
-            {canAddSpot && (
-              <button
-                onClick={() => startPlace('spot')}
-                className="rounded bg-sky-600 px-3 py-1 font-medium text-white hover:bg-sky-700"
-              >
-                + Add spot
-              </button>
-            )}
-            {isAdmin && (
-              <button
-                onClick={() => startPlace('school')}
-                className="rounded bg-orange-500 px-3 py-1 font-medium text-white hover:bg-orange-600"
-              >
-                + Add school, rental or shop
-              </button>
-            )}
-            {!canAddSpot && <span className="text-gray-500">Log in to add spots</span>}
-            <button
-              onClick={() => setFiltersOpen((v) => !v)}
-              aria-expanded={filtersOpen}
-              className={`rounded border px-3 py-1 font-medium ${
-                filterCount > 0
-                  ? 'border-sky-600 bg-sky-50 text-sky-800'
-                  : 'border-gray-300 text-gray-800 hover:bg-gray-50'
-              }`}
-            >
-              Filters{filterCount > 0 ? ` (${filterCount})` : ''}
+      {/* ---------- top: search, filters, activities, login ---------- */}
+      <div className="dv-maptop">
+        {mode.type === 'idle' && !selected && (
+          <div className="dv-maptop-find">
+            <Link href="/" className="dv-maplogo" aria-label="DiveING, start page">
+              <Logo word={false} size={26} />
+            </Link>
+            <MapSearch spots={spots} schools={schools} onSelect={setSelected} />
+            <button onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} aria-label={`Filters${filterCount > 0 ? `, ${filterCount} active` : ''}`} className="dv-mapbtn dv-filterbtn">
+              <Glyph name="filter" size={21} />
+              {filterCount > 0 && <span>{filterCount}</span>}
             </button>
-          </>
+            {filtersOpen && (
+              <FilterPanel
+                filters={filters}
+                onChange={setFilters}
+                countryCodes={countryCodes}
+                hasUnknownCountry={hasUnknownCountry}
+                shown={filtered.visibleSpots.length}
+                total={spotsOfChoice}
+                loggedIn={!!user}
+                showDepth={showDepthFilter}
+              />
+            )}
+          </div>
         )}
-        {mode.type === 'place' && (
-          <>
-            <span>
-              {mode.at
-                ? 'Click the map to move the pin'
-                : `Click on the map to place the new ${mode.kind === 'spot' ? 'spot' : 'school, rental or shop'}`}
-            </span>
-            <button
-              onClick={() => setMode({ type: 'idle' })}
-              className="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-          </>
-        )}
-        {mode.type === 'route' && (
-          <span>Drawing a boat route: click along the water to add points</span>
-        )}
-        {mode.type === 'idle' && filtersOpen && (
-          <FilterPanel
-            filters={filters}
-            onChange={setFilters}
-            countryCodes={countryCodes}
-            hasUnknownCountry={hasUnknownCountry}
-            shown={visibleSpots.length}
-            total={spotsOfChoice}
-            loggedIn={!!user}
-            showDepth={showDepthFilter}
-          />
+        <AuthBox className="dv-mapauth" onOpenAdmin={() => setAdminOpen(true)} />
+        {/* favourite activities: only these are shown on the map (and in the feed) */}
+        {mode.type === 'idle' && !selected && (
+          <div className="dv-maptop-acts">
+            <ActivityChips value={activities} onChange={setActivities} compact />
+          </div>
         )}
       </div>
 
-      {/* favourite activities: only these are shown on the map (and in the feed) */}
-      {mode.type === 'idle' && (
-        <div className="absolute left-1/2 top-[6.75rem] z-[9] w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-full bg-white/90 px-2 py-1.5 shadow backdrop-blur sm:top-[4.25rem]">
-          <ActivityChips value={activities} onChange={setActivities} compact />
+      {/* ---------- what to do next, while moving, placing or drawing ---------- */}
+      {(moving || mode.type !== 'idle') && (
+        <div className="dv-hint" role="status">
+          {moving && <span>Drag the pin to the new place. It saves when you let go.</span>}
+          {mode.type === 'place' && (
+            <span>{mode.at ? 'Click the map to move the pin' : `Click on the map to place the new ${mode.kind === 'spot' ? 'spot' : 'school, rental or shop'}`}</span>
+          )}
+          {mode.type === 'route' && <span>Drawing a boat route: click along the water to add points</span>}
+          {(moving || mode.type === 'place') && (
+            <button onClick={() => (moving ? setMoving(null) : setMode({ type: 'idle' }))}>Cancel</button>
+          )}
         </div>
       )}
 
-      {/* depth map controls + legend */}
-      <div className="absolute bottom-24 right-2.5 z-10 flex flex-col items-end gap-2 sm:bottom-10">
+      {/* ---------- bottom right: layers, adding pins, depth scale ---------- */}
+      <div className="dv-mapside">
         {depthMap && showDepthFilter && (
-          <div className="w-56 rounded bg-white/95 p-2 text-[11px] leading-snug text-gray-700 shadow">
-            <div className="mb-1 font-medium text-gray-900">Depth (m)</div>
-            <div className="h-2.5 rounded" style={{ background: DEPTH_LEGEND_GRADIENT }} />
-            <div className="mt-0.5 flex justify-between">
+          <div className="dv-depthscale">
+            <b>Depth in metres</b>
+            <div style={{ background: DEPTH_LEGEND_GRADIENT }} />
+            <p className="flex justify-between">
               {DEPTH_STOPS.map((s, i) => (
                 <span key={s.depth}>
                   {s.depth}
                   {i === DEPTH_STOPS.length - 1 ? '+' : ''}
                 </span>
               ))}
-            </div>
-            <p className="mt-1.5 text-gray-600">
-              Rough overview from coarse global data (about 450 m resolution). Not for dive
-              planning or navigation.
             </p>
-            <p className="text-gray-400">Data: GEBCO / ETOPO1 via Mapzen Terrain Tiles.</p>
+            <small>Rough overview from global data (about 450 m grid). Not for dive planning or navigation. Data: GEBCO, ETOPO1.</small>
           </div>
         )}
-        <MapSettings
-          value={{ soft: softStyle, fish, depth: depthMap, depthLines, view3d, overlay, windHour }}
-          onChange={changeSettings}
-          showDepth={showDepthFilter}
-        />
+        <MapSettings value={{ look, fish, depth: depthMap, depthLines, view3d, overlay, windHour }} onChange={changeSettings} showDepth={showDepthFilter} />
+        {mode.type === 'idle' && isAdmin && (
+          <button onClick={() => startPlace('school')} className="dv-mapbtn">
+            <Glyph name="plus" size={20} width={2.6} />
+            Add school or shop
+          </button>
+        )}
+        {mode.type === 'idle' && canAddSpot && (
+          <button onClick={() => startPlace('spot')} className="dv-mapbtn dv-mapbtn-main">
+            <Glyph name="plus" size={20} width={2.6} />
+            Add spot
+          </button>
+        )}
       </div>
 
-      <AuthBox onOpenAdmin={() => setAdminOpen(true)} />
       {isAdmin && adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} />}
 
       {mode.type === 'place' && mode.at && (

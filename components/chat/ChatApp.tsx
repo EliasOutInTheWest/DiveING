@@ -107,7 +107,7 @@ export default function ChatApp() {
   return (
     <div className="grid gap-4 sm:grid-cols-[14rem_1fr]">
       <aside className={other ? 'hidden sm:block' : ''}>
-        <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-gray-500">Chats</h2>
+        <h2 className="mb-2 text-sm font-bold text-gray-500">Chats</h2>
         {threads.length === 0 ? (
           <p className="text-sm text-gray-500">No chats yet. Open a profile and tap “Message”, or <Link href="/people" className="text-sky-700 underline">find divers</Link>.</p>
         ) : (
@@ -150,7 +150,7 @@ export default function ChatApp() {
                   <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-1.5 text-sm ${mine ? 'bg-sky-600 text-white' : 'bg-gray-100 text-gray-900'}`}>
                       {m.body}
-                      <div className={`mt-0.5 text-[10px] ${mine ? 'text-white/70' : 'text-gray-500'}`}>{when(m.created_at)}</div>
+                      <div className={`mt-0.5 text-[10px] ${mine ? 'text-white/90' : 'text-gray-500'}`}>{when(m.created_at)}</div>
                     </div>
                   </div>
                 );

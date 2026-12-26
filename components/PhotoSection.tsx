@@ -158,7 +158,7 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
 
   return (
     <div>
-      <div className="text-xs font-medium uppercase tracking-wide text-gray-500">Photos and videos</div>
+      <div className="text-[13px] font-semibold text-gray-700">Photos and videos</div>
 
       {loading ? (
         <p className="mt-1 text-sm text-gray-400">Loading…</p>

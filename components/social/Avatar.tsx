@@ -1,6 +1,6 @@
 import { avatarSrc } from '@/lib/avatar';
 
-const TONES = ['#0ea5e9', '#16a34a', '#d97706', '#9333ea', '#dc2626', '#0d9488', '#db2777', '#4f46e5'];
+const TONES = ['#0a6fa8', '#2f7a2e', '#a85500', '#6b3fb5', '#c2362b', '#00786f', '#a3195b', '#3f46b8'];
 
 function tone(name: string) {
   let h = 0;

@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import { useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase';
@@ -247,15 +248,14 @@ export default function SidePanel({
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <span
-            className="inline-block rounded-full px-2 py-0.5 text-xs font-medium text-white"
-            style={{ backgroundColor: kind === 'spot' ? activity.color : '#f97316' }}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-white ${kind === 'spot' ? 'rounded-full' : 'rounded'}`}
+            style={{ backgroundColor: kind === 'spot' ? activity.color : '#0e2a3f' }}
           >
-            {kind === 'spot'
-              ? `${activity.emoji} ${activity.spot}`
-              : `${providerTypeOf((item as School).provider_type).emoji} ${providerName(item.activity, (item as School).provider_type)}`}
+            <Glyph name={kind === 'spot' ? activity.value : providerTypeOf((item as School).provider_type).value} size={16} />
+            {kind === 'spot' ? activity.spot : providerName(item.activity, (item as School).provider_type)}
           </span>
           {!editing && (
-            <h2 className="mt-2 text-xl font-semibold">{drawing ? `Boat route from ${item.name}` : item.name}</h2>
+            <h2 className="dv-title mt-3 text-[1.7rem]">{drawing ? `Boat route from ${item.name}` : item.name}</h2>
           )}
           {!editing && !drawing && (
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -460,14 +460,14 @@ export default function SidePanel({
             .filter((f) => f.key !== 'name' && f.key !== 'activity' && f.key !== 'provider_type')
             .map((f) => (
               <div key={f.key}>
-                <div className="text-xs font-medium uppercase tracking-wide text-gray-500">{f.label}</div>
+                <div className="text-sm font-bold">{f.label}</div>
                 <div className="mt-0.5 whitespace-pre-wrap text-sm">{renderValue(f, record[f.key])}</div>
               </div>
             ))}
 
           {kind === 'school' && !editing && !drawing && (
             <a href={`/school/${item.id}`} className="mb-3 block rounded-lg bg-teal-600 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-teal-700">
-              🌐 Open school page
+              Open school page
             </a>
           )}
           {kind === 'school' && !editing && !drawing && <SchoolPro schoolId={item.id} spots={spots} onSelectSpot={onSelectSpot} />}
@@ -480,7 +480,7 @@ export default function SidePanel({
 
           {(kind === 'school' || myRoutes.length > 0) && (
             <div>
-              <div className="text-xs font-medium uppercase tracking-wide text-gray-500">
+              <div className="text-sm font-bold">
                 {kind === 'school' ? 'Boat routes' : 'Reachable by boat from'}
               </div>
               <ul className="mt-1 space-y-1.5 text-sm">
@@ -546,7 +546,7 @@ export default function SidePanel({
                   title="Unlock this pin, then drag it to the right place on the map"
                   className="rounded border border-orange-500 px-4 py-2 text-sm font-medium text-orange-600 hover:bg-orange-500/10"
                 >
-                  ✋ Move
+                  Move pin
                 </button>
               )}
             </div>
@@ -558,13 +558,13 @@ export default function SidePanel({
 
           {isAdmin && (
             <div className="mt-6 border-t border-gray-200 pt-4">
-              <div className="text-xs font-medium uppercase tracking-wide text-gray-500">Admin</div>
+              <div className="text-sm font-bold">Admin</div>
               <button
                 onClick={deleteListing}
                 disabled={deleting}
                 className="mt-2 rounded border border-red-500 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-60"
               >
-                {deleting ? 'Deleting…' : kind === 'spot' ? '🗑 Delete this spot' : '🗑 Delete this school / shop'}
+                {deleting ? 'Deleting…' : kind === 'spot' ? 'Delete this spot' : 'Delete this school / shop'}
               </button>
               {deleteError && <p className="mt-2 text-xs text-red-600">{deleteError}</p>}
             </div>

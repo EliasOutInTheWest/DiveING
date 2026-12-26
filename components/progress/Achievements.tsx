@@ -86,7 +86,7 @@ export default function Achievements({
                       onClick={() => toggle(d.code)}
                       aria-pressed={pinned}
                       aria-label={`${pinned ? 'Remove' : 'Show'} ${achievementTitle(t.track, d.tier)} on my profile`}
-                      className={`relative rounded-full ${pinned ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0a2234]' : 'hover:scale-110'}`}
+                      className={`relative rounded-full ${pinned ? 'ring-2 ring-sky-200 ring-offset-2' : 'hover:scale-110'}`}
                     >
                       {medal}
                       {pinned && (

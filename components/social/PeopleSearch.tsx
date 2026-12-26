@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { PEOPLE_PAGE, searchPeople, type Person } from '@/lib/people';
@@ -61,7 +62,7 @@ export default function PeopleSearch() {
           className="w-full rounded-full border border-gray-300 bg-white py-2.5 pl-11 pr-4 text-sm shadow-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
         />
         <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
-          🔎
+          <Glyph name="search" size={19} />
         </span>
       </label>
 

@@ -1,9 +1,9 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { activityOf } from '@/lib/activities';
 import { mediaThumbUrl, mediaUrl, removeMediaFiles } from '@/lib/photos';
 
 type Post = {
@@ -147,7 +147,7 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
               {p.type === 'video' && <span className="absolute right-1.5 top-1.5 text-xs text-white drop-shadow">▶</span>}
               {p.is_private && <span className="absolute left-1.5 top-1.5 text-xs drop-shadow" title="Private">🔒</span>}
               <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/60 to-transparent px-1.5 pb-1 pt-4 text-left text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                {activityOf(spot?.activity).emoji} {spot?.name}
+                {spot?.name}
               </span>
             </button>
           );
@@ -212,7 +212,7 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
             <div className="min-w-0">
               {current.caption && <p className="mb-1 text-sm">{current.caption}</p>}
               <Link href={`/map?spot=${current.spot_id}`} className="text-sm font-medium text-sky-300 hover:underline">
-                {activityOf(currentSpot?.activity).emoji} {currentSpot?.name ?? 'Open spot'} on the map
+                <Glyph name={currentSpot?.activity ?? 'diving'} size={16} className="mr-1 inline align-[-3px]" /> {currentSpot?.name ?? 'Open spot'} on the map
               </Link>
               <span className="ml-2 text-xs text-gray-400">{new Date(current.created_at).toLocaleDateString()}</span>
             </div>

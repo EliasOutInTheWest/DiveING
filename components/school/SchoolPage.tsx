@@ -308,7 +308,7 @@ export default function SchoolPage({ id }: { id: string }) {
 
         {isAdmin && (
           <div className="mx-auto mt-4 max-w-5xl">
-            <div className="sp-card sp-manage">
+            <div className="sp-card sp-manage dv-dark">
               <div className="sp-row"><h2>Manage this page</h2><button className="sp-btn dark" onClick={() => setEdit((v) => !v)}>{edit ? 'Close designer' : '🎨 Design this page'}</button></div>
               <p className="sp-sub">Courses, drop-ins, favourite spots, photos and team are managed below.</p>
               <div className="mt-3"><SchoolPro schoolId={id} spots={spots} /></div>

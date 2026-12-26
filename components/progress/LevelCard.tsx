@@ -8,7 +8,7 @@ export default function LevelCard({ progress, isMe }: { progress: Progress; isMe
   const pct = Math.min(100, Math.round((into / span) * 100));
 
   return (
-    <section className="dv-glass dv-rise rounded-3xl p-4 sm:p-5" aria-label="Level and XP">
+    <section className="dv-dark dv-glass rounded-3xl p-4 sm:p-5" aria-label="Level and XP">
       <div className="flex items-center gap-4">
         <div
           className="dv-ring grid shrink-0 place-items-center rounded-full"
@@ -18,9 +18,9 @@ export default function LevelCard({ progress, isMe }: { progress: Progress; isMe
             background: `conic-gradient(${r.color} ${pct * 3.6}deg, rgba(255,255,255,0.12) 0deg)`,
           }}
         >
-          <div className="grid place-items-center rounded-full bg-[#071826]" style={{ width: 68, height: 68 }}>
+          <div className="grid place-items-center rounded-full bg-[#12293b]" style={{ width: 68, height: 68 }}>
             <div className="text-center leading-none">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Level</div>
+              <div className="text-[11px] font-bold text-gray-500">Level</div>
               <div className="dv-title text-2xl" style={{ color: r.color }}>
                 {progress.level}
               </div>
@@ -38,7 +38,7 @@ export default function LevelCard({ progress, isMe }: { progress: Progress; isMe
             )}
           </div>
           <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className={`dv-xpbar h-full rounded-full ${progress.plus ? 'dv-xpbar-plus' : ''}`} style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${r.color}, #fff)` }} />
+            <div className={`dv-xpbar h-full rounded-full ${progress.plus ? 'dv-xpbar-plus' : ''}`} style={{ width: `${pct}%`, background: r.color }} />
           </div>
           <div className="mt-1 flex justify-between text-xs text-gray-500">
             <span>

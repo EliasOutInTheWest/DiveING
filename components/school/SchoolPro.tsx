@@ -175,7 +175,7 @@ export default function SchoolPro({ schoolId, spots, onSelectSpot }: { schoolId:
     if (!fail(error)) load();
   }
 
-  const TABS: [Tab, string][] = [['info', 'ℹ Info'], ['course', '🎓 Courses'], ['dropin', '📅 Drop-ins'], ['spots', '📍 Spots'], ['photos', '📷 Photos'], ['team', '👥 Team']];
+  const TABS: [Tab, string][] = [['info', 'Info'], ['course', 'Courses'], ['dropin', 'Drop-ins'], ['spots', 'Spots'], ['photos', 'Photos'], ['team', 'Team']];
   const list = (kind: 'course' | 'dropin') => offers.filter((o) => o.kind === kind);
 
   const offerList = (kind: 'course' | 'dropin') => (
@@ -204,7 +204,7 @@ export default function SchoolPro({ schoolId, spots, onSelectSpot }: { schoolId:
       </ul>
       {isAdmin && (
         <div className="mt-3 space-y-2 rounded-xl border border-dashed border-gray-300 p-3">
-          <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Add {kind === 'course' ? 'a course' : 'a drop-in'}</div>
+          <div className="text-[13px] font-semibold text-gray-700">Add {kind === 'course' ? 'a course' : 'a drop-in'}</div>
           <input className={inputCls} placeholder={kind === 'course' ? 'e.g. Open Water Diver' : 'e.g. Saturday shore dive'} maxLength={100} value={of.title} onChange={(e) => setOf({ ...of, title: e.target.value })} />
           <div className="flex gap-2">
             <input className={inputCls} type="number" min={0} step="0.01" placeholder="Price" value={of.price} onChange={(e) => setOf({ ...of, price: e.target.value })} />
@@ -257,7 +257,7 @@ export default function SchoolPro({ schoolId, spots, onSelectSpot }: { schoolId:
             </>
           ) : (
             <>
-              {extra.address && <div>📍 {extra.address}</div>}
+              {extra.address && <div>{extra.address}</div>}
               {extra.hours && <div className="whitespace-pre-wrap">🕒 {extra.hours}</div>}
               {extra.languages && <div>🗣 {extra.languages}</div>}
               {!extra.address && !extra.hours && !extra.languages && <p className="text-gray-500">The school has not added more info yet.</p>}
@@ -294,7 +294,7 @@ export default function SchoolPro({ schoolId, spots, onSelectSpot }: { schoolId:
           </ul>
           {isAdmin && (
             <div className="mt-3 space-y-2 rounded-xl border border-dashed border-gray-300 p-3">
-              <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Add a favourite spot</div>
+              <div className="text-[13px] font-semibold text-gray-700">Add a favourite spot</div>
               <select className={inputCls} value={pickSpot} onChange={(e) => setPickSpot(e.target.value)}>
                 <option value="">Choose a spot…</option>
                 {sortedSpots.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -328,7 +328,7 @@ export default function SchoolPro({ schoolId, spots, onSelectSpot }: { schoolId:
                 <figure key={p.id} className="relative">
                   <a href={url(p.path)} target="_blank" rel="noopener noreferrer"><img src={url(p.path)} alt={p.caption ?? ''} loading="lazy" className="aspect-square w-full rounded-lg object-cover" /></a>
                   {(isAdmin || p.user_id === user?.id) && <button onClick={() => delPhoto(p)} aria-label="Delete picture" className="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 text-xs text-white">✕</button>}
-                  {p.spot_id && <figcaption className="mt-0.5 truncate text-[10px] text-gray-500">📍 {spotName(p.spot_id)}</figcaption>}
+                  {p.spot_id && <figcaption className="mt-0.5 truncate text-[10px] text-gray-500">{spotName(p.spot_id)}</figcaption>}
                 </figure>
               ))}
             </div>
@@ -344,14 +344,14 @@ export default function SchoolPro({ schoolId, spots, onSelectSpot }: { schoolId:
             {team.map((m) => (
               <li key={m.user_id} className="flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-2 text-sm">
                 <a href={`/u/${m.username}`} className="font-semibold text-sky-700 hover:underline">@{m.username}</a>
-                <span className="rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-bold uppercase text-gray-600">{m.role === 'admin' ? 'Admin' : 'Member'}</span>
+                <span className="rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-bold text-gray-600">{m.role === 'admin' ? 'Admin' : 'Member'}</span>
                 {(isAdmin || m.user_id === user?.id) && <button onClick={() => removeMember(m.user_id)} className="ml-auto text-xs text-red-600 hover:underline">{m.user_id === user?.id ? 'Leave' : 'Remove'}</button>}
               </li>
             ))}
           </ul>
           {isAdmin && (
             <div className="mt-3 space-y-2 rounded-xl border border-dashed border-gray-300 p-3">
-              <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Add a person</div>
+              <div className="text-[13px] font-semibold text-gray-700">Add a person</div>
               <input className={inputCls} placeholder="Their DiveING username" value={newName} onChange={(e) => setNewName(e.target.value)} />
               <select className={inputCls} value={newRole} onChange={(e) => setNewRole(e.target.value as 'member' | 'admin')}>
                 <option value="member">Member: can add pictures</option>

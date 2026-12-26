@@ -1,26 +1,111 @@
 @import "tailwindcss";
 
+/* ---------- the colours of the site: a printed sea chart ---------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #0e2a3f; /* text, lines */
+  --ink-2: #43596a; /* quieter text */
+  --ink-3: #5c707f; /* smallest text, still readable */
+  --paper: #ffffff;
+  --shallow: #e3f2f7; /* pale water: page background */
+  --water: #bfe3ee;
+  --deep: #164f70;
+  --sand: #f8e3a3; /* land on a chart */
+  --magenta: #b5126f; /* the one accent: actions, routes, what is selected */
+  --magenta-2: #d0157f;
+  --rule: #c9d8df;
+  --body: var(--font-lp), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: var(--font-display), var(--font-lp), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-lp);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--shallow);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* the logo */
+.dv-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+  font-family: var(--display);
+  font-variation-settings: 'wdth' 112, 'wght' 800;
+  font-size: 1.25rem;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+/* activity buttons (start page, map, feed, people) */
+.act-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.act-chip {
+  --act: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px 0 11px;
+  border-radius: 8px;
+  border: 1.5px solid var(--rule);
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.act-chip svg {
+  color: var(--act);
+}
+.act-chip:hover {
+  border-color: var(--act);
+}
+.act-chip[aria-pressed='true'] {
+  background: var(--act);
+  border-color: var(--act);
+  color: #fff;
+}
+.act-chip[aria-pressed='true'] svg {
+  color: #fff;
+}
+.act-chip-all {
+  padding: 0 14px;
+}
+.act-chips-compact .act-chip {
+  min-height: 36px;
+  padding: 0 11px 0 9px;
+  font-size: 0.85rem;
+  gap: 5px;
+}
+.act-chips-dark .act-chip:not([aria-pressed='true']) {
+  background: rgba(8, 24, 36, 0.72);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+.act-chips-dark .act-chip:not([aria-pressed='true']) svg {
+  color: #fff;
+}
+.act-chips-dark .act-chip-all[aria-pressed='true'] {
+  background: #fff;
+  border-color: #fff;
+  color: var(--ink);
 }

@@ -32,7 +32,7 @@ export default function CurrentBlock({ current, nowTime }: { current: Current; n
   return (
     <div className="mt-3 rounded-xl bg-gray-100 p-3">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-[11px] uppercase tracking-wide text-gray-500">Current</div>
+        <div className="text-[11px] text-gray-500">Current</div>
         <div className="text-xs font-semibold" style={{ color: lv.color }}>{lv.label} · {trend}</div>
       </div>
 

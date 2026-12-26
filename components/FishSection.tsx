@@ -46,7 +46,7 @@ export default function FishSection({ spotId }: { spotId: string }) {
 
   return (
     <div>
-      <div className="text-xs font-medium uppercase tracking-wide text-gray-500">🐠 Seen here</div>
+      <div className="text-[13px] font-semibold text-gray-700">Seen here</div>
       {rows === null ? (
         <p className="mt-1 text-sm text-gray-500">Loading…</p>
       ) : rows.length === 0 ? (

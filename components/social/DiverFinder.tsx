@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
@@ -55,7 +56,7 @@ export default function DiverFinder() {
         <label className="text-xs text-gray-500">Adventure
           <select className={input} value={f.activity} onChange={(e) => setF({ ...f, activity: e.target.value })}>
             <option value="">Any</option>
-            {ACTIVITIES.map((a) => <option key={a.value} value={a.value}>{a.emoji} {a.label}</option>)}
+            {ACTIVITIES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
           </select>
         </label>
         <label className="col-span-2 text-xs text-gray-500">Sort by
@@ -82,7 +83,7 @@ export default function DiverFinder() {
                 <div className="text-xs text-gray-500">
                   {[d.location, d.cert_level ? certLabel(d.cert_level) : null, d.dive_count != null ? `${d.dive_count} dives` : null, d.age != null ? `${d.age} y` : null].filter(Boolean).join(' · ')}
                 </div>
-                {d.activities && d.activities.length > 0 && <div className="mt-0.5 text-sm">{d.activities.map((a) => activityOf(a).emoji).join(' ')}</div>}
+                {d.activities && d.activities.length > 0 && <div className="mt-0.5 text-sm"><span className="flex gap-1.5" title={d.activities.map((a) => activityOf(a).label).join(', ')}>{d.activities.map((a) => <Glyph key={a} name={a} size={17} />)}</span></div>}
                 {d.looking_for && <div className="mt-1 text-xs text-gray-700">🔎 {d.looking_for}</div>}
               </div>
               {d.allow_dms && <Link href={`/chat?with=${d.username}`} className="shrink-0 rounded-full bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white">Message</Link>}

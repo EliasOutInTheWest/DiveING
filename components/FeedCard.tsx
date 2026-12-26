@@ -1,11 +1,11 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { FeedItem } from '@/lib/types';
 import { mediaThumbUrl, mediaUrl, formatDuration } from '@/lib/photos';
 import { certLabel } from '@/lib/certs';
-import { activityOf } from '@/lib/activities';
 
 type Props = {
   item: FeedItem;
@@ -107,7 +107,7 @@ export default function FeedCard({
   const poster = mediaThumbUrl(item) ?? undefined;
 
   return (
-    <section ref={rootRef} className="relative h-dvh w-full snap-start snap-always overflow-hidden bg-[#051820]">
+    <section ref={rootRef} className="relative h-dvh w-full snap-start snap-always overflow-hidden bg-[#08151f]">
       {/* ---------- the picture / video ---------- */}
       <div
         className="absolute inset-0 flex items-center justify-center"
@@ -183,24 +183,24 @@ export default function FeedCard({
         </div>
 
         <button onClick={onOpenSpot} title="Show this spot on the map" className={railButton}>
-          📍
+          <Glyph name="pin" size={22} />
         </button>
 
         {isVideo && (
           <button onClick={onToggleMute} title={muted ? 'Sound on' : 'Sound off'} className={railButton}>
-            {muted ? '🔇' : '🔊'}
+            <Glyph name={muted ? 'mute' : 'sound'} size={22} />
           </button>
         )}
 
         {canInteract && !isOwn && (
           <button onClick={onReport} title="Report" className={`${railButton} text-base`}>
-            ⚑
+            <Glyph name="flag" size={21} />
           </button>
         )}
 
         {canDelete && (
           <button onClick={onDelete} title="Delete" className={`${railButton} text-base`}>
-            🗑
+            <Glyph name="trash" size={21} />
           </button>
         )}
       </div>
@@ -226,8 +226,8 @@ export default function FeedCard({
         </div>
         {item.caption && <p className="mt-1 line-clamp-3 text-sm drop-shadow">{item.caption}</p>}
         {item.spot_name && (
-          <button onClick={onOpenSpot} className="mt-1.5 text-sm font-medium text-sky-200 hover:underline">
-            {activityOf(item.spot_activity).emoji} {item.spot_name}
+          <button onClick={onOpenSpot} className="mt-1.5 text-sm font-medium text-white hover:underline">
+            <Glyph name={item.spot_activity ?? 'diving'} size={17} className="mr-1 inline align-[-3px]" /> {item.spot_name}
           </button>
         )}
       </div>

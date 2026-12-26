@@ -43,7 +43,7 @@ export default function TideBlock({ tide, units, nowTime }: { tide: Tide; units:
   return (
     <div className="mt-3 rounded-xl bg-gray-100 p-3">
       <div className="flex items-center justify-between gap-2">
-        <div className="text-[11px] uppercase tracking-wide text-gray-500">Tide</div>
+        <div className="text-[11px] text-gray-500">Tide</div>
         <div className="text-xs font-semibold text-gray-900">{trendText}</div>
       </div>
 

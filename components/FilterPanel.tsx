@@ -1,6 +1,7 @@
 'use client';
 
 import { DEFAULT_FILTERS, DEPTH_OPTIONS, type Filters } from '@/lib/filters';
+import Glyph from '@/components/Glyph';
 import { countryName } from '@/lib/countries';
 import { PROVIDER_TYPES } from '@/lib/providers';
 
@@ -47,9 +48,9 @@ export default function FilterPanel({
   const sortedCountries = [...countryCodes].sort((a, b) => countryName(a).localeCompare(countryName(b)));
 
   return (
-    <div className="absolute left-0 top-full mt-2 w-72 space-y-3 rounded bg-white p-3 text-sm text-gray-900 shadow-lg">
+    <div className="dv-filters dv-pop space-y-3 text-sm">
       <div>
-        <div className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">Level / difficulty</div>
+        <div className="mb-1 text-sm font-bold">Level / difficulty</div>
         <div className="flex flex-wrap gap-1.5">
           {LEVELS.map((l) => {
             const on = filters.levels.includes(l.value);
@@ -58,7 +59,7 @@ export default function FilterPanel({
                 key={l.value}
                 onClick={() => toggleLevel(l.value)}
                 aria-pressed={on}
-                className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                className={`min-h-9 rounded-lg border px-3 text-sm font-medium ${
                   on
                     ? 'border-sky-600 bg-sky-600 text-white'
                     : 'border-gray-300 text-gray-700 hover:bg-gray-50'
@@ -72,7 +73,7 @@ export default function FilterPanel({
       </div>
 
       <label className="block">
-        <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">Country</span>
+        <span className="mb-1 block text-sm font-bold">Country</span>
         <select
           className={selectClass}
           value={filters.country}
@@ -90,7 +91,7 @@ export default function FilterPanel({
 
       {showDepth && (
         <label className="block">
-          <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">Depth (dive spots)</span>
+          <span className="mb-1 block text-sm font-bold">Depth (dive spots)</span>
           <select
             className={selectClass}
             value={filters.depth}
@@ -145,11 +146,12 @@ export default function FilterPanel({
                     })
                   }
                   aria-pressed={on}
-                  className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                  className={`min-h-9 rounded-lg border px-3 text-sm font-medium ${
                     on ? 'border-sky-600 bg-sky-50 text-sky-800' : 'border-gray-300 text-gray-700 hover:bg-gray-50'
                   }`}
                 >
-                  {t.emoji} {t.noun.charAt(0).toUpperCase() + t.noun.slice(1)}
+                  <Glyph name={t.value} size={16} className="mr-1.5 inline align-[-3px]" />
+                  {t.noun.charAt(0).toUpperCase() + t.noun.slice(1)}
                 </button>
               );
             })}

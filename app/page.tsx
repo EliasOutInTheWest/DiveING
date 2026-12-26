@@ -1,23 +1,17 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Bricolage_Grotesque } from 'next/font/google';
 import { supabase } from '@/lib/supabase';
-import { ACTIVITIES } from '@/lib/activities';
+import { font } from '@/components/theme/font';
+import { chartBands, chartRoutes, soundings } from '@/lib/chart';
 import '@/components/landing/landing.css';
+import Glyph from '@/components/Glyph';
 import LandingNav from '@/components/landing/LandingNav';
 import AppNav from '@/components/nav/AppNav';
+import Logo from '@/components/nav/Logo';
 import Hero from '@/components/landing/Hero';
-import Worlds from '@/components/landing/Worlds';
 import MapDemo from '@/components/landing/MapDemo';
 import PhoneDemo from '@/components/landing/PhoneDemo';
-import Contours from '@/components/landing/Contours';
-import CountUp from '@/components/landing/CountUp';
-import Reveal from '@/components/landing/Reveal';
-import ScrollFx from '@/components/landing/ScrollFx';
-import DepthGauge from '@/components/landing/DepthGauge';
 import GearTools from '@/components/landing/GearTools';
-
-const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-lp', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'DiveING – your adventure map',
@@ -43,269 +37,123 @@ async function getCounts() {
   }
 }
 
-const FEED_POINTS = [
-  'Swipe through photos and videos, one after the other.',
-  'Posts that match your favourite activities come first.',
-  'Tap the pin to see the spot on the map, tap the heart to keep it.',
+// The legend of the map: symbol, name, what it tells you
+const LEGEND: { icon: string; look: 'pin' | 'sign' | 'route' | 'layer'; color?: string; name: string; text: string }[] = [
+  { icon: 'diving', look: 'pin', color: '#0a6fa8', name: 'Spots', text: 'A round pin, coloured by activity. Open it for photos, reviews, weather and tides.' },
+  { icon: 'school', look: 'sign', name: 'Schools, shops and guides', text: 'A square sign. Open it for courses, prices, contact and the team.' },
+  { icon: '', look: 'route', name: 'Boat routes', text: 'The way from a dive school to a spot, with the travel time.' },
+  { icon: 'contour', look: 'layer', name: 'Depth lines and depth map', text: 'The shape of the sea floor. A rough guide, never for navigation.' },
+  { icon: 'wind', look: 'layer', name: 'Wind, rain and current', text: 'Live radar, and a forecast for the next 24 hours.' },
+  { icon: 'mountain', look: 'layer', name: '3D terrain', text: 'Tilt the map and see the mountains stand up.' },
 ];
 
-function Marquee() {
-  const half = (
-    <div className="lp-marquee-half" style={{ display: 'flex' }}>
-      {ACTIVITIES.flatMap((a) => [
-        <span key={a.value + '-spot'} className="lp-marquee-item">
-          <b aria-hidden="true">{a.emoji}</b>
-          {a.label}
-        </span>,
-        <span key={a.value + '-provider'} className="lp-marquee-item">
-          <b aria-hidden="true">✦</b>
-          {a.spot}s
-        </span>,
-      ])}
-    </div>
-  );
-  return (
-    <div className="lp-marquee" aria-hidden="true">
-      <div className="lp-marquee-track">
-        {half}
-        {half}
-      </div>
-    </div>
-  );
-}
+const chart = { bands: chartBands(), routes: chartRoutes, depths: soundings() };
 
 export default async function Landing() {
   const counts = await getCounts();
+  const n = (v: number) => v.toLocaleString('en-US');
 
   return (
-    <div className={`lp-page ${display.variable}`}>
-      {/* the page stays readable when scripts are blocked */}
-      <noscript>
-        <style>{`.lp-reveal,.lp-h1-row,.lp-lede,.lp-cta-row,.lp-blurb,.lp-cue,.lp-svg,.lp-stars,.lp-hpin{opacity:1!important;translate:none!important;filter:none!important}`}</style>
-      </noscript>
-      <div className="lp-progress" aria-hidden="true" />
-      <ScrollFx />
-      <DepthGauge />
+    <div className={`lp ${font.variable}`}>
       <LandingNav />
       <AppNav />
 
       <main>
         <Hero />
-        <Marquee />
 
-        {/* ---------- six worlds ---------- */}
-        <section id="worlds" className="lp-section lp-dark">
+        <section id="map" className="lp-sec">
           <div className="lp-wrap">
-            <Reveal className="lp-section-head">
-              <h2 className="lp-display lp-h2">Six worlds. One map.</h2>
+            <MapDemo {...chart} />
+          </div>
+        </section>
+
+        <section id="feed" className="lp-sec lp-sand">
+          <div className="lp-wrap lp-split">
+            <div>
+              <h2 className="lp-h2">See it before you go</h2>
               <p className="lp-lead">
-                From a kelp forest to a granite wall. Open a world to see what you can find in it.
+                The feed is made of photos and short videos from people who were there. Posts from your favourite activities come first, and one tap takes you to the spot on the map.
               </p>
-            </Reveal>
-            <Reveal delay={150}>
-              <Worlds />
-            </Reveal>
+              <Link href="/feed" className="lp-btn lp-btn-ink">
+                Open the feed
+              </Link>
+            </div>
+          </div>
+          <PhoneDemo />
+        </section>
+
+        <section id="legend" className="lp-sec">
+          <div className="lp-wrap lp-legend">
+            <div>
+              <h2 className="lp-h2">How to read the map</h2>
+              {counts && counts.spots > 0 && (
+                <p className="lp-lead">
+                  Right now it holds {n(counts.spots)} spots, {n(counts.schools)} schools, shops and guides, and {n(counts.media)} photos and videos.
+                </p>
+              )}
+              <Link href="/map" className="lp-btn lp-btn-main">
+                Open the map
+              </Link>
+            </div>
+            <dl>
+              {LEGEND.map((l) => (
+                <div key={l.name}>
+                  <dt>
+                    <span className={`lp-sym lp-sym-${l.look}`} style={l.color ? { background: l.color } : undefined} aria-hidden="true">
+                      {l.look === 'route' ? <i /> : <Glyph name={l.icon} size={22} />}
+                    </span>
+                    {l.name}
+                  </dt>
+                  <dd>{l.text}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
 
-        {/* ---------- map ---------- */}
-        <section id="map" className="lp-section lp-light">
+        <section id="gear" className="lp-sec lp-shallow">
           <div className="lp-wrap">
-            <Reveal>
-              <MapDemo />
-            </Reveal>
-          </div>
-        </section>
-
-        {/* ---------- gear tools ---------- */}
-        <section id="gear" className="lp-section lp-dark">
-          <div className="lp-wrap">
-            <Reveal className="lp-section-head">
-              <h2 className="lp-display lp-h2">Pack right. Weight right.</h2>
-              <p className="lp-lead">A checklist for wetsuit or drysuit, and a quick weight guide for your body weight.</p>
-            </Reveal>
+            <h2 className="lp-h2">Pack for the dive</h2>
+            <p className="lp-lead">Tick off your gear and get a first idea of how much lead you need.</p>
             <GearTools />
           </div>
         </section>
 
-        {/* ---------- feed ---------- */}
-        <section id="feed" className="lp-section lp-night">
-          <div className="lp-wrap lp-feed">
-            <Reveal>
-              <h2 className="lp-display lp-h2">See it before you go.</h2>
-              <p className="lp-lead">
-                A feed made of real photos and short videos from the people who were there, filtered to the
-                adventures you picked.
-              </p>
-              <ul className="lp-feed-list">
-                {FEED_POINTS.map((t) => (
-                  <li key={t}>
-                    <span aria-hidden="true">✓</span>
-                    {t}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/feed" className="lp-btn lp-btn-light">
-                Open the feed
+        <section id="schools" className="lp-sec lp-deep">
+          <svg className="lp-deep-lines" viewBox="-10 -10 20 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            {chart.bands.map((b) => (
+              <path key={b.level} d={b.d} />
+            ))}
+          </svg>
+          <div className="lp-wrap">
+            <h2 className="lp-h2">Run a dive school or an outdoor shop?</h2>
+            <p className="lp-lead">People already look at this map to plan their trip. Put your business on it, build your own page, and let your guests leave reviews.</p>
+            <div className="lp-row">
+              <Link href="/map" className="lp-btn lp-btn-main">
+                Add your business
               </Link>
-            </Reveal>
-            <Reveal delay={200}>
-              <div className="lp-phone-stage">
-                <span className="lp-chip lp-chip-1" aria-hidden="true">
-                  ♥ 342
-                </span>
-                <span className="lp-chip lp-chip-2" aria-hidden="true">
-                  📍 Summit Trail
-                </span>
-                <span className="lp-chip lp-chip-3" aria-hidden="true">
-                  ▶ 0:42
-                </span>
-                <PhoneDemo />
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
-        {/* ---------- what else is inside ---------- */}
-        <section className="lp-section lp-light">
-          <div className="lp-wrap">
-            <Reveal className="lp-section-head">
-              <h2 className="lp-display lp-h2">Everything for the trip.</h2>
-              <p className="lp-lead">The small things that make planning easier.</p>
-            </Reveal>
-            <div className="lp-facts">
-              <Reveal delay={0}>
-                <article className="lp-fact">
-                  <div className="lp-ico lp-ico-route" aria-hidden="true">
-                    <svg viewBox="0 0 200 108">
-                      <path d="M24 80 C 70 10, 120 100, 180 30" fill="none" stroke="#0369a1" strokeWidth="3" strokeLinecap="round" />
-                      <circle cx="24" cy="80" r="6" fill="#f97316" stroke="#fff" strokeWidth="2.5" />
-                      <circle cx="180" cy="30" r="6" fill="#0ea5e9" stroke="#fff" strokeWidth="2.5" />
-                    </svg>
-                    <span className="lp-ico-dot">🚤</span>
-                  </div>
-                  <h3 className="lp-display">Boat routes</h3>
-                  <p>See how long the boat ride from a dive school to a spot takes, and which way it goes.</p>
-                </article>
-              </Reveal>
-              <Reveal delay={120}>
-                <article className="lp-fact">
-                  <div className="lp-ico lp-ico-depth" aria-hidden="true">
-                    <svg viewBox="0 0 200 108" preserveAspectRatio="none">
-                      <path d="M0 40 Q30 28 60 40 T120 40 T180 40 T240 40 T300 40 V108 H0Z" fill="rgba(255,255,255,0.16)" />
-                      <path d="M0 62 Q30 50 60 62 T120 62 T180 62 T240 62 T300 62 V108 H0Z" fill="rgba(255,255,255,0.14)" />
-                      <path d="M0 84 Q30 72 60 84 T120 84 T180 84 T240 84 T300 84 V108 H0Z" fill="rgba(0,0,0,0.25)" />
-                    </svg>
-                  </div>
-                  <h3 className="lp-display">Depth map and 3D</h3>
-                  <p>Switch on the depth view, or tilt the map to see the shape of the sea floor and the mountains.</p>
-                </article>
-              </Reveal>
-              <Reveal delay={240}>
-                <article className="lp-fact">
-                  <div className="lp-ico lp-ico-stars" aria-hidden="true">
-                    {[0, 1, 2, 3, 4].map((i) => (
-                      <span key={i} className="lp-star" style={{ ['--i' as string]: i }}>
-                        ★
-                      </span>
-                    ))}
-                  </div>
-                  <h3 className="lp-display">Honest reviews</h3>
-                  <p>Read what other people experienced, and add your own rating after you go.</p>
-                </article>
-              </Reveal>
-              <Reveal delay={360}>
-                <article className="lp-fact">
-                  <div className="lp-ico lp-ico-like" aria-hidden="true">
-                    <span>♥</span>
-                  </div>
-                  <h3 className="lp-display">Favourites and people</h3>
-                  <p>Keep the spots you like, follow other adventurers and see their posts on their profile.</p>
-                </article>
-              </Reveal>
+              <Link href="/people" className="lp-btn lp-btn-line">
+                Find people
+              </Link>
             </div>
-          </div>
-        </section>
-
-        {/* ---------- live numbers ---------- */}
-        {counts && (counts.spots > 0 || counts.schools > 0) && (
-          <section className="lp-section lp-dark" aria-label="DiveING in numbers">
-            <div className="lp-wrap">
-              <div className="lp-stats">
-                <Reveal delay={0}>
-                  <span className="lp-stat-num">
-                    <CountUp value={counts.spots} />
-                  </span>
-                  <span className="lp-stat-label">spots on the map</span>
-                </Reveal>
-                <Reveal delay={150}>
-                  <span className="lp-stat-num">
-                    <CountUp value={counts.schools} />
-                  </span>
-                  <span className="lp-stat-label">schools, shops and guides</span>
-                </Reveal>
-                <Reveal delay={300}>
-                  <span className="lp-stat-num">
-                    <CountUp value={counts.media} />
-                  </span>
-                  <span className="lp-stat-label">photos and videos</span>
-                </Reveal>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* ---------- for businesses ---------- */}
-        <section id="schools" className="lp-section lp-cta">
-          <Contours className="lp-contours" seed={3} rings={17} />
-          <div className="lp-wrap">
-            <Reveal className="lp-cta-box">
-              <h2 className="lp-display lp-h2">Run a dive school or an outdoor shop?</h2>
-              <p className="lp-lead">
-                Get found by people who are already looking at the map. Add your business, keep your details up to
-                date and let your guests leave reviews.
-              </p>
-              <div style={{ marginTop: 28, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-                <Link href="/map" className="lp-btn lp-btn-light">
-                  Add your business
-                </Link>
-                <Link href="/people" className="lp-btn lp-btn-ghost">
-                  Find people
-                </Link>
-              </div>
-              <p className="lp-safety">
-                Diving and other outdoor activities carry risk. DiveING helps you plan, it does not replace training,
-                local knowledge or the weather forecast. Spots on the map can be wrong or out of date, so check
-                before you go.
-              </p>
-            </Reveal>
           </div>
         </section>
       </main>
 
-      {/* ---------- footer ---------- */}
-      <footer className="lp-footer">
+      <footer className="lp-foot">
         <div className="lp-wrap">
-          <ul className="lp-footer-links">
-            <li>
-              <Link href="/map">Map</Link>
-            </li>
-            <li>
-              <Link href="/feed">Feed</Link>
-            </li>
-            <li>
-              <Link href="/people">People</Link>
-            </li>
-            <li>
-              <Link href="/settings">Settings</Link>
-            </li>
-          </ul>
-          <small>
-            Map data © OpenStreetMap contributors. Base map by OpenFreeMap and OpenMapTiles. Depth data from GEBCO.
-          </small>
-          <span className="lp-wordmark lp-display" aria-hidden="true">
-            DiveING
-          </span>
+          <Logo size={40} />
+          <nav aria-label="Footer">
+            <Link href="/map">Map</Link>
+            <Link href="/feed">Feed</Link>
+            <Link href="/people">People</Link>
+            <Link href="/logbook">Logbook</Link>
+            <Link href="/settings">Settings</Link>
+          </nav>
+          <p>
+            Diving and other outdoor activities carry risk. DiveING helps you plan, it does not replace training, local knowledge or the weather forecast. Spots on the map can be wrong or out of date, so check before you go.
+          </p>
+          <p>Map data © OpenStreetMap contributors. Base map by OpenFreeMap and OpenMapTiles. Depth data from GEBCO, CHS NONNA and EMODnet.</p>
         </div>
       </footer>
     </div>

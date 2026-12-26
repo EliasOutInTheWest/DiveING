@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
@@ -24,9 +25,10 @@ type Tab = 'posts' | 'achievements' | 'gear' | 'favourites';
 
 function banner(acts: string[]) {
   const colors = acts.slice(0, 3).map((a) => activityOf(a).color);
-  if (colors.length === 0) colors.push('#0ea5e9', '#0d9488');
-  if (colors.length === 1) colors.push('#0f172a');
-  return `linear-gradient(120deg, ${colors.join(', ')})`;
+  if (colors.length === 0) colors.push('#0a6fa8');
+  // broad stripes in the colours of the chosen activities
+  const part = 100 / colors.length;
+  return `linear-gradient(105deg, ${colors.map((c, i) => `${c} ${i * part}% ${(i + 1) * part}%`).join(', ')})`;
 }
 
 // Steps that make a profile feel complete (only shown on your own profile)
@@ -136,9 +138,9 @@ export default function ProfileView({ username }: { username: string }) {
     <div>
       <div className="dv-glass dv-pop overflow-hidden rounded-3xl">
         <div className="dv-banner relative h-32 sm:h-40" style={{ background: banner(acts) }}>
-          <div className="absolute inset-0 flex items-center justify-end gap-2 pr-5 text-4xl opacity-25" aria-hidden="true">
+          <div className="absolute inset-0 flex items-center justify-end gap-4 pr-6 text-white opacity-45" aria-hidden="true">
             {acts.slice(0, 4).map((a) => (
-              <span key={a}>{activityOf(a).emoji}</span>
+              <Glyph key={a} name={a} size={72} width={1.4} />
             ))}
           </div>
         </div>
@@ -150,7 +152,7 @@ export default function ProfileView({ username }: { username: string }) {
               {isMe ? (
                 <>
                   <Link href="/logbook" className="rounded-full border border-gray-300 bg-gray-50 px-4 py-1.5 text-sm font-semibold hover:bg-gray-200">
-                    📓 Logbook
+                    Logbook
                   </Link>
                   <Link href="/settings" className="rounded-full border border-gray-300 bg-gray-50 px-4 py-1.5 text-sm font-semibold hover:bg-gray-200">
                     Edit profile
@@ -159,7 +161,7 @@ export default function ProfileView({ username }: { username: string }) {
               ) : (
                 <>
                   <FollowButton targetId={profile.id} following={profile.is_following} onChange={setFollowing} />
-                  {user && <Link href={`/chat?with=${profile.username}`} className="rounded-full border border-sky-600 px-3.5 py-1.5 text-sm font-semibold text-sky-700 hover:bg-sky-50">💬 Message</Link>}
+                  {user && <Link href={`/chat?with=${profile.username}`} className="rounded-full border border-sky-600 px-3.5 py-1.5 text-sm font-semibold text-sky-700 hover:bg-sky-50">Message</Link>}
                 </>
               )}
             </div>
@@ -181,7 +183,7 @@ export default function ProfileView({ username }: { username: string }) {
           {profile.bio && <p className="mt-3 whitespace-pre-line text-sm">{profile.bio}</p>}
 
           <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
-            {profile.location && <span>📍 {profile.location}</span>}
+            {profile.location && <span>{profile.location}</span>}
             {hasDiving && (
               <span>
                 🤿 {profile.cert_level ? certLabel(profile.cert_level) : 'Diver'}
@@ -198,7 +200,7 @@ export default function ProfileView({ username }: { username: string }) {
                 const act = activityOf(a);
                 return (
                   <span key={a} className="rounded-full px-2.5 py-1 text-xs font-medium text-white" style={{ backgroundColor: act.color }}>
-                    {act.emoji} {act.label}
+                    <Glyph name={a} size={15} className="mr-1 inline align-[-3px]" /> {act.label}
                   </span>
                 );
               })}
@@ -216,7 +218,7 @@ export default function ProfileView({ username }: { username: string }) {
       {isMe && doneCount < steps.length && (
         <section className="mt-4 dv-glass dv-rise rounded-3xl p-4" aria-label="Complete your profile">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-sky-100">Complete your profile</h2>
+            <h2 className="text-base font-bold">Complete your profile</h2>
             <span className="text-xs font-medium text-sky-800">
               {doneCount} of {steps.length}
             </span>
@@ -227,7 +229,7 @@ export default function ProfileView({ username }: { username: string }) {
           <ul className="mt-3 space-y-1.5 text-sm">
             {steps.map((s) => (
               <li key={s.text} className="flex items-center gap-2">
-                <span aria-hidden="true" className={s.done ? 'text-green-400' : 'text-gray-400'}>
+                <span aria-hidden="true" className={s.done ? 'text-green-700' : 'text-gray-400'}>
                   {s.done ? '✓' : '○'}
                 </span>
                 {s.done ? (
