@@ -71,11 +71,11 @@ export default function OfflineStatus() {
 
   return (
     <div role="status" className="fixed inset-x-0 top-0 z-[100] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-500 px-3 py-1.5 text-center text-xs font-semibold text-black" style={{ paddingTop: 'max(0.375rem, env(safe-area-inset-top))' }}>
-      {!online && <span>📴 No internet. Showing the last saved data.</span>}
+      {!online && <span>No internet. Showing the last saved data.</span>}
       {waiting > 0 && <span>{busy ? `⏳ Uploading ${waiting} saved post${waiting > 1 ? 's' : ''}…` : `${waiting} post${waiting > 1 ? 's' : ''} waiting for internet`}</span>}
       {failed.length > 0 && (
         <span>
-          ⚠ {failed.length} could not upload: {failed[0].error?.slice(0, 120)}{' '}
+          {failed.length} could not upload: {failed[0].error?.slice(0, 120)}{' '}
           <button className="underline" onClick={async () => { for (const p of failed) await queueAdd({ ...p, error: undefined }); void flush(); }}>Retry</button>{' · '}
           <button className="underline" onClick={async () => { for (const p of failed) await queueDelete(p.id); }}>Discard</button>
         </span>

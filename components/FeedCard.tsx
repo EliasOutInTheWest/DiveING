@@ -1,5 +1,7 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
+import Heart from '@/components/Heart';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { FeedItem } from '@/lib/types';
@@ -114,6 +116,11 @@ export default function FeedCard({
         onClick={() => isVideo && setPaused((p) => !p)}
         onDoubleClick={handleDoubleClick}
       >
+        {/* the free space around a picture is filled with a soft copy of it */}
+        {near && (poster || !isVideo) && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={poster ?? mediaUrl(item)} alt="" aria-hidden="true" className="dv-feed-bg" draggable={false} />
+        )}
         {isVideo ? (
           near ? (
             videoFailed ? (
@@ -127,7 +134,7 @@ export default function FeedCard({
                 playsInline
                 muted
                 preload={active ? 'auto' : 'metadata'}
-                className="h-full w-full object-contain"
+                className="relative h-full w-full object-contain"
                 onTimeUpdate={(e) => {
                   const v = e.currentTarget;
                   if (v.duration) setProgress(v.currentTime / v.duration);
@@ -137,7 +144,7 @@ export default function FeedCard({
             )
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
-            poster && <img src={poster} alt="" className="h-full w-full object-contain" />
+            poster && <img src={poster} alt="" className="relative h-full w-full object-contain" />
           )
         ) : near ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -145,7 +152,7 @@ export default function FeedCard({
             src={mediaUrl(item)}
             alt={item.caption ?? 'Dive photo'}
             draggable={false}
-            className="h-full w-full object-contain"
+            className="relative h-full w-full object-contain"
           />
         ) : null}
       </div>
@@ -153,14 +160,18 @@ export default function FeedCard({
       {/* pause symbol */}
       {isVideo && paused && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-black/50 text-4xl text-white">▶</div>
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-black/50 text-white">
+            <Glyph name="play" size={38} />
+          </div>
         </div>
       )}
 
       {/* heart when double-clicking */}
       {burst && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-8xl text-red-500 drop-shadow-lg">
-          ♥
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-red-500 drop-shadow-lg">
+          <span className="dv-burst">
+            <Heart size={120} />
+          </span>
         </div>
       )}
 
@@ -177,30 +188,30 @@ export default function FeedCard({
             aria-pressed={item.liked}
             className={`${railButton} ${item.liked ? '!bg-red-500' : ''}`}
           >
-            {item.liked ? '♥' : '♡'}
+            <Heart size={25} />
           </button>
           <span className="mt-0.5 text-xs font-medium text-white drop-shadow">{item.like_count}</span>
         </div>
 
         <button onClick={onOpenSpot} title="Show this spot on the map" className={railButton}>
-          📍
+          <Glyph name="pin" size={23} />
         </button>
 
         {isVideo && (
           <button onClick={onToggleMute} title={muted ? 'Sound on' : 'Sound off'} className={railButton}>
-            {muted ? '🔇' : '🔊'}
+            <Glyph name={muted ? 'mute' : 'sound'} size={23} />
           </button>
         )}
 
         {canInteract && !isOwn && (
-          <button onClick={onReport} title="Report" className={`${railButton} text-base`}>
-            ⚑
+          <button onClick={onReport} title="Report" className={railButton}>
+            <Glyph name="flag" size={21} />
           </button>
         )}
 
         {canDelete && (
-          <button onClick={onDelete} title="Delete" className={`${railButton} text-base`}>
-            🗑
+          <button onClick={onDelete} title="Delete" className={railButton}>
+            <Glyph name="trash" size={21} />
           </button>
         )}
       </div>
@@ -226,8 +237,8 @@ export default function FeedCard({
         </div>
         {item.caption && <p className="mt-1 line-clamp-3 text-sm drop-shadow">{item.caption}</p>}
         {item.spot_name && (
-          <button onClick={onOpenSpot} className="mt-1.5 text-sm font-medium text-sky-200 hover:underline">
-            {activityOf(item.spot_activity).emoji} {item.spot_name}
+          <button onClick={onOpenSpot} className="dv-spotlink">
+            <Glyph name={activityOf(item.spot_activity).value} size={16} width={2.2} /> {item.spot_name}
           </button>
         )}
       </div>

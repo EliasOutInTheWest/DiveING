@@ -9,7 +9,7 @@ export default function PeopleTabs() {
   return (
     <div>
       <div role="tablist" className="mb-4 flex border-b border-gray-200">
-        {([['search', '🔍 Search'], ['finder', '🤝 Diver finder']] as const).map(([k, l]) => (
+        {([['search', 'Search'], ['finder', 'Diver finder']] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex-1 border-b-2 py-2.5 text-sm font-semibold ${tab === k ? 'border-sky-600 text-sky-700' : 'border-transparent text-gray-500 hover:text-gray-800'}`}>{l}</button>
         ))}
       </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase';
@@ -46,7 +47,9 @@ export default function FishSection({ spotId }: { spotId: string }) {
 
   return (
     <div>
-      <div className="text-xs font-medium uppercase tracking-wide text-gray-500">🐠 Seen here</div>
+      <div className="flex items-center gap-1.5 text-[13px] font-semibold text-gray-700">
+        <Glyph name="fish" size={17} /> Seen here
+      </div>
       {rows === null ? (
         <p className="mt-1 text-sm text-gray-500">Loading…</p>
       ) : rows.length === 0 ? (

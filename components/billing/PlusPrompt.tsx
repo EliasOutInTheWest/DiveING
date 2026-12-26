@@ -29,7 +29,7 @@ export default function PlusPrompt({ variant = 'inline', onClose }: { variant?: 
   const body = (
     <div className="text-sm">
       <div className="dv-title text-lg">
-        {user && isVerified ? `✨ You used your ${quota?.limit ?? PLAN.freeUploads} free uploads this month` : `📸 Post photos and videos`}
+        {user && isVerified ? `You used your ${quota?.limit ?? PLAN.freeUploads} free uploads this month` : `Post photos and videos`}
       </div>
       <p className="mt-1 text-gray-600">
         {PLAN.name} gives you unlimited photos and videos, videos up to {PLAN.plusVideo.seconds} seconds, a boost in the feed, +{PLAN.xpBoost}% XP, {PLAN.plusMedals} medal slots, a golden profile frame and your own logbook.{' '}

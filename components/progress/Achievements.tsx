@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import { useEffect, useState } from 'react';
 import Medal from '@/components/progress/Medal';
 import { achievementTitle, loadDefs, TIERS, TRACKS, type Def, type Progress } from '@/lib/progress';
@@ -91,7 +92,7 @@ export default function Achievements({
                       {medal}
                       {pinned && (
                         <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-white text-[9px] text-slate-900">
-                          📌
+                          <Glyph name="pin" size={11} width={3} />
                         </span>
                       )}
                     </button>
@@ -110,7 +111,7 @@ export default function Achievements({
                   </>
                 ) : (
                   <p className="text-xs font-semibold" style={{ color: TIERS[5].color }}>
-                    ✦ Everything unlocked
+                    Everything unlocked
                   </p>
                 )}
               </div>

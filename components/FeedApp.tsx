@@ -7,10 +7,10 @@ import { supabase } from '@/lib/supabase';
 import type { FeedItem } from '@/lib/types';
 import { removeMediaFiles } from '@/lib/photos';
 import AuthProvider, { useAuth } from '@/components/AuthProvider';
-import AppNav from '@/components/nav/AppNav';
 import PlusPrompt from '@/components/billing/PlusPrompt';
 import { DirtyProvider } from '@/components/DirtyContext';
 import AuthBox from '@/components/AuthBox';
+import Glyph from '@/components/Glyph';
 import FeedCard from '@/components/FeedCard';
 import UploadPanel from '@/components/UploadPanel';
 import ActivityChips from '@/components/ActivityChips';
@@ -199,8 +199,8 @@ function FeedView() {
   }
 
   const tabClass = (m: FeedMode) =>
-    `rounded-full px-3 py-1 text-sm font-medium ${
-      mode === m ? 'dv-active' : 'text-white/80 hover:text-white'
+    `rounded-full px-4 py-1.5 text-sm font-semibold ${
+      mode === m ? 'dv-active' : 'text-white/90 hover:text-white'
     }`;
 
   return (
@@ -208,11 +208,12 @@ function FeedView() {
       {/* ---------- top bar ---------- */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between p-3">
         <div className="pointer-events-auto flex gap-2 text-sm font-medium">
-          <button onClick={openPost} className="rounded-full bg-sky-500 px-4 py-1.5 text-white hover:bg-sky-600">
-            + Post
+          <button onClick={openPost} className="dv-tool bg-sky-500 text-white hover:bg-sky-600">
+            <Glyph name="plus" size={17} width={2.8} />
+            Post
           </button>
         </div>
-        <div className="pointer-events-auto absolute left-1/2 top-14 flex sm:top-3 -translate-x-1/2 gap-1 rounded-full dv-glass p-1">
+        <div className="pointer-events-auto absolute left-1/2 top-[3.9rem] flex sm:top-3 -translate-x-1/2 gap-1 rounded-full dv-glass p-1">
           <button onClick={() => setMode('foryou')} className={tabClass('foryou')}>
             For you
           </button>
@@ -223,12 +224,11 @@ function FeedView() {
       </div>
 
       {/* favourite activities: the feed only shows these */}
-      <div className="absolute left-1/2 top-[6.25rem] z-20 max-w-[calc(100%-1.5rem)] -translate-x-1/2 sm:top-14">
+      <div className="absolute left-1/2 top-[7.1rem] z-20 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 sm:top-[3.9rem]">
         <ActivityChips value={activities} onChange={setActivities} dark compact />
       </div>
 
       <AuthBox className="absolute right-3 top-3 z-20" />
-      <AppNav />
 
       {/* ---------- the posts ---------- */}
       <div ref={scrollerRef} className="h-dvh snap-y snap-mandatory overflow-y-scroll overscroll-contain">
@@ -255,7 +255,7 @@ function FeedView() {
 
         {items.length > 0 && done && (
           <section className="flex h-dvh snap-start flex-col items-center justify-center bg-[radial-gradient(600px_400px_at_50%_30%,rgba(14,165,233,0.25),transparent)] px-6 text-center text-white">
-            <div className="text-5xl">🌊</div>
+            <Glyph name="wave" size={64} width={1.6} />
             <h2 className="mt-3 text-xl font-semibold">You have seen everything for now</h2>
             <p className="mt-1 max-w-sm text-sm text-slate-300">
               Post your own photo or video, or explore more spots on the map.
@@ -289,7 +289,7 @@ function FeedView() {
             </>
           ) : (
             <>
-              <div className="text-5xl">🤿</div>
+              <Glyph name="diving" size={64} width={1.6} />
               <h2 className="mt-3 text-xl font-semibold">No posts yet</h2>
               <p className="mt-1 max-w-sm text-sm text-gray-300">
                 {activities.length > 0

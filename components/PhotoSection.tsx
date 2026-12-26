@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/AuthProvider';
@@ -158,7 +159,7 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
 
   return (
     <div>
-      <div className="text-xs font-medium uppercase tracking-wide text-gray-500">Photos and videos</div>
+      <div className="text-[13px] font-semibold text-gray-700">Photos and videos</div>
 
       {loading ? (
         <p className="mt-1 text-sm text-gray-400">Loading…</p>
@@ -183,7 +184,7 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
               ) : (
                 <span className="flex h-full w-full items-center justify-center bg-gray-800 text-white">▶</span>
               )}
-              {p.is_private && <span className="absolute left-1 top-0.5 text-[11px] drop-shadow" title="Private">🔒</span>}
+              {p.is_private && <span className="absolute left-1 top-0.5 text-[11px] drop-shadow" title="Private"><Glyph name="lock" size={14} width={2.4} /></span>}
               {p.type === 'video' && (
                 <span className="absolute right-1 top-0.5 text-[11px] font-medium text-white drop-shadow">
                   ▶ {formatDuration(p.duration_s)}
@@ -264,7 +265,7 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
                   onClick={() => togglePrivate(open)}
                   className="rounded border border-gray-300 px-3 py-1.5 text-sm text-white hover:bg-white/10"
                 >
-                  {open.is_private ? '🔒 Private: make public' : '🌍 Public: make private'}
+                  {open.is_private ? 'Private: make public' : 'Public: make private'}
                 </button>
               )}
               {(open.user_id === user?.id || isAdmin) && (

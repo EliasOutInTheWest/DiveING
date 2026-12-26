@@ -118,7 +118,7 @@ export default function FilterPanel({
             disabled={!loggedIn}
             onChange={(e) => onChange({ ...filters, favouritesOnly: e.target.checked })}
           />
-          <span className={loggedIn ? '' : 'text-gray-400'}>♥ Favourites only</span>
+          <span className={loggedIn ? '' : 'text-gray-400'}>Favourites only</span>
         </label>
         {!loggedIn && <p className="pl-6 text-xs text-gray-400">Log in to use favourites.</p>}
         <label className="flex items-center gap-2">
@@ -149,7 +149,7 @@ export default function FilterPanel({
                     on ? 'border-sky-600 bg-sky-50 text-sky-800' : 'border-gray-300 text-gray-700 hover:bg-gray-50'
                   }`}
                 >
-                  {t.emoji} {t.noun.charAt(0).toUpperCase() + t.noun.slice(1)}
+                  {t.noun.charAt(0).toUpperCase() + t.noun.slice(1)}
                 </button>
               );
             })}

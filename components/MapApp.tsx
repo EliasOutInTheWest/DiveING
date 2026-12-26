@@ -16,6 +16,9 @@ import {
   type Spot,
 } from '@/lib/types';
 import DiveMap from '@/components/DiveMap';
+import MapSearch from '@/components/map/MapSearch';
+import Glyph from '@/components/Glyph';
+import { isLook, type MapLook } from '@/lib/mapTheme';
 import MapSettings, { type MapSettingsValue, type Overlay } from '@/components/map/MapSettings';
 import dynamic from 'next/dynamic';
 import SidePanel from '@/components/SidePanel';
@@ -25,7 +28,6 @@ const AdminPanel = dynamic(() => import('@/components/AdminPanel'), { ssr: false
 const FilterPanel = dynamic(() => import('@/components/FilterPanel'), { ssr: false });
 import { DEFAULT_FILTERS, activeFilterCount, applyFilters, type Filters } from '@/lib/filters';
 import AuthProvider, { useAuth } from '@/components/AuthProvider';
-import AppNav from '@/components/nav/AppNav';
 import { DirtyProvider, useDirty } from '@/components/DirtyContext';
 import { DEPTH_LEGEND_GRADIENT, DEPTH_STOPS } from '@/lib/depth';
 import ActivityChips from '@/components/ActivityChips';
@@ -54,7 +56,7 @@ function MapView() {
   const [routesVersion, setRoutesVersion] = useState(0);
   const [depthMap, setDepthMap] = useState(false);
   const [view3d, setView3d] = useState(false);
-  const [softStyle, setSoftStyle] = useState(true);
+  const [look, setLook] = useState<MapLook>('adventure');
   const [fish, setFish] = useState(true);
   const [overlay, setOverlay] = useState<Overlay>('none');
   const [depthLines, setDepthLines] = useState(false);
@@ -63,7 +65,8 @@ function MapView() {
   const [imperial, setImperial] = useState(false);
   useEffect(() => {
     try {
-      if (localStorage.getItem('dv-map-style') === 'classic') setSoftStyle(false);
+      const saved = localStorage.getItem('dv-map-style');
+      if (isLook(saved)) setLook(saved);
       if (localStorage.getItem('dv-fish') === 'off') setFish(false);
       setImperial(localStorage.getItem('dv-units') === 'imperial');
     } catch {}
@@ -72,7 +75,12 @@ function MapView() {
     if (moving && (!selected || selected.id !== moving.id)) setMoving(null);
   }, [selected, moving]);
   function changeSettings(p: Partial<MapSettingsValue>) {
-    if (p.soft !== undefined && p.soft !== softStyle) toggleStyle();
+    if (p.look !== undefined) {
+      setLook(p.look);
+      try {
+        localStorage.setItem('dv-map-style', p.look);
+      } catch {}
+    }
     if (p.fish !== undefined) {
       setFish(p.fish);
       try {
@@ -84,14 +92,6 @@ function MapView() {
     if (p.overlay !== undefined) setOverlay(p.overlay);
     if (p.depthLines !== undefined) setDepthLines(p.depthLines);
     if (p.windHour !== undefined) setWindHour(p.windHour);
-  }
-  function toggleStyle() {
-    setSoftStyle((v) => {
-      try {
-        localStorage.setItem('dv-map-style', v ? 'classic' : 'soft');
-      } catch {}
-      return !v;
-    });
   }
   const [ratings, setRatings] = useState<Record<string, RatingInfo>>({});
   const [ratingsVersion, setRatingsVersion] = useState(0);
@@ -240,10 +240,15 @@ function MapView() {
     : undefined;
 
   // pins after the filters
-  const { visibleSpots, visibleSchools } = useMemo(
+  const filtered = useMemo(
     () => applyFilters(spots, schools, filters, likedSpotIds, activities),
     [spots, schools, filters, likedSpotIds, activities]
   );
+  // the open spot or school always has a pin, also when it was found by search and the filters hide it
+  const extraSpot = selected?.kind === 'spot' && item && !filtered.visibleSpots.some((x) => x.id === item.id) ? (item as Spot) : null;
+  const extraSchool = selected?.kind === 'school' && item && !filtered.visibleSchools.some((x) => x.id === item.id) ? (item as School) : null;
+  const visibleSpots = useMemo(() => (extraSpot ? [...filtered.visibleSpots, extraSpot] : filtered.visibleSpots), [filtered, extraSpot]);
+  const visibleSchools = useMemo(() => (extraSchool ? [...filtered.visibleSchools, extraSchool] : filtered.visibleSchools), [filtered, extraSchool]);
   const countryCodes = useMemo(() => {
     const set = new Set<string>();
     spots.forEach((s) => s.country_code && set.add(s.country_code));
@@ -379,7 +384,7 @@ function MapView() {
         mode={mode}
         depthMap={depthMap && showDepthFilter}
         terrain3d={view3d && mode.type === 'idle'}
-        softStyle={softStyle}
+        look={look}
         fish={fish}
         overlay={overlay}
         depthLines={depthLines && showDepthFilter}
@@ -392,66 +397,66 @@ function MapView() {
         onBackgroundClick={handleBackgroundClick}
       />
 
-      <AppNav />
 
       {moving && (
         <div className="absolute left-1/2 top-[4.25rem] z-[12] flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-lg">
-          <span>✋ Drag the pin to the new place. It saves when you let go.</span>
+          <span>Drag the pin to the new place. It saves when you let go.</span>
           <button onClick={() => setMoving(null)} className="rounded-full bg-white/25 px-3 py-1">Cancel</button>
         </div>
       )}
 
       {/* toolbar: add pins, hints while placing / drawing */}
-      <div className="absolute left-1/2 top-14 sm:top-2.5 z-10 flex -translate-x-1/2 items-center gap-2 !rounded-full bg-white p-2 pl-3 text-sm text-gray-900 shadow">
+      <div className="dv-toolbar absolute left-1/2 top-14 z-10 flex w-max max-w-[calc(100%-1.25rem)] -translate-x-1/2 items-center gap-2 !rounded-full bg-white p-1.5 text-sm text-gray-900 shadow sm:top-2.5">
         {mode.type === 'idle' && (
           <>
+            <MapSearch spots={spots} schools={schools} onSelect={setSelected} />
             {canAddSpot && (
               <button
                 onClick={() => startPlace('spot')}
-                className="rounded bg-sky-600 px-3 py-1 font-medium text-white hover:bg-sky-700"
+                className="dv-tool bg-sky-600 text-white hover:bg-sky-700"
               >
-                + Add spot
+                <Glyph name="plus" size={17} width={2.8} />
+                Add spot
               </button>
             )}
             {isAdmin && (
               <button
                 onClick={() => startPlace('school')}
-                className="rounded bg-orange-500 px-3 py-1 font-medium text-white hover:bg-orange-600"
+                className="dv-tool bg-orange-500 text-white hover:bg-orange-600"
               >
-                + Add school, rental or shop
+                <Glyph name="plus" size={17} width={2.8} />
+                <span className="sm:hidden">Shop</span>
+                <span className="hidden sm:inline">Add school, rental or shop</span>
               </button>
             )}
-            {!canAddSpot && <span className="text-gray-500">Log in to add spots</span>}
+            {!canAddSpot && <span className="whitespace-nowrap px-1 text-gray-600">Log in to add spots</span>}
             <button
               onClick={() => setFiltersOpen((v) => !v)}
               aria-expanded={filtersOpen}
-              className={`rounded border px-3 py-1 font-medium ${
-                filterCount > 0
-                  ? 'border-sky-600 bg-sky-50 text-sky-800'
-                  : 'border-gray-300 text-gray-800 hover:bg-gray-50'
-              }`}
+              className={`dv-tool ${filterCount > 0 || filtersOpen ? 'bg-sky-100 text-sky-800' : 'bg-gray-100 hover:bg-gray-200'}`}
             >
+              <Glyph name="filter" size={17} width={2.4} />
               Filters{filterCount > 0 ? ` (${filterCount})` : ''}
             </button>
           </>
         )}
         {mode.type === 'place' && (
           <>
-            <span>
+            <span className="pl-3">
               {mode.at
                 ? 'Click the map to move the pin'
                 : `Click on the map to place the new ${mode.kind === 'spot' ? 'spot' : 'school, rental or shop'}`}
             </span>
             <button
               onClick={() => setMode({ type: 'idle' })}
-              className="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50"
+              className="dv-tool bg-gray-100 hover:bg-gray-200"
             >
               Cancel
             </button>
           </>
         )}
         {mode.type === 'route' && (
-          <span>Drawing a boat route: click along the water to add points</span>
+          <span className="px-3 py-1">Drawing a boat route: click along the water to add points</span>
         )}
         {mode.type === 'idle' && filtersOpen && (
           <FilterPanel
@@ -459,7 +464,7 @@ function MapView() {
             onChange={setFilters}
             countryCodes={countryCodes}
             hasUnknownCountry={hasUnknownCountry}
-            shown={visibleSpots.length}
+            shown={filtered.visibleSpots.length}
             total={spotsOfChoice}
             loggedIn={!!user}
             showDepth={showDepthFilter}
@@ -469,7 +474,7 @@ function MapView() {
 
       {/* favourite activities: only these are shown on the map (and in the feed) */}
       {mode.type === 'idle' && (
-        <div className="absolute left-1/2 top-[6.75rem] z-[9] w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-full bg-white/90 px-2 py-1.5 shadow backdrop-blur sm:top-[4.25rem]">
+        <div className="absolute left-1/2 top-[6.75rem] z-[9] w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-full bg-white/90 p-1.5 shadow sm:top-[4.1rem]">
           <ActivityChips value={activities} onChange={setActivities} compact />
         </div>
       )}
@@ -496,7 +501,7 @@ function MapView() {
           </div>
         )}
         <MapSettings
-          value={{ soft: softStyle, fish, depth: depthMap, depthLines, view3d, overlay, windHour }}
+          value={{ look, fish, depth: depthMap, depthLines, view3d, overlay, windHour }}
           onChange={changeSettings}
           showDepth={showDepthFilter}
         />

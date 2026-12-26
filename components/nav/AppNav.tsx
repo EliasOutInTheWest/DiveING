@@ -2,13 +2,18 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
+import Glyph from '@/components/Glyph';
 import '@/components/theme/theme.css';
+
+// on the server there is nothing to measure
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 // The one navigation of the whole site: a floating bar at the bottom centre,
 // the same on the start page, map, feed, people, profiles and settings.
 // It looks up the login by itself, so it also works on the start page.
+// It is part of the root layout, so it never disappears while you change pages.
 
 const icon = (d: ReactNode) => (
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -109,14 +114,33 @@ export default function AppNav() {
       active: onMe,
       node: (
         <span className="dv-dock-me" aria-hidden="true">
-          {user ? (username ?? user.email ?? '?').charAt(0).toUpperCase() : '☺'}
+          {user ? (username ?? user.email ?? '?').charAt(0).toUpperCase() : <Glyph name="user" size={15} width={2.6} />}
         </span>
       ),
     },
   ];
 
+  // the highlight is one element that glides to the active entry
+  const nav = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+  const activeKey = items.find((i) => i.active)?.key ?? '';
+  const meLabel = user ? 'Me' : 'Log in';
+  useBrowserLayoutEffect(() => {
+    const el = nav.current;
+    if (!el) return;
+    const place = () => {
+      const on = el.querySelector<HTMLElement>('[aria-current="page"]');
+      setPill(on ? { x: on.offsetLeft, w: on.offsetWidth } : null);
+    };
+    place();
+    const size = new ResizeObserver(place);
+    size.observe(el);
+    return () => size.disconnect();
+  }, [activeKey, meLabel]);
+
   return (
-    <nav className="dv dv-dock" aria-label="Main navigation">
+    <nav ref={nav} className="dv dv-dock" aria-label="Main navigation" data-pill={!!pill}>
+      <i className="dv-dock-pill" aria-hidden="true" style={pill ? { transform: `translate3d(${pill.x}px,0,0)`, width: pill.w } : undefined} />
       {items.map((it) => (
         <Link key={it.key} href={it.href} aria-current={it.active ? 'page' : undefined} className={`dv-dock-item ${it.active ? 'dv-dock-on' : ''}`}>
           {it.node}

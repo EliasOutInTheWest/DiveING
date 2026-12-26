@@ -1,23 +1,22 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Bricolage_Grotesque } from 'next/font/google';
 import { supabase } from '@/lib/supabase';
 import { ACTIVITIES } from '@/lib/activities';
 import '@/components/landing/landing.css';
+import '@/components/landing/hero.css';
 import LandingNav from '@/components/landing/LandingNav';
-import AppNav from '@/components/nav/AppNav';
 import Hero from '@/components/landing/Hero';
 import Worlds from '@/components/landing/Worlds';
 import MapDemo from '@/components/landing/MapDemo';
 import PhoneDemo from '@/components/landing/PhoneDemo';
-import Contours from '@/components/landing/Contours';
+import Heart from '@/components/Heart';
+import ShopScene from '@/components/landing/ShopScene';
+import Glyph from '@/components/Glyph';
 import CountUp from '@/components/landing/CountUp';
 import Reveal from '@/components/landing/Reveal';
 import ScrollFx from '@/components/landing/ScrollFx';
 import DepthGauge from '@/components/landing/DepthGauge';
 import GearTools from '@/components/landing/GearTools';
-
-const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-lp', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'DiveING – your adventure map',
@@ -51,22 +50,23 @@ const FEED_POINTS = [
 
 function Marquee() {
   const half = (
-    <div className="lp-marquee-half" style={{ display: 'flex' }}>
-      {ACTIVITIES.flatMap((a) => [
-        <span key={a.value + '-spot'} className="lp-marquee-item">
-          <b aria-hidden="true">{a.emoji}</b>
+    <div className="lp-marquee-half">
+      {ACTIVITIES.map((a) => (
+        <span key={a.value} className="lp-marquee-item" style={{ ['--c' as string]: a.color }}>
+          <b>
+            <Glyph name={a.value} size={26} />
+          </b>
           {a.label}
-        </span>,
-        <span key={a.value + '-provider'} className="lp-marquee-item">
-          <b aria-hidden="true">✦</b>
-          {a.spot}s
-        </span>,
-      ])}
+          <em>{a.spot}s</em>
+        </span>
+      ))}
     </div>
   );
   return (
     <div className="lp-marquee" aria-hidden="true">
       <div className="lp-marquee-track">
+        {half}
+        {half}
         {half}
         {half}
       </div>
@@ -78,16 +78,14 @@ export default async function Landing() {
   const counts = await getCounts();
 
   return (
-    <div className={`lp-page ${display.variable}`}>
+    <div className="lp-page">
       {/* the page stays readable when scripts are blocked */}
       <noscript>
-        <style>{`.lp-reveal,.lp-h1-row,.lp-lede,.lp-cta-row,.lp-blurb,.lp-cue,.lp-svg,.lp-stars,.lp-hpin{opacity:1!important;translate:none!important;filter:none!important}`}</style>
+        <style>{`.lp-reveal{opacity:1!important;transform:none!important}`}</style>
       </noscript>
-      <div className="lp-progress" aria-hidden="true" />
       <ScrollFx />
       <DepthGauge />
       <LandingNav />
-      <AppNav />
 
       <main>
         <Hero />
@@ -140,7 +138,11 @@ export default async function Landing() {
               <ul className="lp-feed-list">
                 {FEED_POINTS.map((t) => (
                   <li key={t}>
-                    <span aria-hidden="true">✓</span>
+                    <span aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M5 12.5l4.6 4.6L19 7.5" />
+                      </svg>
+                    </span>
                     {t}
                   </li>
                 ))}
@@ -152,13 +154,13 @@ export default async function Landing() {
             <Reveal delay={200}>
               <div className="lp-phone-stage">
                 <span className="lp-chip lp-chip-1" aria-hidden="true">
-                  ♥ 342
+                  <Heart size={18} /> 342
                 </span>
                 <span className="lp-chip lp-chip-2" aria-hidden="true">
-                  📍 Summit Trail
+                  <Glyph name="pin" size={17} width={2.4} /> Summit Trail
                 </span>
                 <span className="lp-chip lp-chip-3" aria-hidden="true">
-                  ▶ 0:42
+                  <Glyph name="play" size={15} width={2.6} /> 0:42
                 </span>
                 <PhoneDemo />
               </div>
@@ -177,12 +179,13 @@ export default async function Landing() {
               <Reveal delay={0}>
                 <article className="lp-fact">
                   <div className="lp-ico lp-ico-route" aria-hidden="true">
-                    <svg viewBox="0 0 200 108">
-                      <path d="M24 80 C 70 10, 120 100, 180 30" fill="none" stroke="#0369a1" strokeWidth="3" strokeLinecap="round" />
-                      <circle cx="24" cy="80" r="6" fill="#f97316" stroke="#fff" strokeWidth="2.5" />
-                      <circle cx="180" cy="30" r="6" fill="#0ea5e9" stroke="#fff" strokeWidth="2.5" />
+                    <svg viewBox="0 0 240 132">
+                      <path d="M44 92 C 90 118, 122 26, 194 44" fill="none" stroke="#04293f" strokeOpacity="0.35" strokeWidth="6" strokeLinecap="round" />
+                      <path className="lp-ico-line" d="M44 92 C 90 118, 122 26, 194 44" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+                      <circle cx="44" cy="92" r="8" fill="#f97316" stroke="#fff" strokeWidth="3" />
+                      <circle cx="194" cy="44" r="8" fill="#0ea5e9" stroke="#fff" strokeWidth="3" />
                     </svg>
-                    <span className="lp-ico-dot">🚤</span>
+                    <b className="lp-ico-badge">25 min</b>
                   </div>
                   <h3 className="lp-display">Boat routes</h3>
                   <p>See how long the boat ride from a dive school to a spot takes, and which way it goes.</p>
@@ -191,11 +194,30 @@ export default async function Landing() {
               <Reveal delay={120}>
                 <article className="lp-fact">
                   <div className="lp-ico lp-ico-depth" aria-hidden="true">
-                    <svg viewBox="0 0 200 108" preserveAspectRatio="none">
-                      <path d="M0 40 Q30 28 60 40 T120 40 T180 40 T240 40 T300 40 V108 H0Z" fill="rgba(255,255,255,0.16)" />
-                      <path d="M0 62 Q30 50 60 62 T120 62 T180 62 T240 62 T300 62 V108 H0Z" fill="rgba(255,255,255,0.14)" />
-                      <path d="M0 84 Q30 72 60 84 T120 84 T180 84 T240 84 T300 84 V108 H0Z" fill="rgba(0,0,0,0.25)" />
+                    <svg viewBox="0 0 240 132" preserveAspectRatio="xMidYMid slice">
+                      {[
+                        ['#4fc3d6', 0],
+                        ['#2b9fc0', 1],
+                        ['#1a7eaa', 2],
+                        ['#105f8f', 3],
+                        ['#0b4674', 4],
+                        ['#08335a', 5],
+                      ].map(([c, i]) => (
+                        <path
+                          key={i}
+                          className="lp-ico-ring"
+                          style={{ ['--i' as string]: i }}
+                          d="M22 70 C8 22 62 -6 118 6 C176 -8 236 22 222 74 C230 118 168 140 118 128 C66 140 14 116 22 70 Z"
+                          fill={c as string}
+                          stroke="#d9fbff"
+                          strokeOpacity="0.4"
+                          strokeWidth="1.2"
+                          vectorEffect="non-scaling-stroke"
+                          transform={`translate(${120 + Number(i) * 3} ${66 + Number(i) * 2}) scale(${1.25 - Number(i) * 0.2}) translate(-120 -66)`}
+                        />
+                      ))}
                     </svg>
+                    <b className="lp-ico-badge">32 m</b>
                   </div>
                   <h3 className="lp-display">Depth map and 3D</h3>
                   <p>Switch on the depth view, or tilt the map to see the shape of the sea floor and the mountains.</p>
@@ -205,9 +227,9 @@ export default async function Landing() {
                 <article className="lp-fact">
                   <div className="lp-ico lp-ico-stars" aria-hidden="true">
                     {[0, 1, 2, 3, 4].map((i) => (
-                      <span key={i} className="lp-star" style={{ ['--i' as string]: i }}>
-                        ★
-                      </span>
+                      <svg key={i} className="lp-star" style={{ ['--i' as string]: i }} viewBox="0 0 24 24" width="34" height="34">
+                        <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9L12 2.6Z" fill="#f59e0b" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+                      </svg>
                     ))}
                   </div>
                   <h3 className="lp-display">Honest reviews</h3>
@@ -217,7 +239,14 @@ export default async function Landing() {
               <Reveal delay={360}>
                 <article className="lp-fact">
                   <div className="lp-ico lp-ico-like" aria-hidden="true">
-                    <span>♥</span>
+                    {['A', 'M', 'L'].map((c, i) => (
+                      <span key={c} className="lp-face" style={{ ['--i' as string]: i }}>
+                        {c}
+                      </span>
+                    ))}
+                    <span className="lp-ico-heart">
+                      <Heart size={34} />
+                    </span>
                   </div>
                   <h3 className="lp-display">Favourites and people</h3>
                   <p>Keep the spots you like, follow other adventurers and see their posts on their profile.</p>
@@ -257,7 +286,7 @@ export default async function Landing() {
 
         {/* ---------- for businesses ---------- */}
         <section id="schools" className="lp-section lp-cta">
-          <Contours className="lp-contours" seed={3} rings={17} />
+          <ShopScene />
           <div className="lp-wrap">
             <Reveal className="lp-cta-box">
               <h2 className="lp-display lp-h2">Run a dive school or an outdoor shop?</h2>

@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
@@ -169,7 +170,7 @@ export default function SchoolPage({ id }: { id: string }) {
             </div>
             <h1 className="sp-name">{school.name}</h1>
             {school.tagline && <p className="sp-tag">{school.tagline}</p>}
-            <div className="sp-stats"><span>{act.emoji} {act.provider}</span>{on('stats') && <><span>{stats.followers} followers</span><span>{stats.alumni} trained here</span></>}</div>
+            <div className="sp-stats"><span className="inline-flex items-center gap-1.5"><Glyph name={act.value} size={16} /> {act.provider}</span>{on('stats') && <><span>{stats.followers} followers</span><span>{stats.alumni} trained here</span></>}</div>
           </div>
           <div className="sp-cta">
             {on('courses') && <button className="sp-btn acc" onClick={book}>Book a course</button>}
@@ -210,7 +211,7 @@ export default function SchoolPage({ id }: { id: string }) {
                   {open === o.id && (
                     <div className="sp-offer-more">
                       {o.duration && <div>⏱ {o.duration}</div>}
-                      {o.schedule && <div>📅 {o.schedule}</div>}
+                      {o.schedule && <div className="flex items-center gap-1.5"><Glyph name="calendar" size={15} /> {o.schedule}</div>}
                       <a className="sp-btn acc mt-2" style={{ marginTop: 8 }} href={join(o.title, '')}>Ask about this course</a>
                     </div>
                   )}
@@ -269,11 +270,11 @@ export default function SchoolPage({ id }: { id: string }) {
             <div className="sp-card">
               {on('map') && <div className="sp-map"><span className="sp-pin" /></div>}
               <ul className="sp-info">
-                {on('address') && school.address && <li>📍 <span>{school.address}</span></li>}
-                {on('phone') && school.phone && <li>📞 <a href={`tel:${school.phone}`}>{school.phone}</a></li>}
-                {on('email') && school.email && <li>✉️ <a href={`mailto:${school.email}`}>{school.email}</a></li>}
-                {on('hours') && school.hours && <li>🕒 <span className="whitespace-pre-line">{school.hours}</span></li>}
-                {on('languages') && school.languages && <li>🗣 <span>{school.languages}</span></li>}
+                {on('address') && school.address && <li><Glyph name="pin" size={18} /> <span>{school.address}</span></li>}
+                {on('phone') && school.phone && <li><Glyph name="phone" size={18} /> <a href={`tel:${school.phone}`}>{school.phone}</a></li>}
+                {on('email') && school.email && <li><Glyph name="mail" size={18} /> <a href={`mailto:${school.email}`}>{school.email}</a></li>}
+                {on('hours') && school.hours && <li><Glyph name="clock" size={18} /> <span className="whitespace-pre-line">{school.hours}</span></li>}
+                {on('languages') && school.languages && <li><Glyph name="speech" size={18} /> <span>{school.languages}</span></li>}
               </ul>
               <Link className="sp-btn dark" style={{ marginTop: 12, display: 'flex' }} href={`/map?school=${school.id}`}>Open on the map</Link>
               {on('website') && school.website && <a className="sp-btn line" style={{ marginTop: 8, display: 'flex' }} href={school.website} target="_blank" rel="noreferrer">Visit website</a>}
@@ -436,7 +437,7 @@ function Branding({ school, design, setDesign, library, team, reload, onDone }: 
       <h2 className="text-lg font-extrabold">Design this page</h2>
       <p style={{ fontSize: 12, color: '#5b6e7b' }}>Changes show live on the page below. Nothing is saved until you press Save.</p>
       <div className="sp-tabs">
-        {([['look', '🎨 Colours & style'], ['images', '🖼 Pictures'], ['text', '✏️ Text'], ['show', '👁 What to show'], ['team', '👥 Team & owner']] as const).map(([k, l]) => (
+        {([['look', 'Colours & style'], ['images', 'Pictures'], ['text', 'Text'], ['show', 'What to show'], ['team', 'Team & owner']] as const).map(([k, l]) => (
           <button key={k} className="sp-chip" aria-pressed={tab === k} onClick={() => setTab(k)} style={{ color: tab === k ? '#fff' : '#12212c', background: tab === k ? '#0a2234' : '#fff' }}>{l}</button>
         ))}
       </div>

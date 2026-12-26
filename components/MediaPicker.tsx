@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import QuotaNote from '@/components/billing/QuotaNote';
@@ -111,7 +112,7 @@ export default function MediaPicker({ spotId, onUploaded, onBusy }: { spotId: st
   return (
     <div>
       <label className="flex cursor-pointer flex-col items-center justify-center rounded border-2 border-dashed border-gray-300 px-3 py-5 text-center text-gray-600 hover:border-sky-400 hover:bg-sky-50">
-        <span className="text-2xl">📷 🎬</span>
+        <Glyph name="camera" size={34} width={1.8} />
         <span className="mt-1 font-medium">{items.length ? 'Add more photos or videos' : 'Choose photos or videos'}</span>
         <span className="mt-0.5 text-xs text-gray-500">
           You can pick several at once (up to {MAX_BATCH}). Photos: JPG, PNG, WebP. Videos: MP4, MOV or WebM, max. {caps.seconds} seconds and {caps.mb} MB
@@ -134,7 +135,7 @@ export default function MediaPicker({ spotId, onUploaded, onBusy }: { spotId: st
                 <div className={`text-[11px] ${it.status === 'err' ? 'text-red-600' : it.status === 'ok' ? 'text-emerald-600' : 'text-gray-500'}`}>
                   {it.status === 'wait' && `${it.video ? 'Video' : 'Photo'}, ${(it.file.size / 1048576).toFixed(1)} MB, waiting`}
                   {it.status === 'busy' && `⏳ ${step || 'Uploading…'}`}
-                  {it.status === 'ok' && (it.msg === 'queued' ? '📴 Saved. It will upload by itself when you are online again' : '✓ Posted')}
+                  {it.status === 'ok' && (it.msg === 'queued' ? 'Saved. It will upload by itself when you are online again' : '✓ Posted')}
                   {it.status === 'err' && it.msg}
                 </div>
               </div>
@@ -147,8 +148,8 @@ export default function MediaPicker({ spotId, onUploaded, onBusy }: { spotId: st
       <input type="text" maxLength={200} placeholder="Caption for all (optional)" className="mt-3 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-gray-900" value={caption} onChange={(e) => setCaption(e.target.value)} disabled={busy} />
 
       <div className="mt-3 flex gap-1 rounded-full bg-gray-100 p-1 text-sm" role="radiogroup" aria-label="Who can see it">
-        {([[false, '🌍 Public'], [true, '🔒 Private']] as [boolean, string][]).map(([v, label]) => (
-          <button key={label} type="button" role="radio" aria-checked={priv === v} disabled={busy} onClick={() => setPriv(v)} className={`flex-1 rounded-full px-3 py-1 font-medium ${priv === v ? 'bg-sky-600 text-white' : 'text-gray-700 hover:bg-gray-200'}`}>{label}</button>
+        {([[false, 'Public'], [true, 'Private']] as [boolean, string][]).map(([v, label]) => (
+          <button key={label} type="button" role="radio" aria-checked={priv === v} disabled={busy} onClick={() => setPriv(v)} className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 font-medium ${priv === v ? 'bg-sky-600 text-white' : 'text-gray-700 hover:bg-gray-200'}`}><Glyph name={v ? 'lock' : 'globe'} size={16} /> {label}</button>
         ))}
       </div>
       <p className="mt-1 text-[11px] text-gray-500">{priv ? 'Only you can see it, on your profile. It is not shown on the spot or in the feed.' : 'Everyone can see it on the spot, in the feed and on your profile.'}</p>

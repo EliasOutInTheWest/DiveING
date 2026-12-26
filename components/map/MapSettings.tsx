@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import Glyph from '@/components/Glyph';
+import type { MapLook } from '@/lib/mapTheme';
 
 export type Overlay = 'none' | 'rain' | 'wind' | 'current';
 export type MapSettingsValue = {
-  soft: boolean;
+  look: MapLook;
   fish: boolean;
   depth: boolean;
   view3d: boolean;
@@ -15,22 +17,54 @@ export type MapSettingsValue = {
 
 const HOURS = [0, 3, 6, 12, 24];
 
-function Row({ label, hint, on, onClick, disabled }: { label: string; hint?: string; on: boolean; onClick: () => void; disabled?: boolean }) {
+const LOOKS: { key: MapLook; label: string; land: string; hill: string; water: string; shore: string; road: string }[] = [
+  { key: 'adventure', label: 'Adventure', land: '#2c6450', hill: '#4d8062', water: '#1b86a8', shore: '#c4eede', road: '#f3d795' },
+  { key: 'cartoon', label: 'Cartoon', land: '#c9e58a', hill: '#a0cc6a', water: '#4fc3ea', shore: '#3b2f3e', road: '#ffc83d' },
+  { key: 'classic', label: 'Classic', land: '#f4f1ea', hill: '#e3ead2', water: '#9ec7f0', shore: '#c9c3b6', road: '#ffffff' },
+];
+
+// the legend of our own maps
+const LINES: Record<'adventure' | 'cartoon', { label: string; color: string; edge?: string; dash?: boolean }[]> = {
+  adventure: [
+    { label: 'Highway', color: '#f7b85f', edge: '#07211f' },
+    { label: 'Trail', color: '#ffd98a', dash: true },
+    { label: 'Main road', color: '#f3d795', edge: '#07211f' },
+    { label: 'Bike or MTB', color: '#d9b3ff', dash: true },
+    { label: 'Street', color: '#8fb8a0', edge: '#07211f' },
+    { label: 'Ferry', color: '#bdeaf7', dash: true },
+  ],
+  cartoon: [
+    { label: 'Highway', color: '#ff9447', edge: '#3b2f3e' },
+    { label: 'Trail', color: '#e0703a', dash: true },
+    { label: 'Main road', color: '#ffc83d', edge: '#3b2f3e' },
+    { label: 'Bike or MTB', color: '#a57be8', dash: true },
+    { label: 'Street', color: '#ffffff', edge: '#3b2f3e' },
+    { label: 'Ferry', color: '#4fb3dd', dash: true },
+  ],
+};
+
+const WEATHER: { key: Overlay; label: string; icon: string | null }[] = [
+  { key: 'none', label: 'Off', icon: null },
+  { key: 'rain', label: 'Rain', icon: 'rain' },
+  { key: 'wind', label: 'Wind', icon: 'wind' },
+  { key: 'current', label: 'Current', icon: 'wave' },
+];
+
+function Row({ icon, label, hint, on, onClick, disabled }: { icon: string; label: string; hint?: string; on: boolean; onClick: () => void; disabled?: boolean }) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
       role="switch"
       aria-checked={on}
-      className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left text-xs text-gray-800 hover:bg-gray-100 disabled:opacity-40"
+      className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm text-gray-800 hover:bg-gray-100 disabled:opacity-50"
     >
-      <span>
+      <Glyph name={icon} size={20} />
+      <span className="min-w-0 flex-1 leading-tight">
         <span className="font-semibold">{label}</span>
-        {hint && <span className="block text-[10px] text-gray-500">{hint}</span>}
+        {hint && <span className="block text-[11px] text-gray-600">{hint}</span>}
       </span>
-      <span className={`h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors ${on ? 'bg-sky-600' : 'bg-gray-300'}`}>
-        <span className={`block h-4 w-4 rounded-full bg-white transition-transform ${on ? 'translate-x-4' : ''}`} />
-      </span>
+      <span className={`dv-switch ${on ? 'on' : ''}`} aria-hidden="true" />
     </button>
   );
 }
@@ -45,64 +79,94 @@ export default function MapSettings({
   showDepth: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const active = (value.overlay !== 'none' ? 1 : 0) + (value.view3d ? 1 : 0) + (showDepth && value.depth ? 1 : 0) + (showDepth && value.depthLines ? 1 : 0);
+
   return (
     <div className="flex flex-col items-end gap-2">
       {open && (
-        <div className="w-64 rounded-2xl bg-white/95 p-2 shadow-lg backdrop-blur" role="dialog" aria-label="Map settings">
-          <div className="px-2 pb-1 pt-0.5 text-[11px] font-bold uppercase tracking-wide text-gray-500">Map settings</div>
-          <Row label="🧭 Adventure look" hint="Colours and the fish. Off = classic map" on={value.soft} onClick={() => onChange({ soft: !value.soft })} />
-          <Row label="🐟 Swimming fish" hint="Only in the adventure look" on={value.fish && value.soft} disabled={!value.soft} onClick={() => onChange({ fish: !value.fish })} />
-          {showDepth && <Row label="🌊 Depth map" on={value.depth} onClick={() => onChange({ depth: !value.depth })} />}
-          {showDepth && <Row label="〰️ Depth lines" hint="Exact in Canada and Europe from zoom 11, coarse elsewhere. Not for navigation" on={value.depthLines} onClick={() => onChange({ depthLines: !value.depthLines })} />}
-          <Row label="⛰ 3D terrain" on={value.view3d} onClick={() => onChange({ view3d: !value.view3d })} />
+        <div className="dv-pop dv-setpanel w-[19rem] rounded-2xl bg-white/95 p-3 shadow-lg" role="dialog" aria-label="Map settings">
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Look of the map">
+            {LOOKS.map((l) => (
+              <button key={l.key} onClick={() => onChange({ look: l.key })} aria-pressed={value.look === l.key} className="dv-look">
+                <svg viewBox="0 0 80 52" aria-hidden="true">
+                  <rect width="80" height="52" fill={l.water} />
+                  <path d="M0 0H46C54 10 38 17 45 27S31 38 35 52H0Z" fill={l.land} stroke={l.shore} strokeWidth="1.6" />
+                  <path d="M0 6C12 2 30 6 28 16S10 26 0 24Z" fill={l.hill} />
+                  <path d="M12 0C10 16 30 20 26 34S16 44 18 52" fill="none" stroke={l.road} strokeWidth="3" />
+                  <path d="M60 14c5-3 11 0 10 5s-9 6-12 2 0-6 2-7Z" fill={l.land} stroke={l.shore} strokeWidth="1.6" />
+                </svg>
+                {l.label}
+              </button>
+            ))}
+          </div>
 
-          <div className="mt-1 border-t border-gray-200 px-2 pt-2">
-            <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">Weather on the map</div>
-            <div className="flex gap-1">
-              {([['none', 'Off'], ['rain', '🌧 Rain'], ['wind', '💨 Wind'], ['current', '🌊 Current']] as [Overlay, string][]).map(([k, label]) => (
+          {value.look !== 'classic' && (
+            <ul className="mx-1 mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-gray-700" aria-label="What the lines mean">
+              {LINES[value.look].map((l) => (
+                <li key={l.label} className="flex items-center gap-2">
+                  <svg viewBox="0 0 34 12" width="30" height="11" aria-hidden="true">
+                    {l.edge && <path d="M2 6h30" stroke={l.edge} strokeWidth="10" strokeLinecap="round" />}
+                    <path d="M2 6h30" stroke={l.color} strokeWidth={l.edge ? 6 : 4} strokeDasharray={l.dash ? '7 4' : undefined} strokeLinecap={l.edge ? 'round' : undefined} />
+                  </svg>
+                  {l.label}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-2 border-t border-gray-200 pt-1.5">
+            {value.look !== 'classic' && <Row icon="fish" label="Swimming fish" on={value.fish} onClick={() => onChange({ fish: !value.fish })} />}
+            {showDepth && <Row icon="wave" label="Depth map" on={value.depth} onClick={() => onChange({ depth: !value.depth })} />}
+            {showDepth && <Row icon="contour" label="Depth lines" hint="Exact in Canada and Europe from zoom 11, coarse elsewhere. Not for navigation" on={value.depthLines} onClick={() => onChange({ depthLines: !value.depthLines })} />}
+            <Row icon="mountain" label="3D terrain" on={value.view3d} onClick={() => onChange({ view3d: !value.view3d })} />
+          </div>
+
+          <div className="mt-1.5 border-t border-gray-200 px-1 pt-2.5">
+            <div className="mb-1.5 text-sm font-semibold text-gray-800">Weather on the map</div>
+            <div className="grid grid-cols-4 gap-1">
+              {WEATHER.map((w) => (
                 <button
-                  key={k}
-                  onClick={() => onChange({ overlay: k })}
-                  aria-pressed={value.overlay === k}
-                  className={`flex-1 rounded-full px-2 py-1 text-xs font-semibold ${value.overlay === k ? 'bg-sky-600 text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'}`}
+                  key={w.key}
+                  onClick={() => onChange({ overlay: w.key })}
+                  aria-pressed={value.overlay === w.key}
+                  className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold ${value.overlay === w.key ? 'bg-sky-600 text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'}`}
                 >
-                  {label}
+                  {w.icon && <Glyph name={w.icon} size={18} />}
+                  {w.label}
                 </button>
               ))}
             </div>
             {(value.overlay === 'wind' || value.overlay === 'current') && (
               <div className="mt-2">
-                <div className="mb-1 text-[10px] text-gray-500">Forecast</div>
+                <div className="mb-1 text-xs text-gray-600">Forecast</div>
                 <div className="flex gap-1">
                   {HOURS.map((h) => (
                     <button
                       key={h}
                       onClick={() => onChange({ windHour: h })}
                       aria-pressed={value.windHour === h}
-                      className={`flex-1 rounded-full px-1 py-1 text-[11px] font-semibold ${value.windHour === h ? 'bg-sky-600 text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'}`}
+                      className={`min-h-9 flex-1 rounded-full px-1 text-xs font-semibold ${value.windHour === h ? 'bg-sky-600 text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'}`}
                     >
                       {h === 0 ? 'Now' : `+${h}h`}
                     </button>
                   ))}
                 </div>
-                <p className="mt-1 text-[10px] text-gray-500">{value.overlay === 'current' ? 'Arrows show where the water flows to, number = knots (green calm, red very strong). Only over sea, zoom in to level 6 or more. Rough model, check local tables.' : 'Arrows point where the wind blows. Zoom in for a finer view.'}</p>
+                <p className="mt-1.5 text-[11px] text-gray-600">
+                  {value.overlay === 'current'
+                    ? 'Arrows show where the water flows to, number = knots (green calm, red very strong). Only over sea, zoom in to level 6 or more. Rough model, check local tables.'
+                    : 'Arrows point where the wind blows. Zoom in for a finer view.'}
+                </p>
               </div>
             )}
-            {value.overlay === 'rain' && <p className="mt-1.5 text-[10px] text-gray-500">Latest rain radar. Light blue = drizzle, yellow/red = heavy rain. Radar covers land and coasts.</p>}
+            {value.overlay === 'rain' && <p className="mt-1.5 text-[11px] text-gray-600">Latest rain radar. Light blue = drizzle, yellow/red = heavy rain. Radar covers land and coasts.</p>}
           </div>
         </div>
       )}
 
-      <div className="flex items-center gap-1.5">
-        <button
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-label="Map settings"
-          className={`rounded-full px-3.5 py-2 text-xs font-bold shadow ${open ? 'bg-sky-600 text-white' : 'bg-white text-gray-800 hover:bg-gray-100'}`}
-        >
-          ⚙ Settings
-        </button>
-      </div>
+      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className={`dv-tool shadow ${open ? 'bg-sky-600 text-white' : 'bg-white text-gray-800 hover:bg-gray-100'}`}>
+        <Glyph name={open ? 'close' : 'layers'} size={18} width={2.2} />
+        {open ? 'Close' : `Settings${active > 0 ? ` (${active})` : ''}`}
+      </button>
     </div>
   );
 }

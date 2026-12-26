@@ -83,11 +83,11 @@ export default function CreatePanel({ kind, at, isAdmin, defaultActivity, onCanc
         <div>
           <span
             className="inline-block rounded-full px-2 py-0.5 text-xs font-medium text-white"
-            style={{ backgroundColor: kind === 'spot' ? activity.color : '#f97316' }}
+            style={{ backgroundColor: kind === 'spot' ? activity.color : '#ea580c' }}
           >
             {kind === 'spot'
               ? `New ${activity.spot.toLowerCase()}`
-              : `${providerTypeOf(form.provider_type).emoji} New ${providerName(form.activity, form.provider_type).toLowerCase()}`}
+              : `New ${providerName(form.activity, form.provider_type).toLowerCase()}`}
           </span>
           <p className="mt-2 text-xs text-gray-500">
             Location: {at[1].toFixed(5)}, {at[0].toFixed(5)}. Click the map again to move the pin.
