@@ -290,7 +290,7 @@ export default function Hero() {
           <img className="hs-cloud" src="/art/cloud-1.svg" alt="" loading="eager" decoding="async" style={css({ '--x': 560, '--y': 270, '--w': 900, '--t': '110s' })} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="hs-cloud" src="/art/cloud-2.svg" alt="" loading="eager" decoding="async" style={css({ '--x': 1080, '--y': 430, '--w': 900, '--t': '150s' })} />
-          <span className="hs-birds" style={at(700, 330)}>
+          <span className="hs-birds" style={at(1010, 400)}>
             <svg viewBox="0 0 120 50">
               {[[20, 14, 1], [58, 30, 0.8], [88, 10, 0.7]].map(([x, y, k], i) => (
                 <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>

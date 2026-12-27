@@ -531,7 +531,7 @@
 @keyframes hs-swim-a { 0% { transform: translate3d(calc(var(--u) * -70), 0, 0) rotate(3deg); } 50% { transform: translate3d(calc(var(--u) * 60), calc(var(--u) * 34), 0) rotate(-2deg); } 100% { transform: translate3d(calc(var(--u) * 190), calc(var(--u) * -14), 0) rotate(-6deg); } }
 @keyframes hs-swim-b { 0% { transform: translate3d(calc(var(--u) * -80), calc(var(--u) * 10), 0) rotate(4deg); } 50% { transform: translate3d(calc(var(--u) * 40), calc(var(--u) * 26), 0) rotate(-4deg); } 100% { transform: translate3d(calc(var(--u) * 170), calc(var(--u) * -20), 0) rotate(-7deg); } }
 @keyframes hs-flap { from { transform: scaleY(1); } to { transform: scaleY(-0.35); } }
-@keyframes hs-glide { 0% { transform: translate3d(calc(var(--u) * -420), calc(var(--u) * 60), 0); opacity: 0; } 8% { opacity: 1; } 55% { transform: translate3d(calc(var(--u) * 260), calc(var(--u) * -30), 0); } 92% { opacity: 1; } 100% { transform: translate3d(calc(var(--u) * 700), calc(var(--u) * -120), 0); opacity: 0; } }
+@keyframes hs-glide { 0% { transform: translate3d(calc(var(--u) * -200), calc(var(--u) * 50), 0); opacity: 0; } 8% { opacity: 1; } 55% { transform: translate3d(calc(var(--u) * 260), calc(var(--u) * -30), 0); } 92% { opacity: 1; } 100% { transform: translate3d(calc(var(--u) * 700), calc(var(--u) * -120), 0); opacity: 0; } }
 @keyframes ac-fluke { from { transform: rotate(-7deg); } to { transform: rotate(8deg); } }
 @keyframes ac-flap { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
 @keyframes ac-row { from { transform: rotate(-19deg); } to { transform: rotate(17deg); } }
