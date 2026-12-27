@@ -1177,15 +1177,15 @@
    REDUCED MOTION: everything stands still and is visible
    ========================================================= */
 @media (prefers-reduced-motion: reduce) {
-  .lp-page *,
-  .lp-page *::before,
-  .lp-page *::after {
+  html:not([data-motion='on']) .lp-page *,
+  html:not([data-motion='on']) .lp-page *::before,
+  html:not([data-motion='on']) .lp-page *::after {
     animation: none !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }
-  .lp-reveal { opacity: 1 !important; transform: none !important; }
-  .hs-bike { opacity: 1; }
+  html:not([data-motion='on']) .lp-reveal { opacity: 1 !important; transform: none !important; }
+  html:not([data-motion='on']) .hs-bike { opacity: 1; }
 }
 
 /* ---------- gear tools: checklist + weight calculator ---------- */

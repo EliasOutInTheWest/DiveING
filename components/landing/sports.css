@@ -102,14 +102,14 @@
 @keyframes sc-bubble { 0% { transform: translateY(6px) scale(0.5); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(5px, -34px) scale(1.1); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .sc, .sc * { animation: none !important; }
+  html:not([data-motion='on']) .sc, html:not([data-motion='on']) .sc * { animation: none !important; }
   /* the ball rests in a place that looks right */
-  .sc-x { transform: translateX(calc(var(--w) * 0.4)); }
-  .sc-y { transform: translateY(var(--h)); }
-  .sc-shot { transform: translateX(-14px); }
-  .sc-shot-y { transform: translateY(-100px); }
-  .sc-goal { transform: translateX(-20px); }
-  .sc-pipe { transform: rotate(40deg); }
-  .sc-putt { transform: translateX(6px); }
-  .sc-jump { opacity: 0; }
+  html:not([data-motion='on']) .sc-x { transform: translateX(calc(var(--w) * 0.4)); }
+  html:not([data-motion='on']) .sc-y { transform: translateY(var(--h)); }
+  html:not([data-motion='on']) .sc-shot { transform: translateX(-14px); }
+  html:not([data-motion='on']) .sc-shot-y { transform: translateY(-100px); }
+  html:not([data-motion='on']) .sc-goal { transform: translateX(-20px); }
+  html:not([data-motion='on']) .sc-pipe { transform: rotate(40deg); }
+  html:not([data-motion='on']) .sc-putt { transform: translateX(6px); }
+  html:not([data-motion='on']) .sc-jump { opacity: 0; }
 }

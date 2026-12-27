@@ -8,6 +8,7 @@ import { Flame, Orca } from '@/components/landing/Actors';
 import { Sport } from '@/components/landing/Sports';
 import { arrive, FIRST, HERO_SPORTS, skyColor, type Layer } from '@/components/landing/heroSports';
 import { usePrefersReducedMotion } from '@/components/landing/hooks';
+import MotionButton from '@/components/landing/MotionButton';
 import { createSea } from '@/components/landing/sea';
 
 // ---------------------------------------------------------------------------
@@ -409,6 +410,8 @@ export default function Hero() {
             Show on the map
           </Link>
         </p>
+
+        <MotionButton />
 
         <a href="#worlds" className="lp-cue">
           <span>Scroll to dive</span>
