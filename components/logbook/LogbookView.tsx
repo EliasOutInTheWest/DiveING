@@ -247,7 +247,7 @@ export default function LogbookView() {
       )}
       {state === 'error' && (
         <p className="mt-4 rounded-2xl bg-red-500/15 px-4 py-3 text-sm text-red-600">
-          Could not load the logbook ({loadError}). Did you run plus.sql in Supabase?
+          Could not load the logbook right now ({loadError}). Try again in a moment.
         </p>
       )}
 

@@ -24,7 +24,7 @@ export default function Achievements({
 
   if (!defs) return <p className="py-8 text-center text-sm text-gray-500">Loading…</p>;
   if (defs.length === 0)
-    return <p className="py-8 text-center text-sm text-red-600">Could not load achievements. Did you run progress.sql in Supabase?</p>;
+    return <p className="py-8 text-center text-sm text-red-600">Could not load the achievements right now. Try again in a moment.</p>;
 
   const earned = new Set(progress.achievements.map((a) => a.code));
   const total = defs.length;

@@ -11,6 +11,7 @@ import PlusPrompt from '@/components/billing/PlusPrompt';
 import { DirtyProvider } from '@/components/DirtyContext';
 import AuthBox from '@/components/AuthBox';
 import Glyph from '@/components/Glyph';
+import { SportStage } from '@/components/landing/Sports';
 import FeedCard from '@/components/FeedCard';
 import UploadPanel from '@/components/UploadPanel';
 import ActivityChips from '@/components/ActivityChips';
@@ -78,11 +79,7 @@ function FeedView() {
 
     if (err) {
       console.error('feed error:', err.message);
-      setError(
-        err.message.includes('get_feed')
-          ? 'The feed is not set up yet. Run videos-feed.sql and then activities.sql in Supabase first.'
-          : 'The feed could not be loaded.'
-      );
+      setError('The feed could not be loaded. Try again in a moment.');
     } else {
       const rows = ((data as FeedItem[] | null) ?? []).map((r) => ({ ...r, like_count: Number(r.like_count) }));
       if (reset) {
@@ -291,7 +288,7 @@ function FeedView() {
             </>
           ) : (
             <>
-              <Glyph name="diving" size={64} width={1.6} />
+              <SportStage value={activities[0] ?? 'diving'} small className="w-[min(320px,80vw)]" />
               <h2 className="mt-3 text-xl font-semibold">No posts yet</h2>
               <p className="mt-1 max-w-sm text-sm text-gray-300">
                 {activities.length > 0

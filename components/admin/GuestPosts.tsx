@@ -16,7 +16,7 @@ export default function GuestPosts() {
       setError('');
     } catch (e) {
       const m = e instanceof Error ? e.message : '';
-      setError(/admin_guest_posts/.test(m) ? 'Run 25-approval-guests-review-likes.sql in the Supabase SQL editor first.' : m);
+      setError(/admin_guest_posts/.test(m) ? 'Run database/update-all.sql in the Supabase SQL editor first.' : m);
     } finally {
       setLoading(false);
     }

@@ -83,7 +83,7 @@ export async function POST(req: Request) {
       let q = db.from('guest_posts').select('id', { count: 'exact', head: true }).gte('created_at', from);
       if (mine) q = q.eq('ip_hash', ipHash);
       const { count: n, error } = await q;
-      if (error) throw new Error(error.message || 'guest_posts is missing, run 25-approval-guests-review-likes.sql');
+      if (error) throw new Error(error.message || 'guest_posts is missing, run database/update-all.sql');
       return n ?? 0;
     };
     const [day, minute, site] = await Promise.all([count(since(864e5), true), count(since(6e4), true), count(since(864e5), false)]);

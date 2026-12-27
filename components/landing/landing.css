@@ -1131,7 +1131,6 @@
 @keyframes ws-rally-y { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -74px, 0); } }
 @keyframes ws-paddle { from { transform: translate3d(-14%, 0, 0) rotate(-1deg); } to { transform: translate3d(20%, 3%, 0) rotate(1.4deg); } }
 @keyframes lp-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@keyframes lp-gt-pop { from { opacity: 0; transform: scale(0.8, 0.4); } }
 @keyframes lp-swell { from { transform: translateX(0); } to { transform: translateX(120px); } }
 @keyframes lp-tide { from { transform: translateY(22px); } to { transform: translateY(-26px); } }
 @keyframes lp-flow { 0% { opacity: 0; transform: translateX(-10px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(12px); } }
@@ -1228,10 +1227,6 @@
 .lp-gt-box h3 span button { padding: 0; border: 0; background: none; color: #7dd3fc; font: inherit; cursor: pointer; }
 .lp-gt-bar { display: block; height: 5px; margin: 0 0 12px; border-radius: 3px; overflow: hidden; background: rgba(232, 244, 241, 0.14); }
 .lp-gt-bar b { display: block; height: 100%; border-radius: 3px; background: #2dd4bf; transform-origin: 0 50%; transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1); }
-/* the scene of the sport, standing on grass or in the water */
-.lp-gt-scene { position: relative; display: grid; place-items: end center; height: 218px; margin: 0 0 18px; border-radius: 14px; overflow: hidden; background: linear-gradient(color-mix(in srgb, var(--c) 34%, #0f3148) 0, #2d7488 72%, #1c5a55 72%); }
-.lp-gt-scene[data-water='true'] { background: linear-gradient(color-mix(in srgb, var(--c) 34%, #0f3148) 0, #4d94a0 76%, #1d7b97 76%); }
-.lp-gt-scene .sp { width: 268px; margin-bottom: 8px; animation: lp-gt-pop 0.6s cubic-bezier(0.25, 1.5, 0.45, 1); transform-origin: 50% 80%; }
 .lp-gt-tips { margin: 0 0 18px !important; }
 .lp-gt-tips li { position: relative; padding: 5px 0 5px 22px; line-height: 1.45; }
 .lp-gt-tips li::before { content: ''; position: absolute; left: 3px; top: 0.86em; width: 9px; height: 9px; border-radius: 50%; background: #2dd4bf; }

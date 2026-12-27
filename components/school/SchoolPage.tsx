@@ -132,7 +132,7 @@ export default function SchoolPage({ id }: { id: string }) {
       ? supabase.from(table).delete().eq('school_id', id).eq('user_id', user.id)
       : supabase.from(table).insert({ school_id: id, user_id: user.id });
     const { error } = await q;
-    if (error) setMsg(error.message.includes('does not exist') ? 'Run database/22-school-pages.sql in Supabase first.' : error.message);
+    if (error) setMsg(error.message.includes('does not exist') ? 'This is not available right now.' : error.message);
     else load();
   }
 
@@ -345,7 +345,7 @@ function TeamEditor({ school, team, reload }: { school: School; team: Member[]; 
   async function run(q: PromiseLike<{ error: { message: string } | null }>) {
     setErr('');
     const { error } = await q;
-    if (error) setErr(error.message.includes('school_set_owner') || error.message.includes('is_owner') ? 'Run database/24-school-owner-and-visibility.sql in Supabase first.' : error.message);
+    if (error) setErr(error.message.includes('school_set_owner') || error.message.includes('is_owner') ? 'Run database/update-all.sql in the Supabase SQL editor first.' : error.message);
     else reload();
   }
   return (

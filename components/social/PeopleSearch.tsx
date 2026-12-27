@@ -33,7 +33,8 @@ export default function PeopleSearch() {
       if (id !== run.current) return; // a newer search is already running
       setLoading(false);
       if (res.error) {
-        setError('Could not load people. Did you run social.sql in Supabase?');
+        console.error('people error:', res.error);
+        setError('Could not load people right now. Try again in a moment.');
         return;
       }
       setPeople((prev) => (offset === 0 ? res.data : [...prev, ...res.data]));

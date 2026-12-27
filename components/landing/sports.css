@@ -37,6 +37,29 @@
 .sp-breath { transform-origin: 44px 10px; animation: sp-breath 2.4s ease-in-out infinite alternate; }
 .sp-bubble { animation: sp-bubble 2.4s ease-out infinite; }
 
+/* a small stage: the scene stands on grass or in the water (packing list, courts on the map, empty feed) */
+.sp-stage {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  height: 218px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(color-mix(in srgb, var(--c) 34%, #0f3148) 0, #2d7488 72%, #1c5a55 72%);
+}
+.sp-stage[data-water='true'] {
+  background: linear-gradient(color-mix(in srgb, var(--c) 34%, #0f3148) 0, #4d94a0 76%, #1d7b97 76%);
+}
+.sp-stage > .sp {
+  width: 268px;
+  margin-bottom: 8px;
+  transform-origin: 50% 80%;
+  animation: sp-pop 0.6s cubic-bezier(0.25, 1.5, 0.45, 1);
+}
+.sp-stage.is-small { height: 168px; }
+.sp-stage.is-small > .sp { width: 216px; }
+@keyframes sp-pop { from { opacity: 0; transform: scale(0.8, 0.4); } }
+
 @keyframes sp-x { from { transform: translateX(calc(var(--w) * -1)); } to { transform: translateX(var(--w)); } }
 @keyframes sp-y {
   0% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
@@ -79,7 +102,7 @@
 @keyframes sp-bubble { 0% { transform: translateY(6px) scale(0.5); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(5px, -34px) scale(1.1); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .sp * { animation: none !important; }
+  .sp, .sp * { animation: none !important; }
   /* the ball rests in a place that looks right */
   .sp-x { transform: translateX(calc(var(--w) * 0.4)); }
   .sp-y { transform: translateY(var(--h)); }

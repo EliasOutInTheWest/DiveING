@@ -89,7 +89,7 @@ export default function ProfileView({ username }: { username: string }) {
 
   if (state === 'loading' || authLoading) return <p className="py-16 text-center text-sm text-gray-500">Loading…</p>;
   if (state === 'error')
-    return <p className="py-16 text-center text-sm text-red-600">Could not load this profile. Did you run social.sql in Supabase?</p>;
+    return <p className="py-16 text-center text-sm text-red-600">Could not load this profile right now. Try again in a moment.</p>;
   if (state === 'missing' || !profile)
     return (
       <div className="py-16 text-center">

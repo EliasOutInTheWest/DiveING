@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { activityOf } from '@/lib/activities';
+import '@/components/landing/sports.css';
 import { DiveBoat, Fish, Flame, Kayak } from '@/components/landing/Actors';
 
 // The little scenes that pop up in the opening landscape, one per sport, also shown next to the packing list. Flat shapes like all other drawings,
@@ -203,7 +205,7 @@ const ART: Record<string, ReactNode> = {
   basketball: (
     <Field rim="#e98a5b" edge="#a8542d" fill="#d9713f">
       <path d="M-80 13.5L-66-6.5H66L80 13.5ZM30 13.5L26-6.5" fill="none" stroke="#fff" strokeWidth="1.3" />
-      <path d="M62 10V-84Q62-90 56-90H50" fill="none" stroke={DARK} strokeWidth="5" strokeLinecap="round" />
+      <path d="M62 10V-84Q62-90 56-90H50" fill="none" stroke="#9fb8c2" strokeWidth="5.4" strokeLinecap="round" />
       <path d="M36-76L52-84V-118L36-110Z" fill="#fff" />
       <path d="M46-81L52-84V-118L46-115Z" fill="#c9dde0" />
       <path d="M40-84L48-88V-101L40-97Z" fill="none" stroke="#e4532f" strokeWidth="2.4" />
@@ -472,5 +474,15 @@ export function Sport({ value, className = '' }: { value: string; className?: st
     <svg viewBox="-100 -100 200 130" className={`sp ${className}`} aria-hidden="true">
       {ART[value]}
     </svg>
+  );
+}
+
+// the scene on a small stage, with sky and grass or water
+export function SportStage({ value, small = false, className = '' }: { value: string; small?: boolean; className?: string }) {
+  const a = activityOf(value);
+  return (
+    <div key={value} className={`sp-stage ${small ? 'is-small' : ''} ${className}`} data-water={a.group === 'water'} style={{ '--c': a.color } as CSSProperties} aria-hidden="true">
+      <Sport value={a.value} />
+    </div>
   );
 }

@@ -452,7 +452,7 @@
 .lp-h1-row {
   position: relative;
   display: block;
-  width: 150%; /* so that scaled words are not cut off, the scene itself hides what is too wide */
+  width: 200%; /* so that scaled words are not cut off, the scene itself hides what is too wide */
   height: 1.24em;
   margin: 0 0 -0.16em -0.03em;
   padding-left: 0.03em;

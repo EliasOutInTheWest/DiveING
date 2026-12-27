@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import Glyph from '@/components/Glyph';
-import { Sport } from '@/components/landing/Sports';
+import { SportStage } from '@/components/landing/Sports';
 import { ACTIVITIES, activityOf, deepColor, readStoredActivities } from '@/lib/activities';
 import { PACKING } from '@/lib/packing';
 
@@ -129,9 +129,7 @@ export default function GearTools() {
 
         {!diving && (
           <section className="lp-gt-box" aria-label="Good to know">
-            <div key={sport} className="lp-gt-scene" data-water={a.group === 'water'} style={{ '--c': a.color } as CSSProperties}>
-              <Sport value={sport} />
-            </div>
+            <SportStage value={sport} className="mb-[18px]" />
             <h3>Before you go</h3>
             <ul className="lp-gt-tips">
               {PACKING[sport].tips.map((t) => (

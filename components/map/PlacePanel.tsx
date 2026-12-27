@@ -2,6 +2,7 @@
 
 import Glyph from '@/components/Glyph';
 import WeatherCard from '@/components/WeatherCard';
+import { SportStage } from '@/components/landing/Sports';
 import { activityOf, deepColor } from '@/lib/activities';
 import type { Place } from '@/lib/osmPlaces';
 
@@ -49,6 +50,8 @@ export default function PlacePanel({ place, canAdd, onAdd, onClose }: { place: P
           ×
         </button>
       </div>
+
+      <SportStage value={a.value} small className="mt-4" />
 
       <a href={`https://www.google.com/maps/dir/?api=1&destination=${place.y},${place.x}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700">
         <Glyph name="route" size={18} />

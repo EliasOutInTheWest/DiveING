@@ -7,7 +7,6 @@ import { ACTIVITIES, activityOf } from '@/lib/activities';
 import { Flame, Orca } from '@/components/landing/Actors';
 import { Sport } from '@/components/landing/Sports';
 import { arrive, FIRST, HERO_SPORTS, skyColor, type Layer } from '@/components/landing/heroSports';
-import '@/components/landing/sports.css';
 import { usePrefersReducedMotion } from '@/components/landing/hooks';
 import { createSea } from '@/components/landing/sea';
 

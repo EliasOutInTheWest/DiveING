@@ -18,7 +18,7 @@ export const currentLevel = (kn: number): 0 | 1 | 2 | 3 => (kn < 0.5 ? 0 : kn < 
 
 export function computeCurrent(times: string[], speed: (number | null)[], dir: (number | null)[], nowLocal: string): Current | null {
   const nowHour = nowLocal.slice(0, 13);
-  let i0 = times.findIndex((t) => t.slice(0, 13) >= nowHour);
+  const i0 = times.findIndex((t) => t.slice(0, 13) >= nowHour);
   if (i0 < 0) return null;
   const from = Math.max(0, i0 - 6);
   const to = Math.min(times.length, i0 + 43);

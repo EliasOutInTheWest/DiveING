@@ -98,7 +98,8 @@ export default function SettingsForm() {
       ]);
       if (cancelled) return;
       if (p.error) {
-        setError('Could not load your profile. Did you run social.sql in Supabase?');
+        console.error('profile error:', p.error.message);
+        setError('Could not load your profile right now. Try again in a moment.');
         setLoading(false);
         return;
       }

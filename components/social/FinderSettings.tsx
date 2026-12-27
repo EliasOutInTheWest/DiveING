@@ -19,7 +19,10 @@ export default function FinderSettings() {
   useEffect(() => {
     if (!user) return;
     supabase.from('profiles').select('in_finder,allow_dms,birth_year,looking_for').eq('id', user.id).maybeSingle().then(({ data, error }) => {
-      if (error) return setMsg('Run chat-and-finder.sql in Supabase to use this.');
+      if (error) {
+        console.error('finder settings error (database/update-all.sql adds what is missing):', error.message);
+        return setMsg('This is not available right now.');
+      }
       const r = data as { in_finder: boolean; allow_dms: boolean; birth_year: number | null; looking_for: string | null } | null;
       if (r) {
         setInFinder(r.in_finder);

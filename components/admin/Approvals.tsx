@@ -36,7 +36,7 @@ export default function Approvals({ onShowSpot, onChanged }: Props) {
       setSigned(await signGuestPictures(list));
     } catch (e) {
       const m = e instanceof Error ? e.message : '';
-      setError(/admin_queue/.test(m) ? 'Run 25-approval-guests-review-likes.sql in the Supabase SQL editor first.' : m || 'Could not load the list.');
+      setError(/admin_queue/.test(m) ? 'Run database/update-all.sql in the Supabase SQL editor first.' : m || 'Could not load the list.');
     } finally {
       setLoading(false);
     }
