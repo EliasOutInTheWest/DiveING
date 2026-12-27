@@ -58,7 +58,7 @@ export default function PhoneDemo() {
           <Glyph name="play" size={15} width={2.6} /> {post.time}
         </span>
       </span>
-      <div ref={ref} className="lp-phone" data-live={live} role="img" aria-label="Example of the feed: full-screen photos and videos you swipe through">
+      <div ref={ref} className="lp-phone" data-live={live} role="group" aria-label="Example of the feed: full-screen photos and videos you swipe through">
         <div className="lp-phone-screen">
           <div className="lp-phone-dots" aria-hidden="true">
             {POSTS.map((_, i) => (

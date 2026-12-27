@@ -137,15 +137,19 @@ export default function WeatherCard({ lat, lng, activity, pool = false }: { lat:
   }
 
   const look = weatherLook(data.now.code, data.now.is_day);
-  const water = isWaterSport(activity) && !pool;
-  const sea = water ? data.sea : null;
-  const tide = water ? data.tide : null;
-  const current = water ? data.current : null;
+  const water = isWaterSport(activity);
+  const lake = water && !!data.sea && (pool || data.by_sea === false); // near the sea, but not in it
+  const inSea = water && !lake;
+  const sea = inSea ? data.sea : null;
+  const tide = inSea ? data.tide : null;
+  const current = inSea ? data.current : null;
+  const days = inSea ? data.days : data.days.map((d) => ({ ...d, wave_max: null }));
+  const hours = inSea ? data.hours : data.hours.map((h) => ({ ...h, wave: null }));
   const verdict = assess(activity, { ...data, sea, current }, units);
   const showWaves = !!sea;
   const arrow = data.now.wind_dir === null ? 0 : (data.now.wind_dir + 180) % 360; // points where the wind blows to
-  const strip = data.hours.filter((_, i) => i % 3 === 0).slice(0, 4);
-  const best = bestDay(activity, data.days);
+  const strip = hours.filter((_, i) => i % 3 === 0).slice(0, 4);
+  const best = bestDay(activity, days);
   const activityWord = activityOf(activity).label.toLowerCase();
 
   return (
@@ -157,7 +161,7 @@ export default function WeatherCard({ lat, lng, activity, pool = false }: { lat:
           <div>
             <p className="mb-2 text-xs text-gray-500">Next 48 hours, local time at the spot. Scroll sideways →</p>
             <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-2">
-              {data.hours.map((h, i) => {
+              {hours.map((h, i) => {
                 const l = weatherLook(h.code, true);
                 const newDay = i === 0 || h.time.slice(11, 13) === '00';
                 const v = assessHour(activity, h);
@@ -182,11 +186,11 @@ export default function WeatherCard({ lat, lng, activity, pool = false }: { lat:
           <div>
             {best !== null && (
               <p className="mb-2 rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs text-emerald-600">
-                ⭐ Best day for {activityWord}: <b>{dayName(data.days[best].date, best)}</b>
+                ⭐ Best day for {activityWord}: <b>{dayName(days[best].date, best)}</b>
               </p>
             )}
             <ul className="divide-y divide-gray-200">
-              {data.days.map((d, i) => {
+              {days.map((d, i) => {
                 const l = weatherLook(d.code, true);
                 const v = assessDay(activity, d, units);
                 const open = openDay === i;
@@ -291,6 +295,7 @@ export default function WeatherCard({ lat, lng, activity, pool = false }: { lat:
           />
         </div>
 
+        {lake && !pool && <p className="mt-3 rounded-lg bg-gray-100 px-3 py-2 text-xs text-gray-700">This spot is not by the sea, so there are no waves, tide and current here.</p>}
         {tide && <TideBlock tide={tide} units={units} nowTime={data.now.time} activity={activity} />}
         {current && <CurrentBlock current={current} nowTime={data.now.time} activity={activity} />}
 
@@ -321,7 +326,7 @@ export default function WeatherCard({ lat, lng, activity, pool = false }: { lat:
           <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="underline">
             Open-Meteo.com
           </a>
-          .
+          {water ? ', heights from the Copernicus DEM' : ''}.
         </p>
       </div>
     </div>

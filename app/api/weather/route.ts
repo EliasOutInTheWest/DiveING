@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { WeatherData } from '@/lib/weather';
 import { computeTide, type Tide } from '@/lib/tide';
 import { computeCurrent, type Current } from '@/lib/current';
+import { isBySea, pointsAround } from '@/lib/seaLevel';
 
 export const runtime = 'nodejs';
 
@@ -9,6 +10,7 @@ export const runtime = 'nodejs';
 // Coordinates are rounded to ~1 km so many visitors share one cached answer (15 minutes).
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
 const MARINE = 'https://marine-api.open-meteo.com/v1/marine';
+const ELEVATION = 'https://api.open-meteo.com/v1/elevation';
 const MAX_SEA_KM = 25; // waves further away than this are not shown (inland spots)
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -19,8 +21,8 @@ function km(aLat: number, aLng: number, bLat: number, bLng: number) {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
-async function getJson(url: string) {
-  const res = await fetch(url, { next: { revalidate: 900 }, signal: AbortSignal.timeout(8000) });
+async function getJson(url: string, seconds = 900, wait = 8000) {
+  const res = await fetch(url, { next: { revalidate: seconds }, signal: AbortSignal.timeout(wait) });
   if (!res.ok) throw new Error(`${res.status}`);
   return (await res.json()) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
@@ -45,7 +47,11 @@ export async function GET(req: Request) {
     `&current=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,wind_wave_height,sea_surface_temperature` +
     `&hourly=wave_height,sea_level_height_msl,ocean_current_velocity,ocean_current_direction&daily=wave_height_max,wave_period_max,swell_wave_height_max`;
 
-  const [f, m] = await Promise.allSettled([getJson(forecastUrl), getJson(marineUrl)]);
+  // the ground does not move: this answer is kept for a month
+  const around = pointsAround(Number(lat.toFixed(3)), Number(lng.toFixed(3)));
+  const heightUrl = `${ELEVATION}?latitude=${around.map((p) => p.lat.toFixed(4)).join(',')}&longitude=${around.map((p) => p.lng.toFixed(4)).join(',')}`;
+
+  const [f, m, h] = await Promise.allSettled([getJson(forecastUrl), getJson(marineUrl), getJson(heightUrl, 30 * 24 * 3600, 5000)]);
   if (f.status !== 'fulfilled') {
     return NextResponse.json({ error: 'The weather service is not reachable right now.' }, { status: 502 });
   }
@@ -151,6 +157,7 @@ export async function GET(req: Request) {
     },
     days,
     hours,
+    by_sea: h.status === 'fulfilled' ? isBySea(h.value.elevation) : null,
     sea,
     current,
     tide,

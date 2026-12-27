@@ -404,7 +404,7 @@ export default function Hero() {
 
         <p key={scene.value} className="lp-blurb">
           <strong style={{ color: skyColor(activity.color) }}>{activity.label}.</strong> {scene.blurb}{' '}
-          <Link href={`/map?activity=${scene.value}`} aria-label={`Show ${activity.label.toLowerCase()} on the map`}>
+          <Link href={`/map?activity=${scene.value}`} aria-label={`Show on the map: ${activity.label.toLowerCase()}`}>
             Show on the map
           </Link>
         </p>

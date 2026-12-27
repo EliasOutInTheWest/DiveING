@@ -49,6 +49,7 @@ export type WeatherData = {
     sst: number | null; // sea surface temperature °C
     distance_km: number;
   } | null;
+  by_sea?: boolean | null; // false: a lake or pool inland, null: not known
   current: Current | null; // ocean current speed and direction (only near the sea)
   tide: Tide | null; // water level, highs and lows (only near the sea)
   fetched_at: string;

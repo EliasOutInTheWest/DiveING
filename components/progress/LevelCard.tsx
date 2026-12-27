@@ -37,7 +37,7 @@ export default function LevelCard({ progress, isMe }: { progress: Progress; isMe
               <span className="ml-2 text-xs font-semibold text-amber-500">✦ +{progress.plus_boost_xp!.toLocaleString()} from Plus</span>
             )}
           </div>
-          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Progress to the next level" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <div className={`dv-xpbar h-full rounded-full ${progress.plus ? 'dv-xpbar-plus' : ''}`} style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${r.color}, #fff)` }} />
           </div>
           <div className="mt-1 flex justify-between text-xs text-gray-500">
