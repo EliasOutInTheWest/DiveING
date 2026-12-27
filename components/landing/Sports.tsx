@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { DiveBoat, Fish, Kayak } from '@/components/landing/Actors';
+import { DiveBoat, Fish, Flame, Kayak } from '@/components/landing/Actors';
 
-// The little scenes that pop up in the opening landscape, one per sport. Flat shapes like all other drawings,
+// The little scenes that pop up in the opening landscape, one per sport, also shown next to the packing list. Flat shapes like all other drawings,
 // and no people: the rackets, boards and balls play by themselves.
 // 0/0 is the point where a scene stands on the ground, y goes down. 200 x 130 units, see .hs-prop in hero.css.
 // Moving parts have the class "sp-…", the movement itself is in hero.css.
@@ -92,6 +92,66 @@ const wheel = (x: number) => (
 );
 
 const ART: Record<string, ReactNode> = {
+  // hiking, camping and climbing are part of the landscape itself, these three are for the packing list
+  hiking: (
+    <>
+      <path d="M-12 12V-84" stroke="#7a4d2b" strokeWidth="9" strokeLinecap="round" />
+      <path d="M-46-80H16L30-69 16-58H-46Z" fill="#f0c987" />
+      <path d="M-46-63H22L16-58H-46Z" fill="#d3a35f" />
+      <path d="M22-48H-38L-52-37-38-26H22Z" fill="#e2b26d" />
+      <path d="M22-31H-44L-38-26H22Z" fill="#c08d4b" />
+      <path d="M-30-64L-19-75-15-71-8-77 4-64Z" fill="#7a4d2b" />
+      <g className="sp-breath">
+        <rect x="24" y="-46" width="40" height="56" rx="12" fill="#e5682c" />
+        <rect x="24" y="-46" width="17" height="56" rx="8" fill="#f58a4b" />
+        <rect x="29" y="-18" width="30" height="22" rx="6" fill="#c14d18" />
+        <rect x="29" y="-18" width="30" height="7" rx="3.5" fill="#ffd166" />
+        <rect x="20" y="-57" width="48" height="14" rx="7" fill="#2563a8" />
+        <rect x="20" y="-57" width="48" height="6" rx="3" fill="#4b8fd6" />
+      </g>
+      {[-66, -44].map((x) => (
+        <g key={x} transform={`translate(${x} 12)`}>
+          <path d="M-10-24H4V-12Q12-10 14-2H-10Z" fill={x < -50 ? '#8a5a2f' : '#a86f3a'} />
+          <path d="M-11-3H15V1H-11Z" fill="#3b2416" />
+          <path d="M-4-19H4M-3-14H5" stroke="#ffd166" strokeWidth="1.8" />
+        </g>
+      ))}
+    </>
+  ),
+  camping: (
+    <>
+      <ellipse cx="0" cy="10" rx="92" ry="8" fill="#ff9f1c" opacity=".22" />
+      <path d="M-72 8L-26-54 30-48 48 8Z" fill="#d9720f" />
+      <path d="M-26-54L30-48 48 8H8Z" fill="#b4540b" />
+      <path d="M-72 8L-26-54 8 8Z" fill="#ff9f1c" />
+      <path d="M-49 8L-26-40-9 8Z" fill="#ffe08a" />
+      <path d="M-49 8L-26-40-34 8Z" fill="#c65f0c" />
+      <path d="M-72 8l-12 4M48 8l12 4" stroke="#e8f4f1" strokeWidth="2" strokeLinecap="round" />
+      <g transform="translate(78 10)">
+        <path d="M-13 0L13-5M-13-5L13 0" stroke="#6b4427" strokeWidth="5" strokeLinecap="round" />
+        <svg x="-10" y="-30" width="20" height="25" viewBox="0 0 40 50" overflow="visible">
+          <Flame />
+        </svg>
+      </g>
+      {[[-80, -78], [-56, -92], [56, -84], [84, -64], [14, -88]].map(([x, y], i) => (
+        <circle key={x} className="sp-star" cx={x} cy={y} r="1.8" fill="#fff" style={{ animationDelay: `${-i * 0.7}s` }} />
+      ))}
+    </>
+  ),
+  climbing: (
+    <>
+      <path d="M-62 14L-50-40-34-52-30-84-4-100 26-92 38-66 52-54 50-24 64 14Z" fill="#8fb0b2" />
+      <path d="M26-92L38-66 52-54 50-24 64 14H18L26-20 14-46 22-70Z" fill="#6c9299" />
+      <path d="M-34-52L-24-30-34 0-28 14H-62L-50-40Z" fill="#a9c6c6" />
+      <path d="M-10-88L-4-62-14-44M34-40L28-22M-20-16L-10-4" fill="none" stroke="#3f6a78" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M4-90Q0-66 6-48T0-14Q-4 0 12 10" fill="none" stroke="#ffd166" strokeWidth="3" strokeLinecap="round" />
+      {[[4, -84], [5, -52], [1, -20]].map(([x, y]) => (
+        <rect key={y} x={x - 4} y={y - 6} width="8" height="13" rx="4" fill="none" stroke="#e8f4f1" strokeWidth="2.4" />
+      ))}
+      <circle className="sp-up" cx="3" cy="-8" r="6" fill="#ff6b6b" stroke="#fff" strokeWidth="2.6" />
+      <ellipse cx="0" cy="14" rx="78" ry="5" fill="#0a2c31" opacity=".4" />
+    </>
+  ),
   diving: (
     <svg x="-68" y="-70" width="136" height="77" viewBox="0 0 230 130" overflow="visible">
       <DiveBoat />

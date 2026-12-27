@@ -90,6 +90,7 @@
 .dv .text-gray-400 {
   color: var(--dv-faint);
 }
+.dv .text-sky-600,
 .dv .text-sky-700,
 .dv .text-sky-800 {
   color: #7dd3fc;
@@ -100,9 +101,11 @@
   color: #fca5a5;
 }
 .dv .text-green-700,
+.dv .text-emerald-700,
 .dv .text-emerald-600 {
   color: #86efac;
 }
+.dv .text-amber-600,
 .dv .text-amber-700,
 .dv .text-orange-600,
 .dv .text-orange-700 {

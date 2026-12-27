@@ -12,6 +12,7 @@ import PhoneDemo from '@/components/landing/PhoneDemo';
 import Heart from '@/components/Heart';
 import ShopScene from '@/components/landing/ShopScene';
 import Glyph from '@/components/Glyph';
+import { Sport } from '@/components/landing/Sports';
 import CountUp from '@/components/landing/CountUp';
 import Reveal from '@/components/landing/Reveal';
 import ScrollFx from '@/components/landing/ScrollFx';
@@ -131,8 +132,8 @@ export default async function Landing() {
         <section id="gear" className="lp-section lp-dark">
           <div className="lp-wrap">
             <Reveal className="lp-section-head">
-              <h2 className="lp-display lp-h2">Pack right. Weight right.</h2>
-              <p className="lp-lead">A checklist for wetsuit or drysuit, and a quick weight guide for your body weight.</p>
+              <h2 className="lp-display lp-h2">Pack right.</h2>
+              <p className="lp-lead">Choose your sport and tick off what is in the bag. Divers get a quick weight guide too.</p>
             </Reveal>
             <GearTools />
           </div>
@@ -226,6 +227,38 @@ export default async function Landing() {
               </Reveal>
               <Reveal delay={240}>
                 <article className="lp-fact">
+                  <div className="lp-ico lp-ico-tide" aria-hidden="true">
+                    <svg viewBox="0 0 240 132" preserveAspectRatio="xMidYMid slice">
+                      <g className="lp-ico-swell">
+                        <path d="M-120 74q30 -34 60 0t60 0t60 0t60 0t60 0t60 0t60 0V150H-120Z" fill="#38a3c4" />
+                        <path d="M-120 92q30 -26 60 0t60 0t60 0t60 0t60 0t60 0t60 0V150H-120Z" fill="#1a7eaa" />
+                      </g>
+                      <path d="M34 22v88M27 22h14M29 44h10M29 66h10M29 88h10" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
+                      <g className="lp-ico-mark">
+                        <path d="M46 60l12 -7v14Z" fill="#f97316" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
+                      </g>
+                      {[62, 94, 126].map((x, i) => (
+                        <path key={x} className="lp-ico-flow" style={{ ['--i' as string]: i }} d={`M${x} 98h18m-7 -7l7 7 -7 7`} fill="none" stroke="#d9fbff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                      ))}
+                    </svg>
+                    <b className="lp-ico-badge">High 16:04</b>
+                  </div>
+                  <h3 className="lp-display">Tide and current</h3>
+                  <p>For every water sport: high and low water, and the hours when the current is calm.</p>
+                </article>
+              </Reveal>
+              <Reveal delay={0}>
+                <article className="lp-fact">
+                  <div className="lp-ico lp-ico-court" aria-hidden="true">
+                    <Sport value="tennis" />
+                    <b className="lp-ico-badge">Lights on</b>
+                  </div>
+                  <h3 className="lp-display">Courts and fields</h3>
+                  <p>Tennis, volleyball, basketball and more near you, with the surface and if there are lights.</p>
+                </article>
+              </Reveal>
+              <Reveal delay={120}>
+                <article className="lp-fact">
                   <div className="lp-ico lp-ico-stars" aria-hidden="true">
                     {[0, 1, 2, 3, 4].map((i) => (
                       <svg key={i} className="lp-star" style={{ ['--i' as string]: i }} viewBox="0 0 24 24" width="34" height="34">
@@ -237,7 +270,7 @@ export default async function Landing() {
                   <p>Read what other people experienced, and add your own rating after you go.</p>
                 </article>
               </Reveal>
-              <Reveal delay={360}>
+              <Reveal delay={240}>
                 <article className="lp-fact">
                   <div className="lp-ico lp-ico-like" aria-hidden="true">
                     {['A', 'M', 'L'].map((c, i) => (
@@ -290,10 +323,10 @@ export default async function Landing() {
           <ShopScene />
           <div className="lp-wrap">
             <Reveal className="lp-cta-box">
-              <h2 className="lp-display lp-h2">Run a dive school or an outdoor shop?</h2>
+              <h2 className="lp-display lp-h2">Run a school, a club or a shop?</h2>
               <p className="lp-lead">
-                Get found by people who are already looking at the map. Add your business, keep your details up to
-                date and let your guests leave reviews.
+                Dive school, tennis club, surf rental or climbing gym: get found by people who are already looking at
+                the map. Keep your details up to date and let your guests leave reviews.
               </p>
               <div style={{ marginTop: 28, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <Link href="/map" className="lp-btn lp-btn-light">

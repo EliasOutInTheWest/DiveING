@@ -24,7 +24,8 @@ const HINTS: Record<string, [string, string, string, string]> = {
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const compass = (d: number) => COMPASS[Math.round(d / 45) % 8];
 const dayPart = (t: string) => t.slice(0, 10);
-const label = (t: string, today: string) => `${dayPart(t) === today ? '' : t.slice(5, 10) + ' '}${hhmm(t)}`;
+const weekday = (t: string) => new Date(`${dayPart(t)}T12:00:00`).toLocaleDateString('en', { weekday: 'short' });
+const label = (t: string, today: string) => `${dayPart(t) === today ? '' : weekday(t) + ' '}${hhmm(t)}`; // "14:00" or "Mon 05:00"
 
 // Current graph (like the current / tide graphs in dive-computer apps): bars coloured by strength, arrows show where the water flows.
 export default function CurrentBlock({ current, nowTime, activity }: { current: Current; nowTime: string; activity: string }) {
