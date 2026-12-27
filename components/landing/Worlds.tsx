@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import Glyph from '@/components/Glyph';
+import WorldScene, { FOCUS } from '@/components/landing/WorldScene';
 import { ACTIVITIES } from '@/lib/activities';
 
 // what you find in each world
@@ -14,27 +16,45 @@ const INSIDE: Record<string, string> = {
   paddling: 'Kayak and canoe spots, and boat rentals.',
 };
 
-// Six panels. The open one grows and shows what is inside.
+// which part of the picture is in the middle of the open panel (percent), so the words never cover the figures
+const OPEN: Record<string, number> = { diving: 52, hiking: 51, camping: 42, biking: 51, climbing: 43, paddling: 43 };
+
+// Six panels. The open one grows and shows what is inside. The pictures only move while they are on screen.
 export default function Worlds() {
   const [open, setOpen] = useState(0);
+  const [near, setNear] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      return;
+    }
+    const obs = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '100px' });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   return (
-    <div className="lp-worlds">
+    <div ref={ref} className="lp-worlds" data-live={near}>
       {ACTIVITIES.map((a, i) => {
         const isOpen = i === open;
         return (
           <article
             key={a.value}
-            className={`lp-world lp-sky-${a.value}`}
+            className="lp-world"
             data-open={isOpen}
+            style={{ '--f': FOCUS[a.value], '--o': OPEN[a.value], '--c': a.color } as CSSProperties}
             tabIndex={0}
             aria-label={a.label}
-            onMouseEnter={() => setOpen(i)}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(i)}
             onFocus={() => setOpen(i)}
             onClick={() => setOpen(i)}
           >
-            <span className="lp-world-emoji" aria-hidden="true">
-              {a.emoji}
+            <WorldScene act={a.value} />
+            <span className="lp-world-ico" aria-hidden="true">
+              <Glyph name={a.value} size={26} />
             </span>
             <span className="lp-world-name lp-display" aria-hidden={isOpen}>
               {a.label}

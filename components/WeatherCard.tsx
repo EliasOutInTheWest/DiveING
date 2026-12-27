@@ -41,7 +41,7 @@ function assessHour(activity: string, h: WeatherData['hours'][number]): Level {
 function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
   return (
     <div className="rounded-lg bg-gray-100 px-2.5 py-2">
-      <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">{label}</div>
+      <div className="text-[13px] font-semibold text-gray-700">{label}</div>
       <div className="text-sm font-semibold text-gray-900">{value}</div>
       {sub && <div className="text-[11px] text-gray-500">{sub}</div>}
     </div>
@@ -94,7 +94,7 @@ export default function WeatherCard({ lat, lng, activity }: { lat: number; lng: 
 
   const header = (
     <div className="flex items-center justify-between">
-      <div className="text-xs font-medium uppercase tracking-wide text-gray-500">Weather and conditions</div>
+      <div className="text-[13px] font-semibold text-gray-700">Weather and conditions</div>
       <button onClick={toggleUnits} className="rounded-full border border-gray-300 px-2 py-0.5 text-[11px] text-gray-600 hover:bg-gray-100" title="Change units">
         {units === 'metric' ? '°C · km/h' : '°F · mph'}
       </button>

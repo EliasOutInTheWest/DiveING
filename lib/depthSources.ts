@@ -1,8 +1,15 @@
-// Detailed depth data per region, fetched from public map services (WCS) on the server.
-// Each source gives a grid of depths for one map tile; lib/contourGrid.ts turns it into depth lines.
+// Depth data for one map tile, fetched from public map services on the server; lib/depthTile.ts turns it into lines.
+//  - detailed, but only for parts of the world and with gaps: CHS NONNA (Canada), EMODnet (Europe)
+//  - everywhere: the elevation mosaic of NOAA NCEI (detailed coast surveys, elsewhere ETOPO 2022 with about 450 m)
+// depthGrid() lays the detailed data over the worldwide data.
 import { fromArrayBuffer } from 'geotiff';
+import type { Grid } from '@/lib/depthTile';
 
-export type Grid = { w: number; h: number; depth: Float32Array };
+export type { Grid };
+export const MARGIN = 4; // extra cells around the tile, so that lines continue over the tile edges
+
+const NOAA = process.env.NOAA_DEM_URL ?? 'https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_all/ImageServer';
+export const NOAA_NAME = 'NOAA NCEI DEM mosaic (worldwide)';
 
 export type Source = {
   id: 'nonna' | 'emodnet';
@@ -49,9 +56,11 @@ export function sourcesFor(z: number, x: number, y: number) {
 
 // ---- coverage discovery (cached while the server instance lives) ----
 const found = new Map<string, Promise<{ name: string; formats: string[] } | null>>();
+const failed = new Map<string, number>(); // a service that doesn't answer is left alone for a few minutes
 
 export function discover(src: Source) {
   let p = found.get(src.id);
+  if (!p && Date.now() - (failed.get(src.id) ?? 0) < 180_000) return Promise.reject(new Error(`${src.id} did not answer a moment ago`));
   if (!p) {
     p = (async () => {
       const res = await fetch(`${src.wcs}?service=WCS&version=1.0.0&request=GetCapabilities`, { signal: AbortSignal.timeout(8000) });
@@ -64,7 +73,10 @@ export function discover(src: Source) {
       return name ? { name, formats: [...new Set(formats)] } : null;
     })();
     found.set(src.id, p);
-    p.catch(() => found.delete(src.id)); // try again next time after an error
+    p.catch(() => {
+      found.delete(src.id);
+      failed.set(src.id, Date.now());
+    });
   }
   return p;
 }
@@ -115,16 +127,19 @@ async function parseTiff(buf: ArrayBuffer): Promise<{ w: number; h: number; v: F
   return { w: img.getWidth(), h: img.getHeight(), v };
 }
 
-// ---- one tile of depths ----
+function wideBox(b: ReturnType<typeof tileBox>, size: number) {
+  const dx = ((b.e - b.w) / size) * MARGIN;
+  const dy = ((b.n - b.s) / size) * MARGIN;
+  return [b.w - dx, b.s - dy, b.e + dx, b.n + dy].map((n) => n.toFixed(7)).join(',');
+}
+
+// ---- one tile of depths, detailed source ----
 export async function fetchGrid(src: Source, z: number, x: number, y: number, size = 256): Promise<Grid | null> {
   const cov = await discover(src);
   if (!cov) throw new Error(`no matching coverage in ${src.id}`);
   const b = tileBox(z, x, y);
-  // one extra cell around the tile so that lines continue over the tile edges
-  const dx = (b.e - b.w) / size;
-  const dy = (b.n - b.s) / size;
-  const N = size + 2;
-  const bbox = [b.w - dx, b.s - dy, b.e + dx, b.n + dy].map((n) => n.toFixed(7)).join(',');
+  const N = size + 2 * MARGIN;
+  const bbox = wideBox(b, size);
   const fmt = cov.formats.find((f) => /arcgrid$/i.test(f)) ?? cov.formats.find((f) => /geotiff/i.test(f)) ?? 'GeoTIFF';
   const url =
     `${src.wcs}?service=WCS&version=1.0.0&request=GetCoverage&coverage=${encodeURIComponent(cov.name)}` +
@@ -149,9 +164,99 @@ export async function fetchGrid(src: Source, z: number, x: number, y: number, si
   const flip = src.mode === 'neg' ? true : neg >= pos; // auto: a sea-only product with mostly negative numbers means "height", otherwise already "depth"
   for (let i = 0; i < g.v.length; i++) {
     const v = g.v[i];
-    if (v !== v) depth[i] = NaN;
+    if (v !== v || Math.abs(v) > 12000) depth[i] = NaN;
     else if (src.mode === 'neg') depth[i] = v < 0 ? -v : NaN; // land = no data
     else depth[i] = flip ? -v : v;
   }
   return { w: g.w, h: g.h, depth };
+}
+
+// ---- one tile of depths, worldwide. Land is a negative depth here. ----
+export async function fetchWorld(z: number, x: number, y: number, size = 256): Promise<Grid> {
+  const N = size + 2 * MARGIN;
+  const q = new URLSearchParams({
+    f: 'image',
+    format: 'tiff',
+    pixelType: 'F32',
+    bbox: wideBox(tileBox(z, x, y), size),
+    bboxSR: '4326',
+    imageSR: '4326',
+    size: `${N},${N}`,
+    interpolation: 'RSP_CubicConvolution', // the coarse data is stretched a lot, bilinear would give lines with corners
+    adjustAspectRatio: 'false',
+  });
+  const res = await fetch(`${NOAA}/exportImage?${q}`, { signal: AbortSignal.timeout(12000) });
+  if (!res.ok) throw new Error(`noaa ${res.status}`);
+  const buf = await res.arrayBuffer();
+  let g: { w: number; h: number; v: Float32Array };
+  try {
+    g = await parseTiff(buf);
+  } catch {
+    throw new Error(`noaa: cannot read answer: ${new TextDecoder().decode(buf.slice(0, 160)).replace(/\s+/g, ' ')}`);
+  }
+  let valid = 0;
+  const depth = g.v.map((v) => {
+    if (v !== v || Math.abs(v) > 12000) return NaN;
+    valid++;
+    return -v;
+  });
+  if (valid === 0) throw new Error('noaa: no data in this tile');
+  return { w: g.w, h: g.h, depth };
+}
+
+// how many cells away the next hole or edge of the data is (counted up to max)
+function insideBy(g: Grid, max: number) {
+  const d = new Uint8Array(g.depth.length);
+  for (let i = 0; i < d.length; i++) d[i] = g.depth[i] === g.depth[i] ? max : 0;
+  const { w, h } = g;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (x) d[i] = Math.min(d[i], d[i - 1] + 1);
+      if (y) d[i] = Math.min(d[i], d[i - w] + 1);
+    }
+  for (let y = h - 1; y >= 0; y--)
+    for (let x = w - 1; x >= 0; x--) {
+      const i = y * w + x;
+      if (x < w - 1) d[i] = Math.min(d[i], d[i + 1] + 1);
+      if (y < h - 1) d[i] = Math.min(d[i], d[i + w] + 1);
+    }
+  return d;
+}
+
+// detailed data on top of the worldwide data, with a soft change over a few cells
+export function layOver(top: Grid, base: Grid): Grid {
+  const soft = 10;
+  const inside = insideBy(top, soft);
+  const depth = base.depth.map((b, i) => {
+    const t = top.depth[i];
+    if (t !== t) return b;
+    if (b !== b) return t;
+    const k = inside[i] / soft;
+    return b + (t - b) * k * k * (3 - 2 * k);
+  });
+  return { ...base, depth };
+}
+
+// the best depths for one tile. null: no service answered.
+export async function depthGrid(z: number, x: number, y: number, size = 256): Promise<{ grid: Grid; from: string } | null> {
+  const note = (id: string) => (e: Error) => {
+    console.error('depthlines', id, z, x, y, e.message);
+    return null;
+  };
+  const world = fetchWorld(z, x, y, size).catch(note('noaa'));
+  let detail: Grid | null = null;
+  let id = '';
+  for (const src of sourcesFor(z, x, y)) {
+    const g = await fetchGrid(src, z, x, y, size).catch(note(src.id));
+    if (g && g.depth.some((v) => v === v)) {
+      detail = g;
+      id = src.id;
+      break;
+    }
+  }
+  const base = await world;
+  if (detail && base && detail.w === base.w && detail.h === base.h) return { grid: layOver(detail, base), from: `${id}+noaa` };
+  if (detail) return { grid: detail, from: id };
+  return base ? { grid: base, from: 'noaa' } : null;
 }

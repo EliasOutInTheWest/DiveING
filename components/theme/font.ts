@@ -1,8 +1,12 @@
-import { Bricolage_Grotesque } from 'next/font/google';
+import localFont from 'next/font/local';
 
-// Same font as the start page. Pages add `font.variable` to their wrapper.
-export const font = Bricolage_Grotesque({
-  subsets: ['latin'],
+// Bricolage Grotesque, the font of the whole site. The files are part of the project (open licence, see
+// fonts/LICENSE-bricolage.txt), so nothing has to be fetched from Google and the text never jumps.
+export const font = localFont({
+  src: './fonts/bricolage-latin.woff2',
+  weight: '200 800',
+  style: 'normal',
   variable: '--font-lp',
   display: 'swap',
+  adjustFontFallback: 'Arial',
 });

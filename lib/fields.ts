@@ -44,11 +44,11 @@ export function optionLabel(key: string, option: string): string {
   if (key === 'country_code') return countryName(option);
   if (key === 'activity') {
     const a = activityOf(option);
-    return `${a.emoji} ${a.label}`;
+    return a.label;
   }
   if (key === 'provider_type') {
     const t = providerTypeOf(option);
-    return `${t.emoji} ${t.label}`;
+    return t.label;
   }
   return option;
 }

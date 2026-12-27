@@ -1,6 +1,7 @@
 'use client';
 
-import { ACTIVITIES } from '@/lib/activities';
+import Glyph from '@/components/Glyph';
+import { ACTIVITIES, deepColor } from '@/lib/activities';
 
 type Props = {
   value: string[]; // chosen activities, empty = all
@@ -19,7 +20,7 @@ export default function ActivityChips({ value, onChange, showAll = true, dark = 
     onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
   }
 
-  const size = compact ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-sm';
+  const size = compact ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm';
   const idle = light
     ? 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
     : dark
@@ -49,11 +50,11 @@ export default function ActivityChips({ value, onChange, showAll = true, dark = 
             onClick={() => toggle(a.value)}
             aria-pressed={on}
             title={a.label}
-            className={`rounded-full border font-medium ${size} ${on ? 'text-white' : idle}`}
-            style={on ? { backgroundColor: a.color, borderColor: a.color } : undefined}
+            className={`inline-flex items-center gap-1.5 rounded-full border font-medium ${size} ${on ? 'text-white' : idle}`}
+            style={on ? { backgroundColor: deepColor(a.color), borderColor: a.color } : undefined}
           >
-            <span aria-hidden="true">{a.emoji}</span>
-            <span className={compact ? 'ml-1 hidden sm:inline' : 'ml-1'}>{a.label}</span>
+            <Glyph name={a.value} size={compact ? 15 : 17} width={2.1} />
+            <span className={compact ? 'hidden sm:inline' : undefined}>{a.label}</span>
           </button>
         );
       })}

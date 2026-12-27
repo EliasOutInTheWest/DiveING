@@ -16,6 +16,8 @@
 
 - **Interactive map** with dive spots (blue) and dive schools (orange). Click a pin to open a side panel; the selected pin is highlighted, the others fade, and the map zooms in and back out.
 - **Depth map and 3D view:** colours the sea by depth and tilts the map to show the shape of the sea floor.
+- **Depth lines:** contour lines with depth numbers at every zoom level. The server mixes detailed surveys (CHS NONNA, EMODnet) with the worldwide NOAA NCEI mosaic; if it has nothing, the browser calculates the lines from the elevation tiles. `/api/depthlines/debug` shows which services answer.
+- **Drawings:** every picture on the start page is an SVG written by the scripts in `tools/art` (`node tools/art/draw.mjs`).
 - **Boat routes:** school staff draw the route from their school to a dive spot (with waypoints around land); the trip duration is estimated and can be adjusted.
 - **Add and edit dive spots** as a verified user; every change is logged. New community spots are marked until an admin has checked them.
 - **Photos:** upload in the browser (resized to 1600 px, thumbnail 400 px, hidden data such as GPS removed), gallery with large view, delete, and report.

@@ -58,7 +58,7 @@ export default function GearTools() {
   return (
     <div className="lp-gt">
       <div className="lp-gt-tabs" role="tablist">
-        {([['wet', '🤿 Wetsuit'], ['dry', '🧥 Drysuit']] as [Suit, string][]).map(([k, label]) => (
+        {([['wet', 'Wetsuit'], ['dry', 'Drysuit']] as [Suit, string][]).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={suit === k} onClick={() => setSuit(k)} className={suit === k ? 'on' : ''}>
             {label}
           </button>

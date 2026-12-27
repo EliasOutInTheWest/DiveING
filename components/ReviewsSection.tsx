@@ -133,7 +133,7 @@ export default function ReviewsSection({ kind, targetId, info, onChanged }: Prop
 
   return (
     <div>
-      <div className="text-xs font-medium uppercase tracking-wide text-gray-500">Reviews</div>
+      <div className="text-[13px] font-semibold text-gray-700">Reviews</div>
 
       {info && info.count > 0 ? (
         <div className="mt-1 flex items-center gap-2 text-sm">

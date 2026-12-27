@@ -27,6 +27,9 @@ export function activityOf(value: string | null | undefined): Activity {
   return ACTIVITIES.find((a) => a.value === value) ?? FALLBACK;
 }
 
+// the same colour a little darker, so small white text on it is easy to read
+export const deepColor = (color: string) => `color-mix(in srgb, ${color} 74%, #00131f)`;
+
 export const activityLabel = (value: string | null | undefined) => activityOf(value).label;
 
 // Keeps only known values, no duplicates, in the order of the list above

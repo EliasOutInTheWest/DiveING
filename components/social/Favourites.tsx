@@ -1,9 +1,9 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { activityOf } from '@/lib/activities';
 import { countryName } from '@/lib/countries';
 import { mediaThumbUrl } from '@/lib/photos';
 
@@ -56,7 +56,7 @@ export default function Favourites({ userId }: { userId: string }) {
               <li key={s.id}>
                 <Link href={`/map?spot=${s.id}`} className="flex items-center justify-between gap-2 px-3 py-2.5 hover:bg-gray-50">
                   <span className="min-w-0 truncate font-medium">
-                    {activityOf(s.activity).emoji} {s.name}
+                    <Glyph name={s.activity ?? 'diving'} size={16} className="mr-1 inline align-[-3px]" /> {s.name}
                   </span>
                   <span className="shrink-0 text-xs text-gray-500">
                     {[s.level, s.activity === 'diving' && s.max_depth_m != null ? `${s.max_depth_m} m` : null, s.country_code ? countryName(s.country_code) : null].filter(Boolean).join(' · ')}

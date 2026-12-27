@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/AuthProvider';
 import { CERT_AGENCIES, CERT_LEVELS } from '@/lib/certs';
 import ActivityChips from '@/components/ActivityChips';
+import Glyph from '@/components/Glyph';
 
 const inputClass = 'w-full rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900';
 const USERNAME_RE = /^[A-Za-z0-9_-]{3,30}$/;
@@ -102,25 +103,25 @@ export default function AuthBox({ onOpenAdmin, className }: Props) {
 
   return (
     <div
-      className={`${className ?? 'absolute right-14 top-2.5 z-10'} rounded bg-white p-2 text-sm text-gray-900 shadow`}
+      className={`${className ?? 'absolute right-14 top-2.5 z-10'} ${user || !open ? '!rounded-full' : 'rounded'} bg-white p-1.5 text-sm text-gray-900 shadow`}
     >
       {user ? (
         <div className="flex items-center gap-2">
           <Link
             href={username ? `/u/${username}` : '/settings'}
             title="My profile"
-            className="max-w-40 truncate font-medium hover:underline"
+            className="max-w-28 truncate pl-2.5 font-semibold hover:underline sm:max-w-40"
           >
             {username ?? user.email}
           </Link>
-          <Link href="/settings" title="Profile settings" aria-label="Settings" className="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50">
-            ⚙
+          <Link href="/settings" title="Profile settings" aria-label="Settings" className="grid h-8 w-8 place-items-center rounded-full border border-gray-300 hover:bg-gray-50">
+            <Glyph name="gear" size={17} width={2.2} />
           </Link>
           {isAdmin &&
             (onOpenAdmin ? (
               <button
                 onClick={onOpenAdmin}
-                className="rounded bg-sky-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-sky-700"
+                className="min-h-8 whitespace-nowrap rounded-full bg-sky-600 px-3 text-xs font-semibold text-white hover:bg-sky-700"
               >
                 Admin menu
               </button>
@@ -129,7 +130,7 @@ export default function AuthBox({ onOpenAdmin, className }: Props) {
             ))}
           <button
             onClick={() => supabase.auth.signOut()}
-            className="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50"
+            className="min-h-8 whitespace-nowrap rounded-full border border-gray-300 px-3 font-medium hover:bg-gray-50"
           >
             Log out
           </button>

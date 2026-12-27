@@ -1,12 +1,12 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/AuthProvider';
 import { CERT_AGENCIES, CERT_LEVELS, certLabel } from '@/lib/certs';
 import { countryName } from '@/lib/countries';
 import { mediaThumbUrl } from '@/lib/photos';
-import { activityOf } from '@/lib/activities';
 import ActivityChips from '@/components/ActivityChips';
 
 const USERNAME_RE = /^[A-Za-z0-9_-]{3,30}$/;
@@ -274,7 +274,7 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
             </div>
 
             <div className="space-y-2">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-gray-500">My activities</h3>
+              <h3 className="text-[13px] font-semibold text-gray-700">My activities</h3>
               <ActivityChips value={activities} onChange={setActivities} />
               <p className="text-xs text-gray-500">
                 The map and the feed only show these activities. Choose none (or &quot;All&quot;) to see
@@ -284,7 +284,7 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
 
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-medium uppercase tracking-wide text-gray-500">Favourites</h3>
+                <h3 className="text-[13px] font-semibold text-gray-700">Favourites</h3>
                 {likedSpots.length > 0 && (
                   <button onClick={onShowFavourites} className="text-xs font-medium text-sky-700 hover:underline">
                     Show favourites on the map
@@ -306,7 +306,7 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
                           onClick={() => onOpenSpot(s.id)}
                           className="min-w-0 truncate text-left font-medium text-sky-700 hover:underline"
                         >
-                          {activityOf(s.activity).emoji} {s.name}
+                          <Glyph name={s.activity ?? 'diving'} size={16} className="mr-1 inline align-[-3px]" /> {s.name}
                         </button>
                         <span className="shrink-0 text-xs text-gray-500">
                           {[
@@ -368,7 +368,7 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-gray-500">
+              <h3 className="text-[13px] font-semibold text-gray-700">
                 Public profile
               </h3>
               <label className="block text-sm">
@@ -424,7 +424,7 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
             </div>
 
             <div className="space-y-3 rounded border border-gray-200 bg-gray-50 p-3">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-gray-500">
+              <h3 className="text-[13px] font-semibold text-gray-700">
                 Private: only you and admins can see this
               </h3>
               <label className="block text-sm">

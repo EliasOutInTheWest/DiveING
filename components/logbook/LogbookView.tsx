@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import PlusPrompt from '@/components/billing/PlusPrompt';
@@ -202,7 +203,7 @@ export default function LogbookView() {
   if (!user) {
     return (
       <div className="dv-glass rounded-3xl p-6 text-center">
-        <div className="dv-title text-2xl">📓 Your logbook</div>
+        <div className="dv-title text-2xl">Your logbook</div>
         <p className="mt-2 text-sm text-gray-600">Log in (top right) to see your logbook.</p>
       </div>
     );
@@ -222,13 +223,13 @@ export default function LogbookView() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="dv-title text-3xl">📓 My logbook</h1>
+          <h1 className="dv-title text-3xl">My logbook</h1>
           <p className="mt-1 text-sm text-gray-600">Your private adventures. Only you can see this.</p>
         </div>
         <div className="flex gap-2">
           {entries.length > 0 && (
             <button onClick={exportCsv} className="rounded-full border border-gray-300 bg-gray-50 px-4 py-1.5 text-sm font-semibold hover:bg-gray-200">
-              ⬇ Export
+              Export
             </button>
           )}
           {canWrite && editing === null && (
@@ -241,7 +242,7 @@ export default function LogbookView() {
 
       {offlineCopy !== null && (
         <p className="mt-4 rounded-2xl bg-amber-500/15 px-4 py-3 text-sm text-amber-700">
-          📴 No connection. This is the copy saved on this device ({new Date(offlineCopy).toLocaleString()}). Adding or changing entries needs internet.
+          No connection. This is the copy saved on this device ({new Date(offlineCopy).toLocaleString()}). Adding or changing entries needs internet.
         </p>
       )}
       {state === 'error' && (
@@ -260,7 +261,7 @@ export default function LogbookView() {
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {statCards.map((c) => (
           <div key={c.label} className="dv-glass rounded-2xl px-4 py-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{c.label}</div>
+            <div className="text-[13px] font-semibold text-gray-700">{c.label}</div>
             <div className="dv-title text-xl">{c.value}</div>
           </div>
         ))}
@@ -268,16 +269,17 @@ export default function LogbookView() {
 
       {entries.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter by activity">
-          <button onClick={() => setFilter('all')} className={`rounded-full px-3 py-1 text-sm font-medium ${filter === 'all' ? 'dv-active' : 'text-white/80 hover:text-white'}`}>
+          <button onClick={() => setFilter('all')} className={`rounded-full px-3 py-1 text-sm font-medium ${filter === 'all' ? 'dv-active' : 'text-gray-700 hover:text-gray-900'}`}>
             All {entries.length}
           </button>
           {ACTIVITIES.filter((a) => counts[a.value]).map((a) => (
             <button
               key={a.value}
               onClick={() => setFilter(a.value)}
-              className={`rounded-full px-3 py-1 text-sm font-medium ${filter === a.value ? 'dv-active' : 'text-white/80 hover:text-white'}`}
+              aria-label={a.label}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${filter === a.value ? 'dv-active' : 'text-gray-700 hover:text-gray-900'}`}
             >
-              {a.emoji} {counts[a.value]}
+              <Glyph name={a.value} size={17} /> {counts[a.value]}
             </button>
           ))}
         </div>
@@ -296,7 +298,7 @@ export default function LogbookView() {
               <select value={form.activity} onChange={(e) => setForm({ ...form, activity: e.target.value })} className={`mt-1 ${input}`}>
                 {ACTIVITIES.map((a) => (
                   <option key={a.value} value={a.value}>
-                    {a.emoji} {a.label}
+                    {a.label}
                   </option>
                 ))}
               </select>
@@ -328,7 +330,7 @@ export default function LogbookView() {
                         }}
                         className="block w-full px-3 py-2 text-left text-sm text-gray-900 hover:bg-gray-100"
                       >
-                        📍 {sp.name}
+                        {sp.name}
                       </button>
                     </li>
                   ))}
@@ -371,7 +373,7 @@ export default function LogbookView() {
 
       {state === 'ok' && entries.length === 0 && editing === null && (
         <div className="dv-glass mt-4 rounded-3xl p-8 text-center">
-          <div className="text-4xl">📓</div>
+          <div className="flex justify-center"><Glyph name="contour" size={48} width={1.6} /></div>
           <p className="mt-2 text-sm text-gray-600">
             {canWrite ? 'Your logbook is empty. Write down your first adventure.' : 'Your logbook is empty.'}
           </p>
@@ -385,21 +387,21 @@ export default function LogbookView() {
 
       {groups.map((g) => (
         <section key={g.month} className="mt-6">
-          <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-500">{g.month}</h2>
+          <h2 className="mb-2 text-[13px] font-semibold text-gray-700">{g.month}</h2>
           <ul className="space-y-2">
             {g.items.map((e) => {
               const a = activityOf(e.activity);
               const chips = [
-                e.depth_m !== null ? `⬇ ${e.depth_m} m` : null,
-                e.duration_min !== null ? `⏱ ${fmtMinutes(e.duration_min)}` : null,
-                e.distance_km !== null ? `↔ ${e.distance_km} km` : null,
-                e.buddy ? `👥 ${e.buddy}` : null,
-              ].filter(Boolean) as string[];
+                e.depth_m !== null ? ['down', `${e.depth_m} m`] : null,
+                e.duration_min !== null ? ['clock', fmtMinutes(e.duration_min)] : null,
+                e.distance_km !== null ? ['distance', `${e.distance_km} km`] : null,
+                e.buddy ? ['people', e.buddy] : null,
+              ].filter(Boolean) as [string, string][];
               return (
                 <li key={e.id} className="dv-glass rounded-2xl p-4">
                   <div className="flex items-start gap-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-xl" style={{ background: a.color + '33' }}>
-                      {a.emoji}
+                      <Glyph name={a.value} size={22} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -407,15 +409,15 @@ export default function LogbookView() {
                         <span className="text-xs text-gray-500">{dayLabel(e.entry_date)}</span>
                       </div>
                       {e.place && (
-                        <p className="text-xs text-gray-600">
-                          📍 {e.place}
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-600">
+                          <Glyph name="pin" size={13} /> {e.place}
                         </p>
                       )}
                       {chips.length > 0 && (
                         <p className="mt-1.5 flex flex-wrap gap-1.5">
-                          {chips.map((c) => (
-                            <span key={c} className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-gray-700">
-                              {c}
+                          {chips.map(([icon, text]) => (
+                            <span key={icon} className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium">
+                              <Glyph name={icon} size={13} width={2.4} /> {text}
                             </span>
                           ))}
                         </p>

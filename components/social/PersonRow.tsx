@@ -1,5 +1,6 @@
 'use client';
 
+import Glyph from '@/components/Glyph';
 import Link from 'next/link';
 import { useState } from 'react';
 import { activityOf } from '@/lib/activities';
@@ -39,7 +40,7 @@ export default function PersonRow({ person, onNavigate }: { person: Person; onNa
             <span className="mt-1 flex gap-1" aria-label="Favourite activities">
               {acts.map((a) => (
                 <span key={a} title={activityOf(a).label} className="text-sm">
-                  {activityOf(a).emoji}
+                  <Glyph name={a} size={16} />
                 </span>
               ))}
             </span>
