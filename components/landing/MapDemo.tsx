@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import Glyph from '@/components/Glyph';
 import { ACTIVITIES, activityOf, deepColor, GROUPS, type ActivityGroup } from '@/lib/activities';
-import { useInView, usePrefersReducedMotion } from '@/components/landing/hooks';
+import { useInView } from '@/components/landing/hooks';
 
 // Example spots on a drawn map (800 x 520, tools/art/extras.mjs). Nothing here comes from the database.
 // In this order they come and go while everything is shown.
@@ -55,12 +55,11 @@ export default function MapDemo() {
   const [group, setGroup] = useState<ActivityGroup | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [ref, seen] = useInView<HTMLDivElement>(0.3);
-  const reduced = usePrefersReducedMotion();
   const [there, setThere] = useState<number[]>(FIRST);
 
   const all = !group && chosen.length === 0;
   useEffect(() => {
-    if (!all || !seen || reduced) return;
+    if (!all || !seen) return;
     const el = ref.current;
     let next = SHOWN;
     setThere(FIRST);
@@ -71,7 +70,7 @@ export default function MapDemo() {
       setThere((t) => (t.includes(i) ? t : arrive(i, t)));
     }, STEP_MS);
     return () => window.clearInterval(id);
-  }, [all, seen, reduced, ref]);
+  }, [all, seen, ref]);
 
   const visible = useMemo(
     () => PINS.map((p, i) => (chosen.length > 0 ? chosen.includes(p.act) : group ? activityOf(p.act).group === group : there.includes(i))),
@@ -139,16 +138,14 @@ export default function MapDemo() {
           <svg viewBox="0 0 800 520">
             <path d={ROUTE} pathLength={100} className="lp-route-line" />
             <path d={ROUTE} className="lp-route-dots" />
-            {!reduced && (
-              <g>
-                <g transform="translate(-1 -3)">
-                  <path d="M-17 -2 H15 Q13 8 7 9 H-11 Q-16 7 -17 -2 Z" fill="#fff" stroke="#0b3a56" strokeWidth="1.6" strokeLinejoin="round" />
-                  <path d="M-16 1.6 H14" stroke="#0369a1" strokeWidth="3" />
-                  <path d="M-8 -2.6 L-5 -11 H5 L8 -2.6 Z" fill="#f97316" stroke="#0b3a56" strokeWidth="1.4" strokeLinejoin="round" />
-                </g>
-                <animateMotion dur="7s" repeatCount="indefinite" path={ROUTE} calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.5 1" />
+            <g>
+              <g transform="translate(-1 -3)">
+                <path d="M-17 -2 H15 Q13 8 7 9 H-11 Q-16 7 -17 -2 Z" fill="#fff" stroke="#0b3a56" strokeWidth="1.6" strokeLinejoin="round" />
+                <path d="M-16 1.6 H14" stroke="#0369a1" strokeWidth="3" />
+                <path d="M-8 -2.6 L-5 -11 H5 L8 -2.6 Z" fill="#f97316" stroke="#0b3a56" strokeWidth="1.4" strokeLinejoin="round" />
               </g>
-            )}
+              <animateMotion dur="7s" repeatCount="indefinite" path={ROUTE} calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.5 1" />
+            </g>
           </svg>
         </div>
         <span className="lp-harbour" style={pos(388, 299)}>

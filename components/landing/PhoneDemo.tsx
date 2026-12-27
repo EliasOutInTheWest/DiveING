@@ -5,7 +5,6 @@ import Glyph from '@/components/Glyph';
 import Heart from '@/components/Heart';
 import WorldScene, { FOCUS } from '@/components/landing/WorldScene';
 import { activityOf } from '@/lib/activities';
-import { usePrefersReducedMotion } from '@/components/landing/hooks';
 
 // Example posts for the phone preview. Nothing here comes from the database.
 const POSTS = [
@@ -21,7 +20,6 @@ const POSTS = [
 const SLIDE_MS = 3800;
 
 export default function PhoneDemo() {
-  const reduced = usePrefersReducedMotion();
   const [index, setIndex] = useState(0);
   const [live, setLive] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -35,10 +33,10 @@ export default function PhoneDemo() {
   }, []);
 
   useEffect(() => {
-    if (reduced || !live) return;
+    if (!live) return;
     const t = window.setTimeout(() => setIndex((v) => (v + 1) % POSTS.length), SLIDE_MS);
     return () => window.clearTimeout(t);
-  }, [index, reduced, live]);
+  }, [index, live]);
 
   const post = POSTS[index];
   return (

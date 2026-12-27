@@ -1,4 +1,5 @@
 /* =========================================================
+   The start page always moves, also when the device asks for less motion (Reduce Motion).
    The opening scene. Classes: hs- (the landscape), ac- (the figures), lp- (the words)
    --u is the size of one scene unit in pixels, see Hero.tsx
    ========================================================= */
@@ -575,26 +576,6 @@
   animation: lp-wheel 1.8s ease-in-out infinite;
 }
 
-/* only shown when the system asks for less motion. The negative margin keeps the landscape where it is. */
-.lp-motion {
-  pointer-events: auto; /* the text block lets taps through to the pins */
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: max-content;
-  height: 44px;
-  margin: 12px 0 -56px;
-  padding: 0 18px 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 999px;
-  background: rgba(10, 34, 52, 0.72);
-  color: #fff;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 /* ---------- movement ---------- */
 @keyframes hs-twinkle { from { opacity: 0.25; } to { opacity: 0.95; } }
 @keyframes hs-shoot { 0% { opacity: 0; transform: translateX(0); } 1.5% { opacity: 1; } 6%, 100% { opacity: 0; transform: translateX(-460px); } }
@@ -663,9 +644,4 @@
 }
 @media (max-width: 860px) and (max-height: 480px) {
   .lp-h1 { font-size: 5rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-motion='on']) .hs-birds { opacity: 1; }
-  html:not([data-motion='on']) .hs-tint, html:not([data-motion='on']) .lp-stem i, html:not([data-motion='on']) .lp-ing, html:not([data-motion='on']) .lp-h1-row, html:not([data-motion='on']) .hs-card, html:not([data-motion='on']) .hs-pin, html:not([data-motion='on']) .hs-pin-body, html:not([data-motion='on']) .hs-prop { transition: none !important; animation: none !important; }
-  html:not([data-motion='on']) .hs-tint[data-is='out'] { opacity: 0; }
 }

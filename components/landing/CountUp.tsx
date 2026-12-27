@@ -1,17 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useInView, usePrefersReducedMotion } from '@/components/landing/hooks';
+import { useInView } from '@/components/landing/hooks';
 
 // Number that counts up once it is on screen
 export default function CountUp({ value, duration = 1600 }: { value: number; duration?: number }) {
   const [ref, seen] = useInView<HTMLSpanElement>(0.4);
-  const reduced = usePrefersReducedMotion();
   const [shown, setShown] = useState(0);
 
   useEffect(() => {
     if (!seen) return;
-    if (reduced || value === 0) {
+    if (value === 0) {
       setShown(value);
       return;
     }
@@ -25,7 +24,7 @@ export default function CountUp({ value, duration = 1600 }: { value: number; dur
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [seen, reduced, value, duration]);
+  }, [seen, value, duration]);
 
   return (
     <span ref={ref} aria-label={String(value)}>

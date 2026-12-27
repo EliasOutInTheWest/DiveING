@@ -1,7 +1,7 @@
 /* =========================================================
    DiveING start page. Every class starts with "lp-".
    Parts: tokens, nav, hero, marquee, worlds, map demo, phone demo,
-          facts, stats, call to action, footer, gauge, reduced motion
+          facts, stats, call to action, footer, gauge
    ========================================================= */
 
 /* the accent colour glides from one activity to the next */
@@ -1173,20 +1173,6 @@
   .lp-facts { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* =========================================================
-   REDUCED MOTION: everything stands still and is visible
-   ========================================================= */
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-motion='on']) .lp-page *,
-  html:not([data-motion='on']) .lp-page *::before,
-  html:not([data-motion='on']) .lp-page *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
-  }
-  html:not([data-motion='on']) .lp-reveal { opacity: 1 !important; transform: none !important; }
-  html:not([data-motion='on']) .hs-bike { opacity: 1; }
-}
 
 /* ---------- gear tools: checklist + weight calculator ---------- */
 .lp-gt { max-width: none; }

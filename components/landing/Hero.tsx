@@ -7,8 +7,6 @@ import { ACTIVITIES, activityOf } from '@/lib/activities';
 import { Flame, Orca } from '@/components/landing/Actors';
 import { Sport } from '@/components/landing/Sports';
 import { arrive, FIRST, HERO_SPORTS, skyColor, type Layer } from '@/components/landing/heroSports';
-import { usePrefersReducedMotion } from '@/components/landing/hooks';
-import MotionButton from '@/components/landing/MotionButton';
 import { createSea } from '@/components/landing/sea';
 
 // ---------------------------------------------------------------------------
@@ -63,7 +61,6 @@ function Art({ name, high, base }: { name: string; high: number; base: number })
 }
 
 export default function Hero() {
-  const reduced = usePrefersReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const frontRef = useRef<HTMLDivElement>(null);
@@ -90,14 +87,13 @@ export default function Hero() {
 
   // the next sport arrives every few seconds (a click on a pin pauses this for a while)
   useEffect(() => {
-    if (reduced) return;
     const id = window.setInterval(() => {
       if (Date.now() < pausedUntil.current || document.hidden || window.scrollY > window.innerHeight) return;
       turn.current = (turn.current + 1) % SCENES.length;
       go(turn.current);
     }, STEP_MS);
     return () => window.clearInterval(id);
-  }, [reduced]);
+  }, []);
 
   // the one loop of the scene
   useEffect(() => {
@@ -179,15 +175,8 @@ export default function Hero() {
     measure();
     const size = new ResizeObserver(() => {
       measure();
-      if (reduced) draw(4000);
     });
     size.observe(hero);
-
-    if (reduced) {
-      sea?.settle(4);
-      draw(4000);
-      return () => size.disconnect();
-    }
 
     sea?.settle(performance.now() / 1000);
     const look = new IntersectionObserver(
@@ -223,7 +212,7 @@ export default function Hero() {
       hero.removeEventListener('pointerleave', leave);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [reduced]);
+  }, []);
 
   const isThere = (i: number) => there.includes(i);
   const hasOne = (...values: string[]) => there.some((i) => values.includes(SCENES[i].value)); // for the dots on the trail and on the rope
@@ -410,8 +399,6 @@ export default function Hero() {
             Show on the map
           </Link>
         </p>
-
-        <MotionButton />
 
         <a href="#worlds" className="lp-cue">
           <span>Scroll to dive</span>
