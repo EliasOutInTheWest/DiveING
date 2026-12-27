@@ -34,7 +34,7 @@ import AuthProvider, { useAuth } from '@/components/AuthProvider';
 import { DirtyProvider, useDirty } from '@/components/DirtyContext';
 import { DEPTH_LEGEND_GRADIENT, DEPTH_STOPS } from '@/lib/depth';
 import ActivityChips from '@/components/ActivityChips';
-import { ACTIVITY_VALUES, activityOf } from '@/lib/activities';
+import { ACTIVITY_VALUES, activityOf, isWaterSport } from '@/lib/activities';
 import { loadDraft } from '@/lib/drafts';
 
 // The provider makes "who is logged in" available to everything inside
@@ -314,6 +314,9 @@ function MapView() {
     [spots, activities]
   );
   const showDepthFilter = activities.length === 0 || activities.includes('diving');
+  // currents belong to water sports: hidden when somebody only looks at tennis courts or trails
+  const showCurrent = activities.length === 0 || activities.some(isWaterSport);
+  const shownOverlay: Overlay = overlay === 'current' && !showCurrent ? 'none' : overlay;
   const hasUnknownCountry = useMemo(
     () => spots.some((s) => !s.country_code) || schools.some((s) => !s.country_code),
     [spots, schools]
@@ -470,7 +473,7 @@ function MapView() {
         terrain3d={view3d && mode.type === 'idle'}
         look={look}
         fish={fish}
-        overlay={overlay}
+        overlay={shownOverlay}
         depthLines={depthLines && showDepthFilter}
         places={places && mode.type === 'idle' ? activities : null}
         onPlace={handlePlace}
@@ -600,9 +603,10 @@ function MapView() {
           </div>
         )}
         <MapSettings
-          value={{ look, fish, places, depth: depthMap, depthLines, view3d, overlay, windHour }}
+          value={{ look, fish, places, depth: depthMap, depthLines, view3d, overlay: shownOverlay, windHour }}
           onChange={changeSettings}
           showDepth={showDepthFilter}
+          showCurrent={showCurrent}
         />
       </div>
 

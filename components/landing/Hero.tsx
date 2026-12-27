@@ -1,17 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Glyph from '@/components/Glyph';
-import { activityOf } from '@/lib/activities';
-import { DiveBoat, Flame, Kayak, Orca } from '@/components/landing/Actors';
+import { ACTIVITIES, activityOf } from '@/lib/activities';
+import { Flame, Orca } from '@/components/landing/Actors';
+import { Sport } from '@/components/landing/Sports';
+import { arrive, FIRST, HERO_SPORTS, skyColor, type Layer } from '@/components/landing/heroSports';
+import '@/components/landing/sports.css';
 import { usePrefersReducedMotion } from '@/components/landing/hooks';
 import { createSea } from '@/components/landing/sea';
 
 // ---------------------------------------------------------------------------
 // One landscape, cut in half: mountains above the waterline, the sea below.
-// Every activity has a pin in it. The headline stem (Div, Hik, Camp ...) follows the pin
-// that is active, and a click on a pin makes it the active one.
+// The sports come and go in it, a few at a time, each with a pin and a little scene. The headline stem
+// (Div, Hik, Tennis ...) follows the pin that is active, and a click on a pin makes it the active one.
 //
 // How it stays smooth: the landscape is a stack of finished drawings (public/art, made by tools/art), and
 // only whole layers are moved, which the graphics chip does. One loop (below) moves the layers, the dot on
@@ -19,24 +22,15 @@ import { createSea } from '@/components/landing/sea';
 //
 // Scene units: the landscape is 2000 units wide, "x" counts from the left and "y" from the waterline up.
 // The CSS variable --u says how many pixels one unit is.
+// Which sport stands where, and in which order they come: heroSports.ts. How they look: Sports.tsx.
 // ---------------------------------------------------------------------------
 
-type Scene = { value: string; stem: string; w: number; blurb: string; pin: { x: number; y: number }; card: { title: string; meta: string }; look?: number };
-
-// look: what a phone puts in the middle of the screen (normally the pin itself)
-// w: width of the stem in em (measured from the font), so "ING" always sits right next to the word
-const SCENES: Scene[] = [
-  { value: 'diving', stem: 'Div', w: 1.25, blurb: 'Reefs, wrecks and walls, and the boat ride from the school to the spot.', pin: { x: 566, y: -52 }, look: 948, card: { title: 'Easy Reef', meta: '12 m deep, beginner friendly' } },
-  { value: 'hiking', stem: 'Hik', w: 1.277, blurb: 'Summits, viewpoints and waterfalls, rated by the people who walked up.', pin: { x: 1337, y: 579 }, card: { title: 'Summit Trail', meta: '8.4 km, 640 m climb' } },
-  { value: 'camping', stem: 'Camp', w: 2.428, blurb: 'Campsites and huts with reviews, so you know the ground before you pitch.', pin: { x: 284, y: 112 }, card: { title: 'Pine Camp', meta: 'Lakeside, 12 pitches' } },
-  { value: 'biking', stem: 'Bik', w: 1.248, blurb: 'Trails and bike parks, plus shops that rent you a bike for the day.', pin: { x: 1706, y: 66 }, card: { title: 'Ridge Loop', meta: '14 km, flowy descent' } },
-  { value: 'climbing', stem: 'Climb', w: 2.31, blurb: 'Crags and gyms, with the grade and the people to climb with.', pin: { x: 1584, y: 466 }, card: { title: 'Granite Crag', meta: '40 routes, 5a to 7b' } },
-  { value: 'paddling', stem: 'Paddl', w: 2.29, blurb: 'Put-ins and quiet bays for kayaks, canoes and boards.', pin: { x: 1176, y: 42 }, card: { title: 'Calm Bay', meta: 'Sheltered, kayak friendly' } },
-];
+const SCENES = HERO_SPORTS;
+const STEP_MS = 3600; // a new sport arrives this often
 
 // the bike trail on the right hill (x, height above the water)
 const TRAIL: [number, number][] = [
-  [1322, 10], [1400, 34], [1480, 56], [1560, 64], [1640, 58], [1706, 58], [1780, 74], [1860, 92], [1930, 96], [2006, 92],
+  [1312, 12], [1390, 50], [1470, 66], [1560, 70], [1640, 60], [1706, 58], [1780, 74], [1860, 92], [1930, 96], [2006, 92],
 ];
 function onTrail(p: number) {
   const f = Math.max(0, Math.min(0.9999, p)) * (TRAIL.length - 1);
@@ -75,9 +69,10 @@ export default function Hero() {
   const frontRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bikeRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-  const [last, setLast] = useState(-1);
+  // now: the active sport, last: the one before it (its word is just leaving), there: everybody in the landscape
+  const [{ now: active, last, there }, setCast] = useState({ now: 0, last: -1, there: FIRST });
   const activeRef = useRef(0);
+  const turn = useRef(0); // how far the round through all sports has come
   const pausedUntil = useRef(0);
 
   const scene = SCENES[active];
@@ -85,22 +80,22 @@ export default function Hero() {
 
   function go(i: number) {
     if (i === activeRef.current) return;
-    setLast(activeRef.current);
     activeRef.current = i;
-    setActive(i);
+    setCast((c) => ({ now: i, last: c.now, there: c.there.includes(i) ? c.there : arrive(i, c.there) }));
   }
   function select(i: number) {
     pausedUntil.current = Date.now() + 12000;
     go(i);
   }
 
-  // switch to the next activity every few seconds (a click on a pin pauses this for a while)
+  // the next sport arrives every few seconds (a click on a pin pauses this for a while)
   useEffect(() => {
     if (reduced) return;
     const id = window.setInterval(() => {
       if (Date.now() < pausedUntil.current || document.hidden || window.scrollY > window.innerHeight) return;
-      go((activeRef.current + 1) % SCENES.length);
-    }, 4200);
+      turn.current = (turn.current + 1) % SCENES.length;
+      go(turn.current);
+    }, STEP_MS);
     return () => window.clearInterval(id);
   }, [reduced]);
 
@@ -136,7 +131,7 @@ export default function Hero() {
       const half = (2000 * unit - vw) / 2;
       if (2000 * unit <= vw || vw > 900) return 0;
       const now = SCENES[activeRef.current];
-      const x = (now.look ?? now.pin.x) * unit;
+      const x = now.pin.x * unit;
       return Math.max(-half, Math.min(half, half + vw / 2 - x));
     };
     const measure = () => {
@@ -198,6 +193,7 @@ export default function Hero() {
     const look = new IntersectionObserver(
       ([e]) => {
         visible = e.isIntersecting;
+        hero.dataset.live = visible ? '1' : '0'; // the little scenes stand still off screen
         if (visible && !raf) {
           before = 0;
           raf = requestAnimationFrame(loop);
@@ -229,7 +225,8 @@ export default function Hero() {
     };
   }, [reduced]);
 
-  const pin = (i: number, extra?: ReactNode) => {
+  const isThere = (i: number) => there.includes(i);
+  const pin = (i: number) => {
     const s = SCENES[i];
     const a = activityOf(s.value);
     return (
@@ -238,13 +235,14 @@ export default function Hero() {
         type="button"
         className="hs-pin"
         data-on={i === active}
-        data-side={s.pin.x > 1500 ? 'left' : 'right'}
-        style={css({ '--x': s.pin.x, '--y': s.pin.y, '--c': a.color, '--i': i })}
+        data-there={isThere(i)}
+        data-side={s.pin.x > 1450 ? 'left' : 'right'}
+        style={css({ '--x': s.pin.x, '--y': s.pin.y, '--c': a.color, '--i': there.indexOf(i), ...(s.card_y !== undefined ? { '--card': `${s.card_y}px` } : {}) })}
         aria-pressed={i === active}
         aria-label={`Show ${a.label.toLowerCase()}`}
         onClick={() => select(i)}
       >
-        <i className="hs-pulse" />
+        {!s.art && <i className="hs-pulse" />}
         <span className="hs-pin-body">
           <svg viewBox="0 0 48 60" aria-hidden="true">
             <path d="M24 58 C17 46 3 37 3 23.5 A21 21 0 1 1 45 23.5 C45 37 31 46 24 58 Z" fill="var(--c)" stroke="#fff" strokeWidth="3" />
@@ -257,18 +255,32 @@ export default function Hero() {
           <span>{s.card.meta}</span>
           <em>Example</em>
         </span>
-        {extra}
       </button>
     );
   };
+  // everything that belongs to one layer of the landscape: first the little scenes, then the pins
+  const sports = (layer: Layer) => (
+    <>
+      {SCENES.map(
+        (s, i) =>
+          s.art &&
+          (s.artLayer ?? s.layer) === layer && (
+            <span key={s.value} className="hs-prop" data-there={isThere(i)} style={css({ '--x': s.art.x, '--y': s.art.y, '--s': s.art.s ?? 1 })} aria-hidden="true">
+              <Sport value={s.value} />
+            </span>
+          )
+      )}
+      {SCENES.map((s, i) => s.layer === layer && pin(i))}
+    </>
+  );
 
   return (
     <section ref={heroRef} className="lp-hero" style={css({ '--accent': activity.color })}>
       {/* ---------- the landscape ---------- */}
       <div className="hs-sky" aria-hidden="true">
-        {SCENES.map((s, i) => (
-          <i key={s.value} className="hs-tint" data-on={i === active} style={css({ '--c': activityOf(s.value).color })} />
-        ))}
+        {[last, active].map(
+          (i) => i >= 0 && <i key={SCENES[i].value} className="hs-tint" data-is={i === active ? 'in' : 'out'} style={css({ '--c': activityOf(SCENES[i].value).color })} />
+        )}
         {STARS.map((group, i) => (
           <svg key={i} className="hs-stars" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMin slice" style={css({ '--d': `${-i * 2.3}s` })}>
             {group.map((p, j) => (
@@ -312,18 +324,13 @@ export default function Hero() {
             </svg>
           </span>
           <i className="hs-dot hs-climber" style={at(1578, 290)} aria-hidden="true" />
-          {pin(1)}
-          {pin(4)}
+          {sports('peaks')}
         </div>
         <div className="hs-lake" aria-hidden="true" />
         <div className="hs-layer" data-m="12" data-s="0">
-          <span className="hs-kayak" style={at(1176, 1)} aria-hidden="true">
-            <Kayak />
-          </span>
-          <span className="hs-boat" style={at(905, -7)} aria-hidden="true">
-            <DiveBoat />
-          </span>
-          {pin(5)}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="hs-island" src="/art/island.svg" alt="" decoding="async" style={at(1010, -6)} />
+          {sports('lake')}
         </div>
         <div className="hs-layer hs-rise" data-m="14" data-s="0" style={css({ '--r': 3 })}>
           <Art name="shore" high={230} base={-4} />
@@ -336,8 +343,7 @@ export default function Hero() {
               <i className="hs-dot" />
             </div>
           </div>
-          {pin(2)}
-          {pin(3)}
+          {sports('shore')}
         </div>
         <div className="hs-sea" aria-hidden="true" />
         <div className="hs-layer hs-under" data-m="8" data-s="0" aria-hidden="true">
@@ -358,33 +364,38 @@ export default function Hero() {
         <span className="hs-swim hs-calf" style={at(790, -370)} aria-hidden="true">
           <Orca />
         </span>
-        {pin(0)}
+        {sports('front')}
       </div>
       <div className="lp-waterline" data-waterline="" aria-hidden="true" />
 
       {/* ---------- the words ---------- */}
       <div className="lp-hero-text">
-        <h1 className="lp-h1" aria-label="Diving, hiking, camping, biking, climbing and paddling">
-          <span className="lp-h1-row" aria-hidden="true" style={css({ '--w': scene.w })}>
-            {SCENES.map((s, i) => (
-              <span key={s.value} className="lp-stem" data-is={i === active ? 'in' : i === last ? 'out' : 'off'} style={{ color: activityOf(s.value).color }}>
-                {s.stem.split('').map((ch, k) => (
-                  <i key={k} style={css({ '--k': k })}>
-                    {ch}
-                  </i>
-                ))}
-              </span>
-            ))}
-            <span className="lp-ing">ING</span>
+        <h1 className="lp-h1" aria-label="Diving, hiking, camping, tennis, volleyball and many more sports">
+          <span className="lp-h1-row" aria-hidden="true" style={css({ '--w': scene.w, '--ing': scene.plain ? 0.03 : 1.47 })}>
+            {[last, active].map(
+              (i) =>
+                i >= 0 && (
+                  <span key={SCENES[i].value} className="lp-stem" data-is={last < 0 ? 'first' : i === active ? 'in' : 'out'} style={{ color: skyColor(activityOf(SCENES[i].value).color) }}>
+                    {SCENES[i].stem.split('').map((ch, k) => (
+                      <i key={k} style={css({ '--k': k })}>
+                        {ch === ' ' ? '\u00a0' : ch}
+                      </i>
+                    ))}
+                  </span>
+                )
+            )}
+            <span className="lp-ing" data-off={!!scene.plain}>
+              ING
+            </span>
           </span>
         </h1>
 
         <p className="lp-lede">
-          One map for diving, hiking, camping, tennis, volleyball and 20 more sports. <span>Pick your favourites and see only those.</span>
+          One map for diving, hiking, camping, tennis, volleyball and {ACTIVITIES.length - 5} more sports. <span>Pick your favourites and see only those.</span>
         </p>
 
         <div className="lp-cta-row">
-          <Link href={`/map?activity=${scene.value}`} className="lp-btn lp-btn-primary">
+          <Link href="/map" className="lp-btn lp-btn-primary">
             Open the map
           </Link>
           <Link href="/feed" className="lp-btn lp-btn-ghost">
@@ -392,8 +403,11 @@ export default function Hero() {
           </Link>
         </div>
 
-        <p key={scene.value} className="lp-blurb" aria-live="polite">
-          <strong style={{ color: `color-mix(in srgb, ${activity.color} 62%, #fff)` }}>{activity.label}.</strong> {scene.blurb}
+        <p key={scene.value} className="lp-blurb">
+          <strong style={{ color: skyColor(activity.color) }}>{activity.label}.</strong> {scene.blurb}{' '}
+          <Link href={`/map?activity=${scene.value}`} aria-label={`Show ${activity.label.toLowerCase()} on the map`}>
+            Show on the map
+          </Link>
         </p>
 
         <a href="#worlds" className="lp-cue">

@@ -1,5 +1,5 @@
 // The preview map (800 x 520) and the shop by the lake (1200 x 900)
-import { Picture, fir, random } from './kit.mjs';
+import { Picture, f1, fir, random } from './kit.mjs';
 
 // makes a rough outline look like a real coast: every edge is split a few times and pushed sideways
 function coast(pts, r, rounds = 3, amount = 0.17, closed = true) {
@@ -81,15 +81,79 @@ export function map() {
   };
   wood(476, 330, 550, 364, 8);
   wood(590, 440, 740, 496, 22);
-  wood(530, 430, 556, 480, 5);
+  wood(552, 436, 576, 480, 4);
   wood(752, 290, 790, 350, 7);
   wood(460, 30, 500, 130, 7);
   wood(122, 82, 172, 128, 7);
   wood(70, 246, 104, 290, 5);
   wood(204, 440, 240, 480, 5);
-  wood(480, 500, 580, 515, 6);
+  wood(560, 500, 640, 515, 5);
   wood(740, 160, 790, 206, 6);
   trees.sort((a, b) => a[1] - b[1]).forEach(([x, y]) => g.at(x, y, 1, fir(17 + r() * 7, '#3f8a4c', '#6cb35f', r, 'left', '#7a4d2b')));
+  // courts, fields and greens
+  const court = (x, y, rot, w, h, rim, fill, draw) =>
+    g.at(x, y, 1, (p) => {
+      p.bar(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 2.5, rim);
+      p.bar(-w / 2, -h / 2, w, h, 1, fill);
+      draw(p, w, h);
+    }, rot);
+  const box = (p, x, y, w, h, c = '#ffffff', s = 1.1) => p.add(`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" fill="none" stroke="${c}" stroke-width="${s}"/>`);
+  const tennis = (p, w, h) => {
+    box(p, -w / 2 + 2.5, -h / 2 + 2, w - 5, h - 4);
+    p.line([[0, -h / 2], [0, h / 2]], '#ffffff', 1.6, { t: 0 });
+    p.line([[-w * 0.24, 0], [w * 0.24, 0]], '#ffffff', 1, { t: 0 });
+  };
+  court(520, 466, -8, 32, 17, '#2f9a78', '#2a72cf', tennis);
+  court(526, 490, -8, 32, 17, '#2f9a78', '#2a72cf', tennis);
+  court(628, 306, 12, 58, 34, '#6fbf6a', '#4faf5f', (p, w, h) => {
+    for (let i = 0; i < 3; i++) p.bar(-w / 2 + 5 + i * 19, -h / 2, 9.5, h, 0, '#5fc06e');
+    box(p, -w / 2 + 2, -h / 2 + 2, w - 4, h - 4);
+    p.line([[0, -h / 2 + 2], [0, h / 2 - 2]], '#ffffff', 1.1, { t: 0 });
+    p.add('<circle r="5.5" fill="none" stroke="#ffffff" stroke-width="1.1"/>');
+    box(p, -w / 2 + 2, -6, 7, 12);
+    box(p, w / 2 - 9, -6, 7, 12);
+  });
+  court(422, 356, 74, 26, 14, '#f6e3ae', '#f1d08a', (p, w, h) => {
+    box(p, -w / 2 + 1.5, -h / 2 + 1.5, w - 3, h - 3, '#2466bf', 1.2);
+    p.line([[0, -h / 2 - 2], [0, h / 2 + 2]], '#ffffff', 1.6, { t: 0 });
+  });
+  court(500, 306, 8, 24, 16, '#c96a3c', '#e98a5b', (p, w, h) => {
+    box(p, -w / 2 + 1.5, -h / 2 + 1.5, w - 3, h - 3);
+    p.line([[0, -h / 2 + 1.5], [0, h / 2 - 1.5]], '#ffffff', 1, { t: 0 });
+    p.add('<circle r="3" fill="none" stroke="#ffffff" stroke-width="1"/>');
+  });
+  // running track
+  g.at(736, 196, 1, (p) => {
+    p.bar(-30, -17, 60, 34, 17, '#d9623f');
+    box(p, -26, -13, 52, 26, '#f6c9b4', 0.9);
+    p.out[p.out.length - 1] = p.out[p.out.length - 1].replace('<rect ', '<rect rx="13" ');
+    p.bar(-21, -8.5, 42, 17, 8.5, '#6cbf66');
+  }, -6);
+  // baseball diamond
+  g.at(552, 180, 1, (p) => {
+    p.add('<path fill="#6cbf66" d="M0 17L-23 -6A32 32 0 0 1 23 -6Z"/>');
+    p.add('<path fill="#e2ab6d" d="M0 17L-13 4L0 -9L13 4Z"/>');
+    p.add('<path fill="#6cbf66" d="M0 10.500L-6.500 4L0 -2.500L6.500 4Z"/>');
+    for (const [x, y] of [[0, 14], [-10, 4], [0, -6], [10, 4]]) p.bar(x - 1.5, y - 1.5, 3, 3, 0, '#ffffff');
+  });
+  // golf: a fairway with a green, sand and a flag
+  g.blob([[640, 408], [668, 398], [700, 408], [728, 404], [742, 418], [716, 430], [682, 424], [652, 430]], '#7fcf77');
+  g.oval(724, 416, 13, 7.5, '#a8e29a');
+  g.oval(664, 414, 8, 4, '#f1d596');
+  g.oval(694, 420, 6, 3, '#f1d596');
+  g.line([[726, 416], [726, 398]], '#ffffff', 1.8, { t: 0 });
+  g.poly([[726, 398], [738, 402], [726, 406]], '#e5484d');
+  // pool and ice rink in the town
+  g.at(486, 330, 1, (p) => {
+    p.bar(-13, -8, 26, 16, 3, '#fff7e4');
+    p.bar(-10.5, -5.500, 21, 11, 1.5, '#38bdf8');
+    for (const y of [-2, 1.5]) p.line([[-9, y], [9, y]], '#ffffff', 0.9, { t: 0 });
+  }, 8);
+  g.at(536, 284, 1, (p) => {
+    p.bar(-15, -9, 30, 18, 9, '#e5484d');
+    p.bar(-13, -7, 26, 14, 7, '#f3fcff');
+    p.line([[0, -7], [0, 7]], '#e5484d', 1, { t: 0 });
+  }, -4);
   // the harbour town
   for (const [x, y, c] of [[412, 280, '#ef6a4c'], [428, 286, '#f0a04b'], [416, 318, '#e5484d'], [434, 316, '#ef6a4c'], [462, 284, '#f0a04b'], [468, 316, '#ef6a4c'], [486, 292, '#e5484d'], [448, 332, '#f0a04b']])
     g.at(x, y, 1, (p) => {

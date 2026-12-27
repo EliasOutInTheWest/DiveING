@@ -6,8 +6,10 @@ import { font } from "@/components/theme/font";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // for the picture that chats show next to a link (app/opengraph-image.jpg)
+  metadataBase: new URL(/^https?:\/\//.test(process.env.NEXT_PUBLIC_SITE_URL ?? "") ? process.env.NEXT_PUBLIC_SITE_URL! : "https://dive-ing-v1.vercel.app"),
   title: { default: "DiveING – Adventure Map", template: "%s" },
-  description: "Dive, hike, camp, bike, climb and paddle: spots, schools, photos and buddies on one map.",
+  description: "Diving, hiking, camping, tennis, volleyball and more: spots, courts, schools, photos and buddies on one map.",
   applicationName: "DiveING",
   appleWebApp: { capable: true, title: "DiveING", statusBarStyle: "black" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },

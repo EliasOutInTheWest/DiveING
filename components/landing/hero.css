@@ -30,16 +30,15 @@
     #0b1f33 calc(var(--u) * 780)
   );
 }
-/* the colour of the activity breathes into the sky: six ready-made tints that fade over each other */
+/* the colour of the activity breathes into the sky: the new one fades in while the old one fades out */
 .hs-tint {
   position: absolute;
   inset: 0;
   background: radial-gradient(62% 58% at 16% 6%, color-mix(in srgb, var(--c) 46%, transparent), transparent 72%);
-  opacity: 0;
-  transition: opacity 1.6s ease;
+  animation: hs-tint-in 1.6s ease backwards;
 }
-.hs-tint[data-on='true'] {
-  opacity: 1;
+.hs-tint[data-is='out'] {
+  animation: hs-tint-out 1.6s ease forwards;
 }
 .hs-stars {
   position: absolute;
@@ -188,8 +187,6 @@
 /* ---------- figures in the landscape: x/y is the point they stand on ---------- */
 .hs-flag,
 .hs-climber,
-.hs-kayak,
-.hs-boat,
 .hs-fire,
 .hs-swim {
   position: absolute;
@@ -205,8 +202,6 @@
 }
 .hs-flag { width: calc(var(--u) * 26); margin-left: calc(var(--u) * -2.6); }
 .hs-flag svg { display: block; width: 100%; overflow: visible; }
-.hs-kayak { width: calc(var(--u) * 84); margin-left: calc(var(--u) * -42); animation: hs-paddle-by 26s ease-in-out infinite alternate; }
-.hs-boat { width: calc(var(--u) * 136); margin-left: calc(var(--u) * -68); animation: hs-bob 5.4s ease-in-out infinite alternate; transform-origin: 50% 85%; }
 .hs-fire { width: calc(var(--u) * 19); margin-left: calc(var(--u) * -9.5); }
 .hs-fire::before {
   content: '';
@@ -217,6 +212,32 @@
   animation: hs-flicker 2.2s ease-in-out infinite;
 }
 .hs-fire svg { position: relative; }
+/* the scene of a sport (Sports.tsx, 200 x 130 units, it stands on 100/100): grows out of the ground and sinks back */
+.hs-prop {
+  position: absolute;
+  left: calc(var(--u) * (var(--x) - 100));
+  bottom: calc(var(--u) * (var(--y) - 30));
+  width: calc(var(--u) * 200);
+  pointer-events: none;
+  transform-origin: 50% 76.9%;
+  transform: scale(var(--s));
+  transition: transform 0.75s cubic-bezier(0.25, 1.5, 0.45, 1) 0.2s, opacity 0.25s 0.2s, visibility 0s;
+}
+.hs-prop[data-there='false'] {
+  --sp-play: paused;
+  transform: scale(calc(var(--s) * 0.7), 0);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.4s cubic-bezier(0.6, -0.3, 0.8, 0.5), opacity 0.15s 0.25s, visibility 0s 0.4s;
+}
+.lp-hero[data-live='0'] { --sp-play: paused; }
+.hs-island {
+  position: absolute;
+  left: calc(var(--u) * (var(--x) - 135));
+  bottom: calc(var(--u) * var(--y));
+  width: calc(var(--u) * 270);
+  max-width: none;
+}
 /* whoever is on the way is a dot, like on the map */
 .hs-dot {
   position: absolute;
@@ -306,6 +327,19 @@
   filter: drop-shadow(0 5px 7px rgba(2, 16, 28, 0.45));
   transition: scale 0.6s cubic-bezier(0.25, 1.5, 0.45, 1), opacity 0.4s;
 }
+.hs-pin {
+  transition: visibility 0s;
+}
+/* gone: the pin shrinks into the ground, then nobody can click or focus it */
+.hs-pin[data-there='false'] {
+  visibility: hidden;
+  transition: visibility 0s 0.35s;
+}
+.hs-pin[data-there='false'] .hs-pin-body {
+  scale: 0;
+  opacity: 0;
+  transition: scale 0.32s cubic-bezier(0.6, -0.4, 0.8, 0.5), opacity 0.3s;
+}
 .hs-pin-body > svg:first-child {
   width: 100%;
   height: 100%;
@@ -349,7 +383,7 @@
 .hs-card {
   position: absolute;
   left: calc(100% + 16px);
-  bottom: 18px;
+  bottom: var(--card, 18px);
   display: grid;
   gap: 1px;
   padding: 11px 16px 12px;
@@ -414,6 +448,7 @@
 .lp-h1-row {
   position: relative;
   display: block;
+  width: 150%; /* so that scaled words are not cut off, the scene itself hides what is too wide */
   height: 1.24em;
   margin: 0 0 -0.16em -0.03em;
   padding-left: 0.03em;
@@ -422,6 +457,10 @@
   overflow-clip-margin: 0.02em;
   line-height: 1.12em;
   white-space: nowrap;
+  /* long words (Snorkelling) get a little smaller when the line is too short for them. --room: width of the line in em */
+  transform-origin: 0 82%;
+  transform: scale(min(1, calc(var(--room, 5) / (var(--w) + var(--ing)))));
+  transition: transform 0.7s cubic-bezier(0.3, 1, 0.35, 1) 90ms;
 }
 .lp-stem {
   position: absolute;
@@ -434,13 +473,16 @@
   transform: translate3d(0, 112%, 0);
   will-change: transform;
 }
+.lp-stem[data-is='first'] i {
+  transform: none;
+}
 .lp-stem[data-is='in'] i {
   transform: none;
-  transition: transform 0.95s cubic-bezier(0.2, 1.12, 0.3, 1) calc(120ms + var(--k) * 42ms);
+  animation: lp-stem-in 0.95s cubic-bezier(0.2, 1.12, 0.3, 1) calc(120ms + var(--k) * 42ms) backwards;
 }
 .lp-stem[data-is='out'] i {
   transform: translate3d(0, -118%, 0);
-  transition: transform 0.55s cubic-bezier(0.6, 0, 0.8, 0.4) calc(var(--k) * 26ms);
+  animation: lp-stem-out 0.55s cubic-bezier(0.6, 0, 0.8, 0.4) calc(var(--k) * 26ms) backwards;
 }
 .lp-ing {
   display: inline-block;
@@ -448,6 +490,11 @@
   transform: translate3d(calc(var(--w) * 1em), 0, 0);
   transition: transform 0.9s cubic-bezier(0.3, 1.18, 0.35, 1) 90ms;
   text-shadow: 0 0.04em 0.28em rgba(3, 18, 32, 0.35);
+}
+/* Tennis, Golf ...: nothing with ING, so it drops out of the line until the next one needs it */
+.lp-ing[data-off='true'] {
+  transform: translate3d(calc(var(--w) * 1em), 120%, 0);
+  transition: transform 0.45s cubic-bezier(0.6, 0, 0.8, 0.4);
 }
 .lp-lede,
 .lp-cta-row,
@@ -481,6 +528,12 @@
 }
 .lp-blurb strong {
   font-weight: 800;
+}
+.lp-blurb a {
+  color: #fff;
+  font-weight: 700;
+  text-underline-offset: 3px;
+  white-space: nowrap;
 }
 .lp-cue {
   display: inline-flex;
@@ -519,8 +572,10 @@
 @keyframes hs-shoot { 0% { opacity: 0; transform: translateX(0); } 1.5% { opacity: 1; } 6%, 100% { opacity: 0; transform: translateX(-460px); } }
 @keyframes hs-rise { from { opacity: 0; transform: translate3d(0, calc(var(--u) * 26 * var(--r)), 0); } }
 @keyframes hs-drift { from { transform: translate3d(-90px, 0, 0); } to { transform: translate3d(150px, 0, 0); } }
-@keyframes hs-bob { from { transform: translate3d(0, 0, 0) rotate(-1.4deg); } to { transform: translate3d(4px, calc(var(--u) * -3.4), 0) rotate(1.6deg); } }
-@keyframes hs-paddle-by { from { transform: translate3d(calc(var(--u) * -34), 0, 0) rotate(-0.8deg); } to { transform: translate3d(calc(var(--u) * 44), 0, 0) rotate(0.8deg); } }
+@keyframes hs-tint-in { from { opacity: 0; } }
+@keyframes hs-tint-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes lp-stem-in { from { transform: translate3d(0, 112%, 0); } }
+@keyframes lp-stem-out { from { transform: none; } }
 @keyframes hs-flicker { 0%, 100% { opacity: 0.95; } 35% { opacity: 0.6; } 65% { opacity: 1; } }
 @keyframes hs-drop { from { opacity: 0; transform: translate3d(0, -70px, 0) scale(0.6); } }
 @keyframes hs-pulse { from { opacity: 0.95; transform: scale(0.3); } to { opacity: 0; transform: scale(1.25); } }
@@ -546,6 +601,7 @@
 @media (max-width: 860px) {
   .lp-hero { --u: clamp(0.43px, (84svh - 500px) / 592, 0.92px); }
   .lp-h1 { font-size: clamp(3.5rem, 22vw, 9.4rem); }
+  .lp-h1-row { --room: 4.04; }
   .lp-hero-text { width: min(1200px, 100% - 40px); padding: 62px 0 calc(var(--u) * 579 + 56px); }
   .lp-hero-text::before { display: none; }
   .lp-lede { margin-top: 14px; font-size: 1.1rem; }
@@ -553,6 +609,9 @@
   .lp-blurb { margin-top: 16px; min-height: 0; }
   .lp-cue { display: none; }
   .hs-card { display: none; }
+  .hs-pin[data-on='true'] .hs-pin-body { scale: 1.12; }
+  /* no stars between the words, they look like commas */
+  .hs-stars { -webkit-mask-image: linear-gradient(#000 9%, rgba(0, 0, 0, 0.12) 15%, rgba(0, 0, 0, 0.12) 52%, #000 58%, transparent 92%); mask-image: linear-gradient(#000 9%, rgba(0, 0, 0, 0.12) 15%, rgba(0, 0, 0, 0.12) 52%, #000 58%, transparent 92%); }
   .hs-pin { width: 38px; height: 47.5px; margin-left: -19px; }
   .hs-pin-body > svg:last-child { left: 10.4px; top: 10px; width: 17.2px; height: 17.2px; }
 }
@@ -561,5 +620,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hs-birds { opacity: 1; }
-  .hs-tint, .lp-stem i, .lp-ing, .hs-card, .hs-pin-body { transition: none !important; }
+  .hs-tint, .lp-stem i, .lp-ing, .lp-h1-row, .hs-card, .hs-pin, .hs-pin-body, .hs-prop { transition: none !important; animation: none !important; }
+  .hs-tint[data-is='out'] { opacity: 0; }
 }

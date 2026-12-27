@@ -3,9 +3,8 @@
 import { useEffect, useState } from 'react';
 import TideBlock from '@/components/TideBlock';
 import CurrentBlock from '@/components/CurrentBlock';
-import { activityOf } from '@/lib/activities';
+import { activityOf, isWaterSport } from '@/lib/activities';
 import {
-  isWater,
   assess, assessDay, bestDay, compass, dayName, fmtLen, fmtRain, fmtSpeed, fmtTemp, hhmm, seaWord, weatherLook, windWord,
   type Level, type Units, type WeatherData,
 } from '@/lib/weather';
@@ -50,7 +49,8 @@ function Stat({ label, value, sub }: { label: string; value: React.ReactNode; su
   );
 }
 
-export default function WeatherCard({ lat, lng, activity }: { lat: number; lng: number; activity: string }) {
+// Tides, currents and waves are only for water sports. pool: a pool or hall, there is no sea to talk about.
+export default function WeatherCard({ lat, lng, activity, pool = false }: { lat: number; lng: number; activity: string; pool?: boolean }) {
   const [data, setData] = useState<WeatherData | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   const [units, setUnits] = useState<Units>('metric');
@@ -137,9 +137,12 @@ export default function WeatherCard({ lat, lng, activity }: { lat: number; lng: 
   }
 
   const look = weatherLook(data.now.code, data.now.is_day);
-  const verdict = assess(activity, data, units);
-  const sea = data.sea;
-  const showWaves = !!sea && (isWater(activity) || sea.distance_km <= 10);
+  const water = isWaterSport(activity) && !pool;
+  const sea = water ? data.sea : null;
+  const tide = water ? data.tide : null;
+  const current = water ? data.current : null;
+  const verdict = assess(activity, { ...data, sea, current }, units);
+  const showWaves = !!sea;
   const arrow = data.now.wind_dir === null ? 0 : (data.now.wind_dir + 180) % 360; // points where the wind blows to
   const strip = data.hours.filter((_, i) => i % 3 === 0).slice(0, 4);
   const best = bestDay(activity, data.days);
@@ -210,9 +213,9 @@ export default function WeatherCard({ lat, lng, activity }: { lat: number; lng: 
                         <div>Rain {fmtRain(d.rain_sum, units)}{d.rain_prob !== null ? ` (${d.rain_prob}%)` : ''}</div>
                         <div>UV up to {d.uv_max !== null ? Math.round(d.uv_max) : '–'}</div>
                         <div>Sun ↑ {hhmm(d.sunrise)} ↓ {hhmm(d.sunset)}</div>
-                        {data.tide && (
+                        {tide && (
                           <div className="col-span-2">
-                            🌊 {data.tide.events.filter((e) => e.time.startsWith(d.date)).map((e) => `${e.type === 'high' ? 'High' : 'Low'} ${hhmm(e.time)} (${fmtLen(e.height, units)})`).join(' · ') || 'Tides: no data for this day'}
+                            🌊 {tide.events.filter((e) => e.time.startsWith(d.date)).map((e) => `${e.type === 'high' ? 'High' : 'Low'} ${hhmm(e.time)} (${fmtLen(e.height, units)})`).join(' · ') || 'Tides: no data for this day'}
                           </div>
                         )}
                         {showWaves && d.wave_max !== null && (
@@ -288,8 +291,8 @@ export default function WeatherCard({ lat, lng, activity }: { lat: number; lng: 
           />
         </div>
 
-        {data.tide && <TideBlock tide={data.tide} units={units} nowTime={data.now.time} />}
-        {data.current && <CurrentBlock current={data.current} nowTime={data.now.time} />}
+        {tide && <TideBlock tide={tide} units={units} nowTime={data.now.time} activity={activity} />}
+        {current && <CurrentBlock current={current} nowTime={data.now.time} activity={activity} />}
 
         {strip.length > 0 && (
           <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
@@ -313,7 +316,7 @@ export default function WeatherCard({ lat, lng, activity }: { lat: number; lng: 
 
         <p className="mt-2 text-[10px] leading-snug text-gray-500">
           Local time {hhmm(data.now.time)} at the spot. Forecast model, not a measurement at the exact spot
-          {showWaves ? ' (waves are an open-water model value, near the coast it can differ a lot)' : ''}. Water visibility and currents are not included; tides are a model estimate. Use it as a guide, never as your only safety check.
+          {showWaves ? ' (waves are an open-water model value, near the coast it can differ a lot)' : ''}{tide || current ? '. Tides and currents are model estimates too, water visibility is not included' : ''}. Use it as a guide, never as your only safety check.
           {' '}Weather data by{' '}
           <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="underline">
             Open-Meteo.com

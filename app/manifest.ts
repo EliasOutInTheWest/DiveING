@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'DiveING – Adventure Map',
     short_name: 'DiveING',
-    description: 'Dive, hike, camp, bike, climb and paddle: spots, schools, photos and buddies on one map.',
+    description: 'Diving, hiking, camping, tennis, volleyball and more: spots, courts, schools, photos and buddies on one map.',
     start_url: '/map',
     scope: '/',
     display: 'standalone',

@@ -10,8 +10,11 @@ const SURFACE: Record<string, string> = {
 };
 const nice = (v: string) => v.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
+// a court that is only for pickleball belongs to tennis, but it should say what it is
+const spotName = (p: Place) => (p.t.pickle === 'only' ? 'Pickleball court' : activityOf(p.a).spot);
+
 export function placeTitle(p: Place): string {
-  const spot = activityOf(p.a).spot;
+  const spot = spotName(p);
   return p.n ?? (p.c > 1 ? `${p.c} ${spot.toLowerCase()}s` : spot);
 }
 
@@ -21,6 +24,7 @@ export default function PlacePanel({ place, canAdd, onAdd, onClose }: { place: P
   const t = place.t;
   const facts: [string, string][] = [];
   if (place.c > 1) facts.push([/court$/i.test(a.spot) ? 'Courts' : /field$/i.test(a.spot) ? 'Fields' : 'Places', String(place.c)]);
+  if (t.pickle === 'yes') facts.push(['Pickleball', 'Yes, tennis and pickleball']);
   if (t.holes) facts.push(['Holes', t.holes]);
   if (t.surface) facts.push(['Surface', SURFACE[t.surface] ?? nice(t.surface)]);
   if (t.beach && place.a === 'volleyball') facts.push(['Type', 'Beach volleyball']);
@@ -37,7 +41,7 @@ export default function PlacePanel({ place, canAdd, onAdd, onClose }: { place: P
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-semibold text-white" style={{ backgroundColor: deepColor(a.color) }}>
             <Glyph name={a.value} size={16} />
-            {a.spot}
+            {spotName(place)}
           </span>
           <h2 className="dv-title mt-3 text-[1.7rem]">{placeTitle(place)}</h2>
         </div>
@@ -79,7 +83,7 @@ export default function PlacePanel({ place, canAdd, onAdd, onClose }: { place: P
       )}
 
       <div className="mt-5">
-        <WeatherCard lat={place.y} lng={place.x} activity={place.a} />
+        <WeatherCard lat={place.y} lng={place.x} activity={place.a} pool={!!t.pool} />
       </div>
 
       <p className="mt-5 text-xs text-gray-500">

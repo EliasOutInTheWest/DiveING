@@ -74,10 +74,12 @@ export default function MapSettings({
   value,
   onChange,
   showDepth,
+  showCurrent,
 }: {
   value: MapSettingsValue;
   onChange: (patch: Partial<MapSettingsValue>) => void;
   showDepth: boolean;
+  showCurrent: boolean; // water currents: only when a water sport is chosen (or nothing)
 }) {
   const [open, setOpen] = useState(false);
   const active = (value.overlay !== 'none' ? 1 : 0) + (value.view3d ? 1 : 0) + (showDepth && value.depth ? 1 : 0) + (showDepth && value.depthLines ? 1 : 0);
@@ -125,8 +127,8 @@ export default function MapSettings({
 
           <div className="mt-1.5 border-t border-gray-200 px-1 pt-2.5">
             <div className="mb-1.5 text-sm font-semibold text-gray-800">Weather on the map</div>
-            <div className="grid grid-cols-4 gap-1">
-              {WEATHER.map((w) => (
+            <div className={`grid gap-1 ${showCurrent ? 'grid-cols-4' : 'grid-cols-3'}`}>
+              {WEATHER.filter((w) => w.key !== 'current' || showCurrent).map((w) => (
                 <button
                   key={w.key}
                   onClick={() => onChange({ overlay: w.key })}

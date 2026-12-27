@@ -20,6 +20,7 @@ export type Day = {
 
 import type { Tide } from '@/lib/tide';
 import type { Current } from '@/lib/current';
+import { isWaterSport } from '@/lib/activities';
 
 export type WeatherData = {
   place: { elevation: number | null; timezone: string; utc_offset_seconds: number };
@@ -109,11 +110,18 @@ export type Verdict = { level: Level; label: string; reasons: string[] };
 
 const rank: Record<Level, number> = { good: 0, fair: 1, poor: 2 };
 
-type Inputs = { wind: number; gust: number; wave: number | null; rainProb: number; thunder: boolean; temp: number | null };
+type Inputs = { wind: number; gust: number; wave: number | null; rainProb: number; thunder: boolean; temp: number | null; current?: number | null };
 
-const WATER = ['diving', 'paddling', 'swimming', 'surfing', 'sailing', 'fishing'];
-export const isWater = (activity: string) => WATER.includes(activity);
-const COURTS = ['tennis', 'pickleball', 'volleyball', 'tabletennis', 'basketball', 'skateboarding'];
+// wind (km/h) and waves (m): from when it is only okay, from when it is rough
+const WATER_LIMITS: Record<string, [number, number, number, number]> = {
+  paddling: [15, 25, 0.3, 0.7],
+  rowing: [12, 20, 0.2, 0.5],
+  snorkeling: [15, 25, 0.3, 0.7],
+  swimming: [18, 28, 0.4, 0.8],
+};
+// currents (knots): most people swim about 1 knot for a short time
+const SWIMMERS = ['swimming', 'snorkeling'];
+const COURTS = ['tennis', 'volleyball', 'tabletennis', 'basketball', 'skateboarding'];
 
 function judge(activity: string, x: Inputs, u: Units = 'metric'): Verdict {
   const reasons: string[] = [];
@@ -122,7 +130,7 @@ function judge(activity: string, x: Inputs, u: Units = 'metric'): Verdict {
     if (l !== 'good') reasons.push(why);
     if (rank[l] > rank[worst]) worst = l;
   };
-  const water = isWater(activity);
+  const water = isWaterSport(activity);
   const court = COURTS.includes(activity);
   const snow = activity === 'skiing' || activity === 'iceskating';
 
@@ -136,7 +144,7 @@ function judge(activity: string, x: Inputs, u: Units = 'metric'): Verdict {
     bump(x.wind > 45 || x.gust > 60 ? 'poor' : x.wind > 32 || x.wind < 8 ? 'fair' : 'good', x.wind < 8 ? `Little wind (${fmtSpeed(x.wind, u)})` : `Strong wind (${fmtSpeed(x.wind, u)})`);
     if (x.wave !== null) bump(x.wave > 2 ? 'poor' : x.wave > 1.2 ? 'fair' : 'good', `Waves ${fmtLen(x.wave, u)}`);
   } else if (water) {
-    const [windFair, windPoor, waveFair, wavePoor] = activity === 'paddling' ? [15, 25, 0.3, 0.7] : [20, 30, 0.5, 1.0];
+    const [windFair, windPoor, waveFair, wavePoor] = WATER_LIMITS[activity] ?? [20, 30, 0.5, 1.0];
     bump(x.wind > windPoor ? 'poor' : x.wind > windFair ? 'fair' : 'good', `Windy (${fmtSpeed(x.wind, u)})`);
     if (x.wave !== null) bump(x.wave > wavePoor ? 'poor' : x.wave > waveFair ? 'fair' : 'good', `Waves ${fmtLen(x.wave, u)}`);
     if (x.gust > windPoor + 15) bump('poor', `Strong gusts (${fmtSpeed(x.gust, u)})`);
@@ -145,6 +153,11 @@ function judge(activity: string, x: Inputs, u: Units = 'metric'): Verdict {
     bump(x.gust > (court ? 45 : 60) ? 'poor' : x.gust > (court ? 28 : 40) ? 'fair' : 'good', `Gusty (${fmtSpeed(x.gust, u)})`);
     const rainPoor = activity === 'climbing' || activity === 'biking' || court ? 40 : 60;
     bump(x.rainProb > rainPoor ? 'poor' : x.rainProb > 30 ? 'fair' : 'good', `Rain likely (${x.rainProb}%)`);
+  }
+
+  if (water && x.current != null) {
+    const [fair, poor] = SWIMMERS.includes(activity) ? [0.5, 1] : [1, 2];
+    bump(x.current >= poor ? 'poor' : x.current >= fair ? 'fair' : 'good', `${x.current >= poor ? 'Strong current' : 'Current'} (${x.current.toFixed(1)} kn)`);
   }
 
   const t = x.temp;
@@ -169,6 +182,7 @@ export function assess(activity: string, d: WeatherData, u: Units = 'metric'): V
     rainProb: Math.max(0, ...next6.map((h) => h.rain_prob ?? 0)),
     thunder: (d.now.code ?? 0) >= 95 || next6.some((h) => (h.code ?? 0) >= 95),
     temp: d.now.temp,
+    current: d.current?.kn ?? null,
   }, u);
 }
 

@@ -9,6 +9,7 @@ import { askOverpass, tileX, tileY, type Place } from '@/lib/osmPlaces';
 
 const SRC = 'dv-places';
 const LAYER = 'dv-places-sign';
+const VERSION = 2; // count up when lib/osmPlaces.ts sorts places in another way, then saved squares are loaded again
 const KEEP = 7 * 24 * 3600 * 1000; // a loaded square is kept on the device for a week
 const MAX_SQUARES = 12; // at once on the screen
 export const PLACES_FROM = 10; // zoom, when you chose activities
@@ -50,7 +51,7 @@ function sign(activity: string, scale: number): ImageData | null {
 async function square(key: string, stop: AbortSignal): Promise<Place[]> {
   const ready = squares.get(key);
   if (ready) return ready;
-  const copy = await loadCopy<Place[]>(`places:${key}`).catch(() => null);
+  const copy = await loadCopy<Place[]>(`places${VERSION}:${key}`).catch(() => null);
   if (copy && Date.now() - copy.savedAt < KEEP) {
     squares.set(key, copy.value);
     return copy.value;
@@ -58,7 +59,7 @@ async function square(key: string, stop: AbortSignal): Promise<Place[]> {
   const [x, y] = key.split('/').map(Number);
   let list: Place[] | null = null;
   try {
-    const res = await fetch(`/api/places/${key}`, { signal: stop });
+    const res = await fetch(`/api/places/${key}?v=${VERSION}`, { signal: stop });
     if (res.ok) list = ((await res.json()) as { places: Place[] }).places;
   } catch (e) {
     if (stop.aborted) throw e;
@@ -72,7 +73,7 @@ async function square(key: string, stop: AbortSignal): Promise<Place[]> {
     }
   }
   squares.set(key, list);
-  void saveCopy(`places:${key}`, list);
+  void saveCopy(`places${VERSION}:${key}`, list);
   return list;
 }
 

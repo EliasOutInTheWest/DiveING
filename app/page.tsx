@@ -21,7 +21,7 @@ import GearTools from '@/components/landing/GearTools';
 export const metadata: Metadata = {
   title: 'DiveING – your adventure map',
   description:
-    'One map for 25 sports: diving, hiking, camping, climbing, tennis, volleyball and more. Find spots, courts, schools and guides, and share photos and videos with the community.',
+    `One map for ${ACTIVITIES.length} sports: diving, hiking, camping, climbing, tennis, volleyball and more. Find spots, courts, schools and guides, and share photos and videos with the community.`,
 };
 
 // the numbers are refreshed every few minutes, not on every visit
@@ -164,18 +164,7 @@ export default async function Landing() {
               </Link>
             </Reveal>
             <Reveal delay={200}>
-              <div className="lp-phone-stage">
-                <span className="lp-chip lp-chip-1" aria-hidden="true">
-                  <Heart size={18} /> 342
-                </span>
-                <span className="lp-chip lp-chip-2" aria-hidden="true">
-                  <Glyph name="pin" size={17} width={2.4} /> Summit Trail
-                </span>
-                <span className="lp-chip lp-chip-3" aria-hidden="true">
-                  <Glyph name="play" size={15} width={2.6} /> 0:42
-                </span>
-                <PhoneDemo />
-              </div>
+              <PhoneDemo />
             </Reveal>
           </div>
         </section>

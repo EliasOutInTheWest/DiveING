@@ -1,7 +1,8 @@
 # Database setup
 
 Run the files in the Supabase SQL editor, in this order. Every file is safe to run again.
-If your project is already running, only run the files you have not run yet (the newest are at the bottom).
+If your project is already running, just run **`update-all.sql`**: it looks which of the updates are missing and adds only those.
+(It is made from the files below with `node database/tools/make-update.mjs`.)
 
 | # | File | What it adds |
 |---|------|--------------|
@@ -23,7 +24,7 @@ If your project is already running, only run the files you have not run yet (the
 | 23 | `23-school-theme.sql` | colours and fonts of school pages |
 | 24 | `24-school-owner-and-visibility.sql` | school owner, what a school page shows |
 | 25 | `25-approval-guests-review-likes.sql` | approval by an admin, posts without an account, likes on reviews |
-| 26 | `26-more-activities.sql` | 25 activities instead of 6 |
+| 26 | `26-more-activities.sql` | 24 activities instead of 6 (needs 12) |
 
 `data/` has the dive spots and schools to import (run after 12). `tools/` has helpers:
 `check-uploads.sql` shows why picture uploads fail, `duplicates-check.sql` / `duplicates-fix.sql` find and merge double pins.

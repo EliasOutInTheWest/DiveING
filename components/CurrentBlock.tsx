@@ -4,18 +4,30 @@ import { hhmm } from '@/lib/weather';
 import { CALM_KN, type Current } from '@/lib/current';
 
 const LEVELS = [
-  { label: 'Calm', hint: 'Easy for everyone', color: '#16a34a' },
-  { label: 'Moderate', hint: 'Plan your dive with the flow', color: '#ca8a04' },
-  { label: 'Strong', hint: 'Experienced divers, drift dive', color: '#ea580c' },
-  { label: 'Very strong', hint: 'Dangerous, usually not diveable', color: '#dc2626' },
+  // color: the bars, text: the same colour light enough to read on the dark card
+  { label: 'Calm', color: '#16a34a', text: '#5fdc8f' },
+  { label: 'Moderate', color: '#ca8a04', text: '#f5c451' },
+  { label: 'Strong', color: '#ea580c', text: '#ff9a62' },
+  { label: 'Very strong', color: '#dc2626', text: '#ff8f8f' },
 ] as const;
+// what each strength means for the sport: below 0.5 kn, below 1 kn, below 2 kn, more
+const HINTS: Record<string, [string, string, string, string]> = {
+  diving: ['Little drift', 'Plan your dive with the flow', 'Experienced divers, drift dive', 'Dangerous, usually not diveable'],
+  snorkeling: ['Little drift', 'You will drift, stay close to shore', 'Too strong for most snorkellers', 'Dangerous, stay out of the water'],
+  swimming: ['Little drift', 'You will drift, swim along the shore', 'Faster than most people can swim', 'Dangerous, stay out of the water'],
+  paddling: ['Little drift', 'Start against the flow, come back with it', 'Hard to paddle against, experienced only', 'Dangerous for small boats'],
+  rowing: ['Little drift', 'Start against the flow, come back with it', 'Hard to row against, experienced only', 'Dangerous for small boats'],
+  surfing: ['Little drift', 'Watch your drift, pick a landmark', 'Hard to hold your place, experienced only', 'Dangerous, stay out of the water'],
+  sailing: ['Little drift', 'Allow for the drift in your course', 'Plan your trip around the flow', 'Avoid narrow channels at this time'],
+  fishing: ['Little drift', 'Use a bit more weight on the line', 'Boats drift fast, keep clear of rocks', 'Dangerous for small boats'],
+};
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const compass = (d: number) => COMPASS[Math.round(d / 45) % 8];
 const dayPart = (t: string) => t.slice(0, 10);
 const label = (t: string, today: string) => `${dayPart(t) === today ? '' : t.slice(5, 10) + ' '}${hhmm(t)}`;
 
 // Current graph (like the current / tide graphs in dive-computer apps): bars coloured by strength, arrows show where the water flows.
-export default function CurrentBlock({ current, nowTime }: { current: Current; nowTime: string }) {
+export default function CurrentBlock({ current, nowTime, activity }: { current: Current; nowTime: string; activity: string }) {
   const today = dayPart(nowTime);
   const lv = LEVELS[current.level];
   const s = current.series;
@@ -33,7 +45,7 @@ export default function CurrentBlock({ current, nowTime }: { current: Current; n
     <div className="mt-3 rounded-xl bg-gray-100 p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="text-[11px] uppercase tracking-wide text-gray-500">Current</div>
-        <div className="text-xs font-semibold" style={{ color: lv.color }}>{lv.label} · {trend}</div>
+        <div className="text-xs font-semibold" style={{ color: lv.text }}>{lv.label} · {trend}</div>
       </div>
 
       <div className="mt-1.5 flex items-center gap-3">
@@ -52,7 +64,7 @@ export default function CurrentBlock({ current, nowTime }: { current: Current; n
             <div className="text-xs text-gray-900"><b>flows to {compass(current.dir)}</b><div className="text-[10px] text-gray-500">{Math.round(current.dir)}°</div></div>
           </div>
         )}
-        <div className="min-w-0 flex-1 text-right text-[11px] text-gray-600">{lv.hint}</div>
+        <div className="min-w-0 flex-1 text-right text-[11px] text-gray-600">{(HINTS[activity] ?? HINTS.swimming)[current.level]}</div>
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label="Current speed, 6 hours back to 42 hours ahead">
@@ -65,30 +77,30 @@ export default function CurrentBlock({ current, nowTime }: { current: Current; n
         {s.map((p, i) =>
           p.dir !== null && i % 3 === 0 ? (
             <g key={'a' + p.time} transform={`translate(${i * bw + bw / 2},${top - 5}) rotate(${p.dir})`}>
-              <path d="M0,-4.5 L2.5,2.5 L0,1 L-2.5,2.5 Z" fill="#475569" />
+              <path d="M0,-4.5 L2.5,2.5 L0,1 L-2.5,2.5 Z" fill="#9fb8c2" />
             </g>
           ) : null
         )}
-        <line x1={current.now_index * bw + bw / 2} x2={current.now_index * bw + bw / 2} y1={top} y2={H - bottom} stroke="#0f172a" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+        <line x1={current.now_index * bw + bw / 2} x2={current.now_index * bw + bw / 2} y1={top} y2={H - bottom} stroke="#e8f4f1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
         {s.map((p, i) => (Number(p.time.slice(11, 13)) % 6 === 0 && p.time.slice(14, 16) === '00' ? (
-          <text key={'t' + p.time} x={i * bw + bw / 2} y={H - 4} textAnchor="middle" fontSize="8" fill="#64748b">{p.time.slice(11, 13)}h</text>
+          <text key={'t' + p.time} x={i * bw + bw / 2} y={H - 4} textAnchor="middle" fontSize="8" fill="#a9c0c9">{p.time.slice(11, 13)}h</text>
         ) : null))}
       </svg>
 
       <ul className="mt-1.5 space-y-1 text-xs text-gray-900">
         {current.peak && (
-          <li className="rounded-lg bg-gray-200/60 px-2 py-1.5">
+          <li className="rounded-lg bg-gray-200 px-2 py-1.5">
             <b>Strongest in the next 24 h:</b> {current.peak.kn.toFixed(1)} kn at {label(current.peak.time, today)}
           </li>
         )}
-        <li className="rounded-lg bg-gray-200/60 px-2 py-1.5">
+        <li className="rounded-lg bg-gray-200 px-2 py-1.5">
           <b>Calm windows (≤ {CALM_KN} kn):</b>{' '}
           {current.calm.length === 0 ? 'none in the next 42 h' : current.calm.map((w) => (w.from === w.to ? label(w.from, today) : `${label(w.from, today)}–${hhmm(w.to)}`)).join(' · ')}
         </li>
       </ul>
       <p className="mt-1.5 text-[10px] leading-snug text-gray-500">
         Surface current from an ocean model (about 8 km grid, includes tides and waves). Bars: green = calm, yellow = moderate, orange = strong, red = very strong; arrows show where the water flows to.
-        Narrow channels, passes and headlands can be much stronger than this. Always check local tide / current tables and ask the dive centre. Not for dive planning.
+        Narrow channels, passes and headlands can be much stronger than this. Always check local tide / current tables and ask people who know the place. Not for navigation or dive planning.
       </p>
     </div>
   );

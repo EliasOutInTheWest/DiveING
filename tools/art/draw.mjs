@@ -15,6 +15,7 @@ save('range', hero.range());
 save('peaks', hero.peaks());
 save('lake', hero.lake());
 save('shore', hero.shore());
+save('island', hero.island());
 save('reef-far', hero.reefFar());
 save('reef', hero.reef());
 save('cloud-1', hero.clouds(1));

@@ -2,13 +2,13 @@ import type { CSSProperties } from 'react';
 import { Canoe, Fish, Flame } from '@/components/landing/Actors';
 
 // One drawn place per activity (tools/art/worlds.mjs) with a little life on top.
-// Used by the six worlds and by the phone. Positions are percent of the picture (1200 x 1000).
+// Used by the worlds and by the phone. Positions are percent of the picture (1200 x 1000).
 
 const at = (x: number, y: number, w: number, extra: Record<string, string> = {}) =>
   ({ left: `${x}%`, top: `${y}%`, width: `${w}%`, ...extra }) as CSSProperties;
 
 // what the narrow (closed) view and the phone should show: percent from the left
-export const FOCUS: Record<string, number> = { diving: 62, hiking: 63, camping: 55, biking: 66, climbing: 60, paddling: 52, courts: 79 };
+export const FOCUS: Record<string, number> = { diving: 62, hiking: 63, camping: 55, biking: 66, climbing: 60, paddling: 52, courts: 79, surf: 52, snow: 74, golf: 70 };
 
 export default function WorldScene({ act }: { act: string }) {
   return (

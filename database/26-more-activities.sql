@@ -1,8 +1,9 @@
 -- =====================================================
--- DiveING: 25 activities instead of 6 (tennis, volleyball, swimming, surfing, golf ...)
+-- DiveING: 24 activities instead of 6 (tennis, volleyball, swimming, snorkelling, rowing, golf ...)
 -- Paste into Supabase > SQL Editor > New query > Run
 -- (needs 12-activities.sql; safe to run more than once)
 --
+-- The names pickleball, discgolf and fitness are allowed here but not offered on the website.
 -- To add another one later: add it to the list in known_activity() here AND in lib/activities.ts.
 -- =====================================================
 
@@ -12,7 +13,7 @@ language sql immutable set search_path = ''
 as $$
   select p = any (array[
     'diving', 'hiking', 'camping', 'biking', 'climbing', 'paddling',
-    'swimming', 'surfing', 'sailing', 'fishing',
+    'swimming', 'snorkeling', 'rowing', 'surfing', 'sailing', 'fishing',
     'running', 'skiing', 'riding',
     'tennis', 'pickleball', 'volleyball', 'basketball', 'soccer', 'baseball', 'tabletennis',
     'golf', 'discgolf', 'skateboarding', 'iceskating', 'fitness'

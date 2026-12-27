@@ -23,7 +23,9 @@ export type PlaceInfo = {
   text?: string;
   beach?: string;
   holes?: string;
+  pickle?: string; // tennis: 'yes' = pickleball too, 'only' = only pickleball
   ele?: string;
+  pool?: string; // a pool or a hall: no sea around it
 };
 
 export const PLACE_ZOOM = 11; // size of the squares (about 13 km in Victoria)
@@ -33,7 +35,7 @@ export const OVERPASS = (process.env.OVERPASS_URL ? [process.env.OVERPASS_URL] :
 // OSM value of "sport" -> our activity
 const SPORT: Record<string, string> = {
   tennis: 'tennis',
-  pickleball: 'pickleball',
+  pickleball: 'tennis', // many courts have the lines for both
   volleyball: 'volleyball',
   beachvolleyball: 'volleyball',
   basketball: 'basketball',
@@ -44,7 +46,6 @@ const SPORT: Record<string, string> = {
   softball: 'baseball',
   table_tennis: 'tabletennis',
   golf: 'golf',
-  disc_golf: 'discgolf',
   skateboard: 'skateboarding',
   ice_skating: 'iceskating',
   ice_hockey: 'iceskating',
@@ -59,16 +60,14 @@ const SPORT: Record<string, string> = {
   climbing: 'climbing',
   canoe: 'paddling',
   kayak: 'paddling',
+  rowing: 'rowing',
+  snorkeling: 'snorkeling',
   scuba_diving: 'diving',
   mtb: 'biking',
   bmx: 'biking',
-  fitness: 'fitness',
-  calisthenics: 'fitness',
 };
 const LEISURE: Record<string, string> = {
   golf_course: 'golf',
-  disc_golf_course: 'discgolf',
-  fitness_station: 'fitness',
   ice_rink: 'iceskating',
   swimming_area: 'swimming',
   horse_riding: 'riding',
@@ -129,7 +128,7 @@ function skip(t: Tags): boolean {
     !!t.shop ||
     !!t.office ||
     !!t.golf || // single holes and greens
-    (!!t.disc_golf && t.leisure !== 'disc_golf_course') || // single tees and baskets
+    !!t.disc_golf ||
     /^(private|no)$/.test(t.access ?? '') ||
     t.disused === 'yes' ||
     t.abandoned === 'yes' ||
@@ -152,13 +151,16 @@ function info(t: Tags): PlaceInfo {
   put('web', [t.website, t['contact:website'], t.url].find((u) => /^https?:\/\//i.test(u ?? '')), 300);
   put('text', t.description, 400);
   put('beach', /beachvolleyball/.test(t.sport ?? '') || t.surface === 'sand' ? 'yes' : undefined);
+  put('pool', t.leisure === 'swimming_pool' || t.leisure === 'sports_centre' || o.covered ? 'yes' : undefined);
+  const sports = (t.sport ?? '').split(';').map((s) => s.trim());
+  if (sports.includes('pickleball')) o.pickle = sports.includes('tennis') ? 'yes' : 'only';
   put('holes', /^\d+$/.test(t.holes ?? '') ? t.holes : undefined);
   put('ele', /^\d+(\.\d+)?$/.test(t.ele ?? '') ? t.ele : undefined);
   return o;
 }
 
 const NEAR = 0.0009; // about 100 m: courts closer than this are one place
-const COURTS = new Set(['tennis', 'pickleball', 'volleyball', 'basketball', 'soccer', 'baseball', 'tabletennis', 'swimming', 'skateboarding', 'fitness', 'iceskating', 'running', 'riding', 'golf', 'climbing']);
+const COURTS = new Set(['tennis', 'volleyball', 'basketball', 'soccer', 'baseball', 'tabletennis', 'swimming', 'skateboarding', 'iceskating', 'running', 'riding', 'golf', 'climbing']);
 
 export function toPlaces(elements: OsmElement[]): Place[] {
   const byActivity = new Map<string, Place[]>();
@@ -191,7 +193,8 @@ export function toPlaces(elements: OsmElement[]): Place[] {
         other.n = name;
         other.id = place.id;
       }
-      other.t = { ...place.t, ...other.t };
+      const pickle = other.t.pickle === place.t.pickle ? other.t.pickle : 'yes'; // tennis courts next to pickleball courts
+      other.t = { ...place.t, ...other.t, pickle };
     }
   }
   return [...byActivity.values()].flat();

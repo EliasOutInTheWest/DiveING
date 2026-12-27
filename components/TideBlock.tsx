@@ -21,7 +21,19 @@ function nextDay(d: string) {
   return x.toISOString().slice(0, 10);
 }
 
-export default function TideBlock({ tide, units, nowTime }: { tide: Tide; units: Units; nowTime: string }) {
+// what the tide means for each water sport
+const TIPS: Record<string, string> = {
+  diving: 'Divers: the calmest water is usually around the turn of the tide (slack), so plan your entry near a high or low.',
+  snorkeling: 'Snorkelling: the water is usually calmest around the turn of the tide (slack), and often clearest near high water.',
+  swimming: 'Swimmers: the pull of the water is usually weakest around the turn of the tide (slack).',
+  paddling: 'Paddling: go with the tide, not against it, and check that you can still land at low water.',
+  rowing: 'Rowing: go with the tide, not against it, and check that the ramp or dock still has water at low tide.',
+  surfing: 'Surfing: many breaks only work at a certain water level, so ask locals which tide is best here.',
+  sailing: 'Sailing: check the depth in harbours and channels at low water.',
+  fishing: 'Fishing: many people fish the hours of moving water before and after high tide. Do not get cut off on rocks by the rising water.',
+};
+
+export default function TideBlock({ tide, units, nowTime, activity }: { tide: Tide; units: Units; nowTime: string; activity: string }) {
   const today = dayPart(nowTime);
   const trendText = tide.trend === 'rising' ? '⬆ Flood tide, water is rising' : tide.trend === 'falling' ? '⬇ Ebb tide, water is falling' : '〰 Slack water, the tide is turning';
   const small = tide.range < 0.3;
@@ -67,11 +79,11 @@ export default function TideBlock({ tide, units, nowTime }: { tide: Tide; units:
       {tide.next.length > 0 && (
         <ul className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
           {tide.next.map((e) => (
-            <li key={e.time} className="rounded-lg bg-gray-200/60 px-2 py-1.5 text-gray-900">
+            <li key={e.time} className="rounded-lg bg-gray-200 px-2 py-1.5 text-gray-900">
               <div className="font-semibold">
                 {e.type === 'high' ? '▲ High' : '▼ Low'} {when(e, today)}
               </div>
-              <div className="text-[10px] text-gray-500">
+              <div className="text-[11px] text-gray-900">
                 {inText(nowTime, e.time)} · {fmtLen(e.height, units)}
               </div>
             </li>
@@ -86,7 +98,7 @@ export default function TideBlock({ tide, units, nowTime }: { tide: Tide; units:
         <circle cx={nx} cy={ny} r="4" className="fill-sky-600" stroke="#fff" strokeWidth="1.5" />
       </svg>
       <p className="text-[10px] leading-snug text-gray-500">
-        Water level around now (12 h back, 36 h ahead). Divers: the calmest water is usually around the turn of the tide (slack), so plan your entry near a high or low.
+        Water level around now (12 h back, 36 h ahead). {TIPS[activity] ?? ''}{' '}
         The tide turns about when the water level does; real currents can differ from this.
       </p>
     </div>
