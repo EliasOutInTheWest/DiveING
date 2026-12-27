@@ -130,7 +130,7 @@ export default function Hero() {
       const half = (2000 * unit - vw) / 2;
       if (2000 * unit <= vw || vw > 900) return 0;
       const now = SCENES[activeRef.current];
-      const x = now.pin.x * unit;
+      const x = (now.look ?? now.pin.x) * unit;
       return Math.max(-half, Math.min(half, half + vw / 2 - x));
     };
     const measure = () => {
@@ -403,7 +403,7 @@ export default function Hero() {
         </div>
 
         <p key={scene.value} className="lp-blurb">
-          <strong style={{ color: skyColor(activity.color) }}>{activity.label}.</strong> {scene.blurb}{' '}
+          <strong style={{ color: skyColor(activity.color) }}>{activity.label}.</strong> <span className="lp-blurb-text">{scene.blurb} </span>
           <Link href={`/map?activity=${scene.value}`} aria-label={`Show on the map: ${activity.label.toLowerCase()}`}>
             Show on the map
           </Link>

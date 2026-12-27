@@ -20,6 +20,7 @@ export type HeroSport = {
   pin: { x: number; y: number };
   art?: { x: number; y: number; s?: number }; // where the little scene from Sports.tsx stands, and how big it is
   artLayer?: Layer; // when it is not the layer of the pin
+  look?: number; // what a phone puts in the middle of the screen, when it is not the pin
   card_y?: number; // moves the example card up or down (pixels from the tip of the pin)
 };
 
@@ -44,7 +45,7 @@ export const HERO_SPORTS: HeroSport[] = [
   { value: 'sailing', stem: 'Sail', w: 1.416, slot: 'boat', layer: 'lake', pin: { x: 836, y: 118 }, art: { x: 830, y: 8 }, blurb: 'Harbours and sailing schools, with wind, gusts and current.', card: { title: 'West Harbour', meta: '16 km/h, guest berths' } },
   { value: 'iceskating', stem: 'Ice skat', w: 3.132, slot: 'island', layer: 'lake', pin: { x: 1010, y: 78 }, art: { x: 1010, y: 34 }, blurb: 'Ice rinks, outdoors in winter and indoors all year.', card: { title: 'Island Rink', meta: 'Outdoor, skates to rent' } },
   { value: 'paddling', stem: 'Paddl', w: 2.29, slot: 'lake', layer: 'lake', pin: { x: 1205, y: 42 }, art: { x: 1205, y: 4 }, blurb: 'Put-ins and quiet bays for kayaks, canoes and boards.', card: { title: 'Calm Bay', meta: 'Sheltered, kayak friendly' } },
-  { value: 'hiking', stem: 'Hik', w: 1.277, slot: 'peak', layer: 'peaks', pin: { x: 1337, y: 579 }, blurb: 'Summits, viewpoints and waterfalls, rated by the people who walked up.', card: { title: 'Summit Trail', meta: '8.4 km, 640 m climb' } },
+  { value: 'hiking', stem: 'Hik', w: 1.277, slot: 'peak', layer: 'peaks', pin: { x: 1337, y: 579 }, look: 1200, blurb: 'Summits, viewpoints and waterfalls, rated by the people who walked up.', card: { title: 'Summit Trail', meta: '8.4 km, 640 m climb' } },
   { value: 'riding', stem: 'Horse rid', w: 3.664, slot: 'meadow', layer: 'shore', pin: { x: 1492, y: 144 }, art: { x: 1486, y: 38, s: 0.94 }, blurb: 'Stables, riding schools and trails for horses.', card: { title: 'Hill Stables', meta: 'Lessons and trail rides' } },
   { value: 'biking', stem: 'Bik', w: 1.248, slot: 'trail', layer: 'shore', pin: { x: 1702, y: 116 }, art: { x: 1700, y: 60, s: 1.05 }, blurb: 'Trails and bike parks, plus shops that rent you a bike for the day.', card: { title: 'Ridge Loop', meta: '14 km, flowy descent' } },
   { value: 'skateboarding', stem: 'Skateboard', w: 4.787, slot: 'meadow', layer: 'shore', pin: { x: 1492, y: 94 }, art: { x: 1492, y: 38, s: 0.9 }, blurb: 'Skateparks with bowls, ramps and lights.', card: { title: 'Concrete Bowl', meta: 'Halfpipe, lights' } },
