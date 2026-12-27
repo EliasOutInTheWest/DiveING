@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
-import { activityOf, deepColor, worldOf } from '@/lib/activities';
+import { activityOf, deepColor } from '@/lib/activities';
 import { certLabel } from '@/lib/certs';
 import { displayName, getProfile, type PublicProfile } from '@/lib/people';
 import Glyph from '@/components/Glyph';
@@ -132,7 +132,7 @@ export default function ProfileView({ username }: { username: string }) {
       <div className="dv-glass dv-pop overflow-hidden rounded-3xl">
         {/* one drawn place per chosen activity */}
         <div className="dv-banner" aria-hidden="true">
-          {[...new Set(acts.length > 0 ? acts.map(worldOf) : ['diving', 'hiking'])].slice(0, 4).map((w) => (
+          {[...new Set(acts.length > 0 ? acts : ['diving', 'hiking'])].slice(0, 4).map((w) => (
             <i key={w} style={{ backgroundImage: `url(/art/world-${w}.svg)` }} />
           ))}
         </div>

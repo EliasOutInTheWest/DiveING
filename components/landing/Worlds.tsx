@@ -4,37 +4,80 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Glyph from '@/components/Glyph';
 import WorldScene, { FOCUS } from '@/components/landing/WorldScene';
-import { COURT_ACTIVITIES, MAIN_ACTIVITIES } from '@/lib/activities';
+import { activityOf } from '@/lib/activities';
 
-// the six big activities, and worlds that several sports share. show: the words on the button
-const WORLDS = [
-  ...MAIN_ACTIVITIES.map((a) => ({ value: a.value, label: a.label, color: a.color, icon: a.value, link: a.value, show: a.label.toLowerCase() })),
-  { value: 'surf', label: 'Waves', color: '#c2410c', icon: 'surfing', link: 'surfing,sailing,swimming,snorkeling', show: 'surf and sea' },
-  { value: 'courts', label: 'Courts', color: '#2466bf', icon: 'tennis', link: COURT_ACTIVITIES.map((a) => a.value).join(','), show: 'courts' },
-  { value: 'snow', label: 'Snow', color: '#4f46e5', icon: 'skiing', link: 'skiing,iceskating', show: 'snow and ice' },
-  { value: 'golf', label: 'Golf', color: '#15803d', icon: 'golf', link: 'golf', show: 'golf' },
+// Every sport has a panel, eight in a row. x and y: which part of the picture the open panel shows, in percent
+// (x: 41 to 59, small = the left side of the picture; y: 0 = top, 100 = bottom),
+// so the words at the bottom left do not cover the thing to look at.
+type World = { value: string; text: string; x: number; y: number; name?: string };
+
+const ROWS: { title: string; start: number; worlds: World[] }[] = [
+  {
+    title: 'On and in the water',
+    start: 0,
+    worlds: [
+      { value: 'diving', text: 'Dive spots, wrecks, dive schools and the boat routes that lead to them.', x: 52, y: 62 },
+      { value: 'snorkeling', text: 'Shallow reefs and clear bays, with waves, tide and current.', x: 53, y: 48 },
+      { value: 'swimming', text: 'Beaches, lakes and pools. At the sea with waves, tide and water temperature.', x: 50, y: 100 },
+      { value: 'rowing', text: 'Flat water, boathouses and rowing clubs.', x: 55, y: 88 },
+      { value: 'paddling', text: 'Kayak and canoe spots, and boat rentals.', x: 43, y: 62 },
+      { value: 'surfing', text: 'Surf breaks and schools, with wave height, period and wind.', x: 40, y: 62 },
+      { value: 'sailing', text: 'Harbours, sailing schools and rentals, with wind and gusts.', x: 43, y: 46 },
+      { value: 'fishing', text: 'Piers, lakes and tackle shops, with the hours of high tide.', x: 43, y: 78 },
+    ],
+  },
+  {
+    title: 'Mountains, trails and snow',
+    start: 3,
+    worlds: [
+      { value: 'hiking', text: 'Viewpoints, peaks, waterfalls and trailheads, plus outdoor shops and guides.', x: 51, y: 62 },
+      { value: 'camping', text: 'Campsites, caravan sites and mountain huts.', x: 42, y: 80 },
+      { value: 'biking', text: 'Bike parks, mountain bike spots, bike shops and rentals.', x: 51, y: 62 },
+      { value: 'climbing', text: 'Crags and climbing gyms.', x: 43, y: 40 },
+      { value: 'running', text: 'Tracks and running clubs, with surface and lights.', x: 43, y: 100 },
+      { value: 'riding', text: 'Riding schools, stables and trails for horses.', x: 49, y: 30 },
+      { value: 'skiing', text: 'Ski areas and rentals, with the weather for the next seven days.', x: 56, y: 62 },
+      { value: 'iceskating', text: 'Ice rinks, inside and outside.', x: 43, y: 92 },
+    ],
+  },
+  {
+    title: 'Courts, fields and parks',
+    start: 6,
+    worlds: [
+      { value: 'tennis', name: 'Tennis', text: 'Tennis and pickleball courts, with surface, lights and the number of courts.', x: 57, y: 62 },
+      { value: 'volleyball', text: 'Beach courts and halls, with surface and lights.', x: 46, y: 70 },
+      { value: 'basketball', text: 'Courts and single hoops, with surface and lights.', x: 46, y: 4 },
+      { value: 'soccer', text: 'Fields, small pitches and clubs. Grass or turf is in the details.', x: 44, y: 92 },
+      { value: 'baseball', text: 'Baseball and softball fields.', x: 48, y: 100 },
+      { value: 'tabletennis', text: 'Tables in parks and clubs with a hall.', x: 44, y: 72 },
+      { value: 'golf', text: 'Golf courses and clubs, with the number of holes.', x: 56, y: 62 },
+      { value: 'skateboarding', text: 'Skateparks, ramps and skate shops.', x: 56, y: 86 },
+    ],
+  },
 ];
 
-// what you find in each world
-const INSIDE: Record<string, string> = {
-  diving: 'Dive spots, wrecks, dive schools and the boat routes that lead to them.',
-  hiking: 'Viewpoints, peaks, waterfalls and trailheads, plus outdoor shops and guides.',
-  camping: 'Campsites, caravan sites and mountain huts.',
-  biking: 'Bike parks, mountain bike spots, bike shops and rentals.',
-  climbing: 'Crags and climbing gyms.',
-  paddling: 'Kayak and canoe spots, and boat rentals.',
-  surf: 'Surf breaks, beaches, harbours and snorkelling bays, with waves, tide and current.',
-  snow: 'Ski areas, ice rinks and rentals, with the weather for the next seven days.',
-  golf: 'Golf courses and clubs, with the number of holes.',
-  courts: 'Tennis, pickleball, volleyball, basketball, soccer, baseball and more, with surface and lights.',
-};
-
-// which part of the picture is in the middle of the open panel (percent), so the words never cover the figures
-const OPEN: Record<string, number> = { diving: 52, hiking: 51, camping: 42, biking: 51, climbing: 43, paddling: 43, courts: 57, surf: 40, snow: 56, golf: 56 };
-
-// One panel per world. The open one grows and shows what is inside. The pictures only move while they are on screen.
 export default function Worlds() {
-  const [open, setOpen] = useState(0);
+  // small screens: every row is a strip of cards to swipe, all of them open
+  const [cards, setCards] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 860px)');
+    const on = () => setCards(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return (
+    <div className="lp-world-rows">
+      {ROWS.map((r) => (
+        <Row key={r.title} {...r} cards={cards} />
+      ))}
+    </div>
+  );
+}
+
+// One row. The open panel grows and shows what is inside. The pictures only move while the row is on screen.
+function Row({ title, start, worlds, cards }: (typeof ROWS)[number] & { cards: boolean }) {
+  const [open, setOpen] = useState(start);
   const [near, setNear] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -50,38 +93,44 @@ export default function Worlds() {
   }, []);
 
   return (
-    <div ref={ref} className="lp-worlds" data-live={near}>
-      {WORLDS.map((a, i) => {
-        const isOpen = i === open;
-        return (
-          <article
-            key={a.value}
-            className="lp-world"
-            data-open={isOpen}
-            style={{ '--f': FOCUS[a.value], '--o': OPEN[a.value], '--c': a.color } as CSSProperties}
-            tabIndex={0}
-            aria-label={a.label}
-            onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(i)}
-            onFocus={() => setOpen(i)}
-            onClick={() => setOpen(i)}
-          >
-            <WorldScene act={a.value} />
-            <span className="lp-world-ico" aria-hidden="true">
-              <Glyph name={a.icon} size={26} />
-            </span>
-            <span className="lp-world-name lp-display" aria-hidden={isOpen}>
-              {a.label}
-            </span>
-            <div className="lp-world-body" aria-hidden={!isOpen}>
-              <h3 className="lp-display">{a.label}</h3>
-              <p>{INSIDE[a.value]}</p>
-              <Link href={`/map?activity=${a.link}`} tabIndex={isOpen ? 0 : -1} className="lp-btn lp-btn-light">
-                Show {a.show} on the map
-              </Link>
-            </div>
-          </article>
-        );
-      })}
-    </div>
+    <section aria-label={title}>
+      <h3 className="lp-world-row">{title}</h3>
+      <div ref={ref} className="lp-worlds" data-live={near}>
+        {worlds.map((w, i) => {
+          const a = activityOf(w.value);
+          const label = w.name ?? a.label;
+          const isOpen = i === open;
+          const shown = isOpen || cards;
+          return (
+            <article
+              key={w.value}
+              className="lp-world"
+              data-open={isOpen}
+              style={{ '--f': FOCUS[w.value], '--o': w.x, '--y': w.y / 100, '--c': a.color } as CSSProperties}
+              tabIndex={cards ? undefined : 0}
+              aria-label={a.label}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(i)}
+              onFocus={() => setOpen(i)}
+              onClick={() => setOpen(i)}
+            >
+              <WorldScene act={w.value} />
+              <span className="lp-world-ico" aria-hidden="true">
+                <Glyph name={w.value} size={24} />
+              </span>
+              <span className="lp-world-name lp-display" aria-hidden={shown}>
+                {label}
+              </span>
+              <div className="lp-world-body" aria-hidden={!shown}>
+                <h4 className="lp-display">{label}</h4>
+                <p>{w.text}</p>
+                <Link href={`/map?activity=${w.value}`} tabIndex={shown ? 0 : -1} aria-label={`Show on the map: ${a.label}`} className="lp-btn lp-btn-light">
+                  Show on the map
+                </Link>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
   );
 }

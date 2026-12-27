@@ -5,6 +5,7 @@
 //   3. write a packing list in lib/packing.ts
 //   4. optional: OpenStreetMap tags in lib/osmPlaces.ts, a little scene in components/landing/Sports.tsx,
 //      a place in the opening landscape in components/landing/heroSports.ts
+//   5. a big picture in tools/art (saved as public/art/world-<name>.svg) and a panel in components/landing/Worlds.tsx
 
 export type ActivityGroup = 'water' | 'outdoors' | 'courts' | 'parks';
 
@@ -52,17 +53,8 @@ export const ACTIVITIES: Activity[] = [
   { value: 'iceskating', label: 'Ice skating', emoji: '⛸️', color: '#0369a1', spot: 'Ice rink', provider: 'Skating school', group: 'parks' },
 ];
 
-// the ones with their own big picture on the start page; also the first buttons on the map
+// the first buttons on the map
 export const MAIN_ACTIVITIES = ACTIVITIES.slice(0, 6);
-export const COURT_ACTIVITIES = ACTIVITIES.filter((a) => a.group === 'courts');
-
-// the pictures in public/art/world-….svg: the main ones have their own, the others share one or borrow the closest
-const WORLD_BY_GROUP: Record<ActivityGroup, string> = { water: 'paddling', outdoors: 'hiking', courts: 'courts', parks: 'courts' };
-const SHARED_WORLD: Record<string, string> = { snorkeling: 'diving', surfing: 'surf', sailing: 'surf', swimming: 'surf', skiing: 'snow', iceskating: 'snow', golf: 'golf' };
-export function worldOf(value: string): string {
-  const a = activityOf(value);
-  return SHARED_WORLD[a.value] ?? (MAIN_ACTIVITIES.includes(a) ? a.value : WORLD_BY_GROUP[a.group]);
-}
 
 export const ACTIVITY_VALUES = ACTIVITIES.map((a) => a.value);
 

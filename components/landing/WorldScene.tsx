@@ -1,14 +1,18 @@
 import type { CSSProperties } from 'react';
 import { Canoe, Fish, Flame } from '@/components/landing/Actors';
 
-// One drawn place per activity (tools/art/worlds.mjs) with a little life on top.
+// One drawn place per sport (tools/art/worlds.mjs, water.mjs, outdoors.mjs, games.mjs) with a little life on top.
 // Used by the worlds and by the phone. Positions are percent of the picture (1200 x 1000).
 
 const at = (x: number, y: number, w: number, extra: Record<string, string> = {}) =>
   ({ left: `${x}%`, top: `${y}%`, width: `${w}%`, ...extra }) as CSSProperties;
 
 // what the narrow (closed) view and the phone should show: percent from the left
-export const FOCUS: Record<string, number> = { diving: 62, hiking: 63, camping: 55, biking: 66, climbing: 60, paddling: 52, courts: 79, surf: 52, snow: 74, golf: 70 };
+export const FOCUS: Record<string, number> = {
+  diving: 62, snorkeling: 66, swimming: 55, rowing: 80, paddling: 52, surfing: 52, sailing: 62, fishing: 53,
+  hiking: 63, camping: 55, biking: 66, climbing: 60, running: 62, riding: 39, skiing: 74, iceskating: 57,
+  tennis: 79, volleyball: 56, basketball: 66, soccer: 59, baseball: 50, tabletennis: 43, golf: 70, skateboarding: 81,
+};
 
 export default function WorldScene({ act }: { act: string }) {
   return (
@@ -42,7 +46,7 @@ export default function WorldScene({ act }: { act: string }) {
           </span>
         </>
       )}
-      {act === 'courts' && (
+      {act === 'tennis' && (
         <span className="ws-a ws-rally" style={at(47, 54, 22)}>
           <i>
             <b />

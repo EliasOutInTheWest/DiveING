@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { supabase } from '@/lib/supabase';
-import { ACTIVITIES, MAIN_ACTIVITIES } from '@/lib/activities';
+import { ACTIVITIES } from '@/lib/activities';
 import '@/components/landing/landing.css';
 import '@/components/landing/hero.css';
 import LandingNav from '@/components/landing/LandingNav';
@@ -92,7 +92,7 @@ export default async function Landing() {
         <Hero />
         <Marquee />
 
-        {/* ---------- the worlds, and all other sports ---------- */}
+        {/* ---------- the worlds: every sport ---------- */}
         <section id="worlds" className="lp-section lp-dark">
           <div className="lp-wrap">
             <Reveal className="lp-section-head">
@@ -103,18 +103,6 @@ export default async function Landing() {
             </Reveal>
             <Reveal delay={150}>
               <Worlds />
-              <ul className="lp-sports" aria-label="More sports">
-                {ACTIVITIES.filter((a) => !MAIN_ACTIVITIES.includes(a)).map((a) => (
-                  <li key={a.value}>
-                    <Link href={`/map?activity=${a.value}`} style={{ ['--c' as string]: a.color }}>
-                      <b>
-                        <Glyph name={a.value} size={20} />
-                      </b>
-                      {a.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
             </Reveal>
           </div>
         </section>

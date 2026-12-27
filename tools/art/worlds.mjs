@@ -1,23 +1,8 @@
-// The worlds: one picture per activity or group of activities, 1200 x 1000, y goes down. Every world has its own colours.
+// The worlds: one picture per sport, 1200 x 1000, y goes down. Every world has its own colours.
+// More of them: water.mjs, outdoors.mjs, games.mjs. The thing to look at stands right of the middle, words go to the left.
 import { Picture, brain, f1, fir, kelp, plate, random, seafan, staghorn, star, tubes } from './kit.mjs';
 
-const W = 1200;
-const H = 1000;
-const bands = (g, list) => list.forEach(([y, c]) => g.bar(0, y, W, H - y, 0, c));
-const wavy = (y, a, n, p = 0) => Array.from({ length: 25 }, (_, i) => [i * 50, y + Math.sin((i / 24) * Math.PI * 2 * n + p) * a]);
-const cloud = (g, x, y, w, c) => {
-  g.bar(x, y, w, w * 0.07, w * 0.035, c);
-  g.bar(x + w * 0.16, y - w * 0.055, w * 0.5, w * 0.07, w * 0.035, c);
-  g.bar(x + w * 0.34, y - w * 0.105, w * 0.2, w * 0.07, w * 0.035, c);
-  g.bar(x + w * 0.3, y + w * 0.05, w * 0.52, w * 0.045, w * 0.022, c);
-};
-const birds = (g, list, c) => list.forEach(([x, y, s]) => g.add(`<path fill="none" stroke="${c}" stroke-width="${3.2 * s}" stroke-linecap="round" d="M${x - 15 * s} ${y - 5 * s}Q${x - 6 * s} ${y - 9 * s} ${x} ${y}Q${x + 6 * s} ${y - 9 * s} ${x + 15 * s} ${y - 5 * s}"/>`));
-// a mountain from its outline; ridge = the line between the lit and the shaded side
-const mountain = (g, left, top, ridge, right, light, dark) => {
-  g.poly([...left, top, ...ridge], light);
-  g.poly([top, ...right, ...ridge.slice().reverse()], dark);
-};
-const firs = (g, list, dark, light, r, lit) => list.sort((a, b) => a[1] - b[1]).forEach(([x, y, h]) => g.at(x, y, 1, fir(h, dark, light, r, lit, '#2a1c1a')));
+import { H, W, bands, birds, cloud, firs, mountain, wavy } from './parts.mjs';
 
 export function diving() {
   const g = new Picture(W, H);
@@ -365,7 +350,7 @@ export function paddling() {
 }
 
 // Courts and fields: a tennis court up close, beach volleyball and a basketball hoop behind it
-export function courts() {
+export function tennis() {
   const g = new Picture(W, H);
   const r = random(77);
   bands(g, [[0, '#8fd9f7'], [130, '#a9e3fa'], [270, '#c4edfb'], [390, '#ddf6fb']]);
@@ -462,7 +447,7 @@ export function courts() {
   return g.svg({ fit: 'xMidYMid slice' });
 }
 
-export function surf() {
+export function surfing() {
   const g = new Picture(W, H);
   const r = random(41);
   bands(g, [[0, '#ffd9b8'], [150, '#ffc89c'], [280, '#ffb483'], [390, '#ff9f6e']]);
@@ -521,7 +506,7 @@ export function surf() {
   return g.svg({ fit: 'xMidYMid slice' });
 }
 
-export function snow() {
+export function skiing() {
   const g = new Picture(W, H);
   const r = random(52);
   bands(g, [[0, '#8fb8f2'], [170, '#a6c8f6'], [300, '#c0daf9'], [420, '#dbebfb']]);

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Glyph from '@/components/Glyph';
 import Heart from '@/components/Heart';
 import WorldScene, { FOCUS } from '@/components/landing/WorldScene';
-import { activityOf, worldOf } from '@/lib/activities';
+import { activityOf } from '@/lib/activities';
 import { usePrefersReducedMotion } from '@/components/landing/hooks';
 
 // Example posts for the phone preview. Nothing here comes from the database.
@@ -67,8 +67,8 @@ export default function PhoneDemo() {
           </div>
           <div className="lp-track" style={{ transform: `translate3d(0,-${index * 100}%,0)` }}>
             {POSTS.map((p, i) => (
-              <div key={p.user} className="lp-slide" data-on={i === index} style={{ '--f': FOCUS[worldOf(p.act)] } as CSSProperties}>
-                <WorldScene act={worldOf(p.act)} />
+              <div key={p.user} className="lp-slide" data-on={i === index} style={{ '--f': FOCUS[p.act] } as CSSProperties}>
+                <WorldScene act={p.act} />
                 <div className="lp-slide-rail" aria-hidden="true">
                   <span className="lp-heart">
                     <Heart />

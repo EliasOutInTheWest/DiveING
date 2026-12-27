@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import Glyph from '@/components/Glyph';
 import { SportStage } from '@/components/landing/Sports';
-import { ACTIVITIES, activityOf, deepColor, readStoredActivities } from '@/lib/activities';
+import { ACTIVITIES, activityOf, cleanActivities, deepColor, readStoredActivities } from '@/lib/activities';
 import { PACKING } from '@/lib/packing';
+import { supabase } from '@/lib/supabase';
 
 type Suit = 'wet' | 'dry';
 const KG_TO_LB = 2.20462;
@@ -22,11 +23,18 @@ const LISTS: Record<Suit, string[]> = {
   dry: ['Drysuit (check seals and zip)', 'Undergarment / thermals', 'Hood, dry gloves and boots / socks', 'Mask, snorkel and fins', 'BCD and regulator + drysuit inflator hose', 'Dive computer or gauges', 'Weights (more than a wetsuit, check buoyancy)', 'Cutting tool and surface marker (SMB)', 'Zip wax, spare seals and repair kit', 'Towel, warm clothes, water and a snack', 'Certification card and logbook'],
 };
 
+const FAVOURITES_KEY = 'dv-pack-favourites';
 const round = (n: number) => Math.round(n);
 
 // A packing list for every sport. Divers can choose the suit and get a guide for the weights.
+// Visitors can star their sports and see only those. The stars stay in this browser; until somebody sets them,
+// the favourite activities of the profile are used. They never change the filter of the map.
 export default function GearTools() {
-  const [sport, setSport] = useState('diving');
+  const [stars, setStars] = useState<string[] | null>(null); // null = never set here
+  const [activities, setActivities] = useState<string[]>([]); // "My activities" of the profile or of a guest
+  const [view, setView] = useState<'mine' | 'all' | null>(null); // null = mine when there are favourites
+  const [editing, setEditing] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
   const [suit, setSuit] = useState<Suit>('wet');
   const [wetKey, setWetKey] = useState<WetKey>('5 mm');
   const [dryKey, setDryKey] = useState<DryKey>('Neoprene');
@@ -38,11 +46,47 @@ export default function GearTools() {
     try {
       const raw = localStorage.getItem('dv-checklist');
       if (raw) setDone(JSON.parse(raw));
+      const fav = localStorage.getItem(FAVOURITES_KEY);
+      if (fav) {
+        setStars(cleanActivities(JSON.parse(fav)));
+        return;
+      }
     } catch {}
-    // start with the first favourite of this visitor
-    const mine = readStoredActivities()[0];
-    if (mine) setSport(mine);
+    let gone = false;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      const id = data.session?.user?.id;
+      const list = id ? cleanActivities((await supabase.from('profiles').select('activities').eq('id', id).maybeSingle()).data?.activities) : readStoredActivities();
+      if (!gone) setActivities(list);
+    })().catch(() => {});
+    return () => {
+      gone = true;
+    };
   }, []);
+
+  const mine = stars ?? activities;
+  const onlyMine = !editing && mine.length > 0 && view !== 'all';
+  const sport = picked ?? mine[0] ?? 'diving';
+  const shown = onlyMine ? ACTIVITIES.filter((x) => mine.includes(x.value)) : ACTIVITIES;
+
+  function star(value: string) {
+    const next = cleanActivities(mine.includes(value) ? mine.filter((v) => v !== value) : [...mine, value]);
+    setPicked(sport); // the open list stays open
+    setStars(next);
+    try {
+      localStorage.setItem(FAVOURITES_KEY, JSON.stringify(next));
+    } catch {}
+  }
+  function showMine() {
+    setView('mine');
+    if (mine.length === 0) setEditing(true);
+    else if (!mine.includes(sport)) setPicked(mine[0]);
+  }
+  function stopEditing() {
+    setEditing(false);
+    setView('mine');
+    if (mine.length > 0 && !mine.includes(sport)) setPicked(mine[0]);
+  }
   function tick(k: string) {
     setDone((d) => {
       const n = { ...d, [k]: !d[k] };
@@ -79,18 +123,55 @@ export default function GearTools() {
 
   return (
     <div className="lp-gt">
-      <div className="lp-gt-sports" role="group" aria-label="Choose your sport">
-        {ACTIVITIES.map((x) => (
-          <button key={x.value} type="button" aria-pressed={sport === x.value} aria-label={x.label} title={x.label} onClick={() => setSport(x.value)} style={{ '--c': x.color, '--d': deepColor(x.color) } as CSSProperties}>
-            <Glyph name={x.value} size={21} width={2.1} />
-          </button>
-        ))}
+      <div className="lp-gt-top">
+        {editing ? (
+          <p>Tap your sports. Only these show up here next time.</p>
+        ) : (
+          <div className="lp-gt-tabs" role="group" aria-label="Which sports to show">
+            <button type="button" aria-pressed={onlyMine} className={onlyMine ? 'on' : ''} onClick={showMine}>
+              Favourites{mine.length > 0 ? ` (${mine.length})` : ''}
+            </button>
+            <button type="button" aria-pressed={!onlyMine} className={onlyMine ? '' : 'on'} onClick={() => setView('all')}>
+              All sports
+            </button>
+          </div>
+        )}
+        <button type="button" className="lp-gt-set" onClick={() => (editing ? stopEditing() : setEditing(true))}>
+          {!editing && <Star on={mine.length > 0} />}
+          {editing ? 'Done' : mine.length > 0 ? 'Edit favourites' : 'Set favourites'}
+        </button>
+      </div>
+
+      <div className={`lp-gt-sports${onlyMine ? ' is-mine' : ''}${editing ? ' is-edit' : ''}`} role="group" aria-label={editing ? 'Choose your favourites' : 'Choose your sport'}>
+        {shown.map((x) => {
+          const fav = mine.includes(x.value);
+          return (
+            <button
+              key={x.value}
+              type="button"
+              aria-pressed={editing ? fav : sport === x.value}
+              aria-label={x.label}
+              title={x.label}
+              onClick={() => (editing ? star(x.value) : setPicked(x.value))}
+              style={{ '--c': x.color, '--d': deepColor(x.color) } as CSSProperties}
+            >
+              <Glyph name={x.value} size={21} width={2.1} />
+              {(editing || onlyMine) && <span>{x.value === 'tennis' ? 'Tennis' : x.label}</span>}
+              {editing && <Star on={fav} />}
+            </button>
+          );
+        })}
       </div>
 
       <div className="lp-gt-grid">
         <section className="lp-gt-box" aria-label="Checklist">
           <h3>
-            {a.label}: packing list
+            <b className="lp-gt-title">
+              {a.label}: packing list
+              <button type="button" aria-pressed={mine.includes(sport)} aria-label={`${a.label} is a favourite`} title={mine.includes(sport) ? 'Remove from favourites' : 'Add to favourites'} onClick={() => star(sport)}>
+                <Star on={mine.includes(sport)} />
+              </button>
+            </b>
             <span>
               {count > 0 && (
                 <button type="button" onClick={clear}>
@@ -188,5 +269,13 @@ export default function GearTools() {
         )}
       </div>
     </div>
+  );
+}
+
+function Star({ on }: { on: boolean }) {
+  return (
+    <svg className="lp-gt-star" data-on={on} viewBox="0 0 24 24" width={20} height={20} aria-hidden="true">
+      <path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9L12 3Z" />
+    </svg>
   );
 }

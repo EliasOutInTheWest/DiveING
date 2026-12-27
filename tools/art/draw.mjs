@@ -21,7 +21,8 @@ save('reef', hero.reef());
 save('cloud-1', hero.clouds(1));
 save('cloud-2', hero.clouds(2));
 
-for (const [name, draw] of Object.entries(await import('./worlds.mjs'))) save(`world-${name}`, draw());
+for (const file of ['worlds', 'water', 'outdoors', 'games'])
+  for (const [name, draw] of Object.entries(await import(`./${file}.mjs`))) save(`world-${name}`, draw());
 const extras = await import('./extras.mjs');
 save('map', extras.map());
 save('shop', extras.shop());
