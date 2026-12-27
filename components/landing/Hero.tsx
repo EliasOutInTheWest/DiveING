@@ -225,6 +225,7 @@ export default function Hero() {
   }, [reduced]);
 
   const isThere = (i: number) => there.includes(i);
+  const hasOne = (...values: string[]) => there.some((i) => values.includes(SCENES[i].value)); // for the dots on the trail and on the rope
   const pin = (i: number) => {
     const s = SCENES[i];
     const a = activityOf(s.value);
@@ -322,7 +323,7 @@ export default function Hero() {
               <path className="hs-flag-cloth" d="M5 4L34 13 5 22Z" fill="#ff6b6b" />
             </svg>
           </span>
-          <i className="hs-dot hs-climber" style={at(1578, 290)} aria-hidden="true" />
+          <i className="hs-dot hs-climber" data-there={hasOne('climbing')} style={at(1578, 290)} aria-hidden="true" />
           {sports('peaks')}
         </div>
         <div className="hs-lake" aria-hidden="true" />
@@ -339,7 +340,7 @@ export default function Hero() {
           </span>
           <div className="hs-bikebox" aria-hidden="true">
             <div ref={bikeRef} className="hs-bike">
-              <i className="hs-dot" />
+              <i className="hs-dot" data-there={hasOne('biking', 'running', 'riding')} />
             </div>
           </div>
           {sports('shore')}

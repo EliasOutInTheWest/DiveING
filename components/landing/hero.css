@@ -253,6 +253,10 @@
   border-radius: 50%;
   border: max(2px, calc(var(--u) * 2.6)) solid #fff;
   background: #b980f0;
+  transition: opacity 0.5s;
+}
+.hs-dot[data-there='false'] {
+  opacity: 0;
 }
 .hs-climber {
   left: calc(var(--u) * var(--x));

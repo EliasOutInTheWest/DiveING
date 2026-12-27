@@ -40,36 +40,35 @@ const PINS = [
   { act: 'biking', x: 590, y: 414, name: 'Forest Park' },
 ];
 const ROUTE = 'M386 300 C344 306 318 270 298 236 S240 178 208 164';
-const STEP_MS = 1500;
+const STEP_MS = 2000;
+const SHOWN = 5; // never more pins than this while everything is shown
+const ROOM = 140; // on the map, between two pins
 
 // a new pin needs room: what is too close to it leaves, and so does the oldest one
-function arrive(i: number, there: number[], room: number, max: number): number[] {
-  const free = there.filter((k) => k !== i && Math.hypot(PINS[k].x - PINS[i].x, PINS[k].y - PINS[i].y) > room);
-  return [i, ...free].slice(0, max);
+function arrive(i: number, there: number[]): number[] {
+  const free = there.filter((k) => k !== i && Math.hypot(PINS[k].x - PINS[i].x, PINS[k].y - PINS[i].y) > ROOM);
+  return [i, ...free].slice(0, SHOWN);
 }
-const start = (room: number, max: number) => PINS.reduce<number[]>((there, _, i) => (there.length < max ? arrive(i, there, room, max) : there), []);
+const FIRST = PINS.slice(0, SHOWN).reduce<number[]>((there, _, i) => arrive(i, there), []);
 
 export default function MapDemo() {
   const [group, setGroup] = useState<ActivityGroup | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [ref, seen] = useInView<HTMLDivElement>(0.3);
   const reduced = usePrefersReducedMotion();
-  const [there, setThere] = useState<number[]>(() => start(56, 12));
+  const [there, setThere] = useState<number[]>(FIRST);
 
   const all = !group && chosen.length === 0;
   useEffect(() => {
     if (!all || !seen || reduced) return;
     const el = ref.current;
-    // small screen: the pins are bigger compared to the map, so fewer of them
-    const small = (el?.clientWidth ?? 800) < 520;
-    const [room, max] = small ? [84, 8] : [56, 12];
-    let next = max;
-    setThere(start(room, max));
+    let next = SHOWN;
+    setThere(FIRST);
     const id = window.setInterval(() => {
       const r = el?.getBoundingClientRect();
       if (document.hidden || !r || r.bottom < 0 || r.top > window.innerHeight) return;
       const i = next++ % PINS.length;
-      setThere((t) => (t.includes(i) ? t : arrive(i, t, room, max)));
+      setThere((t) => (t.includes(i) ? t : arrive(i, t)));
     }, STEP_MS);
     return () => window.clearInterval(id);
   }, [all, seen, reduced, ref]);
