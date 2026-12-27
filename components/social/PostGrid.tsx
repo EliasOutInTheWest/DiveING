@@ -15,6 +15,7 @@ type Post = {
   spot_id: string;
   created_at: string;
   is_private?: boolean;
+  status?: string; // 'pending' = waits for an admin
   spots: { name: string; activity: string | null } | { name: string; activity: string | null }[] | null;
 };
 
@@ -34,21 +35,19 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
   const load = useCallback(
     async (offset: number) => {
       setLoading(true);
-      const first = (await supabase
-        .from('media')
-        .select('id,type,storage_path,poster_path,caption,spot_id,created_at,is_private,spots(name,activity)')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .range(offset, offset + PAGE - 1)) as { data: unknown; error: { message: string } | null };
-      let { data, error: err } = first;
-      if (err) {
-        // database without the private switch yet: load without it
-        ({ data, error: err } = (await supabase
+      // older databases miss the newest columns: then try again with fewer
+      let data: unknown = null;
+      let err: { message: string } | null = null;
+      for (const extra of [',is_private,status', ',is_private', '']) {
+        const res = await supabase
           .from('media')
-          .select('id,type,storage_path,poster_path,caption,spot_id,created_at,spots(name,activity)')
+          .select(`id,type,storage_path,poster_path,caption,spot_id,created_at${extra},spots(name,activity)`)
           .eq('user_id', userId)
           .order('created_at', { ascending: false })
-          .range(offset, offset + PAGE - 1)) as { data: unknown; error: { message: string } | null });
+          .range(offset, offset + PAGE - 1);
+        data = res.data;
+        err = res.error;
+        if (!err) break;
       }
       setLoading(false);
       if (err) {
@@ -145,6 +144,7 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
                 <span className="flex h-full w-full items-center justify-center bg-gray-800 text-2xl text-white">▶</span>
               )}
               {p.type === 'video' && <span className="absolute right-1.5 top-1.5 text-xs text-white drop-shadow">▶</span>}
+              {p.status === 'pending' && !p.is_private && <span className="dv-wait absolute right-1.5 bottom-1.5 z-10" title="Waiting for approval">Waiting</span>}
               {p.is_private && <span className="absolute left-1.5 top-1.5 text-xs drop-shadow" title="Private"><Glyph name="lock" size={15} width={2.4} /></span>}
               <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/60 to-transparent px-1.5 pb-1 pt-4 text-left text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 {spot?.name}

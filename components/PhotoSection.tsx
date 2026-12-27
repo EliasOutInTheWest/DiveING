@@ -10,7 +10,7 @@ import MediaPicker from '@/components/MediaPicker';
 
 type Row = {
   id: string;
-  user_id: string;
+  user_id: string | null; // null = from a guest
   type: string;
   storage_path: string;
   poster_path: string | null;
@@ -18,13 +18,15 @@ type Row = {
   caption: string | null;
   created_at: string;
   is_private?: boolean;
+  status?: string; // 'pending' = waits for an admin
+  guest_name?: string | null;
   profiles: { username: string } | { username: string }[] | null;
 };
 
 type Photo = Omit<Row, 'profiles'> & { username: string | null };
 
-export default function PhotoSection({ spotId }: { spotId: string }) {
-  const { user, isAdmin, isVerified, canPostMedia } = useAuth();
+export default function PhotoSection({ spotId, spotName }: { spotId: string; spotName?: string }) {
+  const { user, isAdmin, isVerified, canPostMedia, guestPosts } = useAuth();
   const canUpload = (isVerified && canPostMedia) || isAdmin; // free: 10 uploads a month, DiveING Plus: unlimited
   const uid = user?.id;
 
@@ -36,28 +38,27 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
   const [open, setOpen] = useState<Photo | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error: err } = await supabase
-      .from('media')
-      .select('id,user_id,type,storage_path,poster_path,duration_s,caption,created_at,is_private,profiles(username)')
-      .eq('spot_id', spotId)
-      .order('created_at', { ascending: false });
-    let result = { data, error: err } as { data: unknown; error: { message: string } | null };
-    if (err) {
-      console.error('photos error:', err.message);
-      // second try without the optional parts (older database), so the pictures still show
-      const retry = await supabase
+    // older databases miss the newest columns: then try again with fewer, so the pictures still show
+    let data: unknown = null;
+    let err: { message: string } | null = null;
+    for (const extra of [',is_private,status,guest_name', ',is_private', '']) {
+      const res = await supabase
         .from('media')
-        .select('id,user_id,type,storage_path,poster_path,duration_s,caption,created_at')
+        .select(`id,user_id,type,storage_path,poster_path,duration_s,caption,created_at${extra},profiles!media_user_id_fkey(username)`)
         .eq('spot_id', spotId)
         .order('created_at', { ascending: false });
-      result = retry;
-      if (retry.error) {
-        setError('The photos could not be loaded: ' + retry.error.message);
-        setLoading(false);
-        return;
-      }
+      data = res.data;
+      err = res.error;
+      if (!err) break;
+      console.error('photos error:', err.message);
     }
-    const rows = (result.data ?? []) as unknown as Row[];
+    if (err) {
+      setError('The photos could not be loaded: ' + err.message);
+      setLoading(false);
+      return;
+    }
+    // pictures of guests are not in the public folder until an admin approves them (admins see them in the admin menu)
+    const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.user_id || r.status !== 'pending');
     setPhotos(
       rows.map((r) => ({
         id: r.id,
@@ -69,6 +70,8 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
         caption: r.caption,
         created_at: r.created_at,
         is_private: r.is_private ?? false,
+        status: r.status,
+        guest_name: r.guest_name,
         username: Array.isArray(r.profiles) ? (r.profiles[0]?.username ?? null) : (r.profiles?.username ?? null),
       }))
     );
@@ -185,6 +188,7 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
                 <span className="flex h-full w-full items-center justify-center bg-gray-800 text-white">▶</span>
               )}
               {p.is_private && <span className="absolute left-1 top-0.5 text-[11px] drop-shadow" title="Private"><Glyph name="lock" size={14} width={2.4} /></span>}
+              {p.status === 'pending' && !p.is_private && <span className="dv-wait absolute bottom-1 left-1 right-1 justify-center !px-1">Waiting</span>}
               {p.type === 'video' && (
                 <span className="absolute right-1 top-0.5 text-[11px] font-medium text-white drop-shadow">
                   ▶ {formatDuration(p.duration_s)}
@@ -200,9 +204,9 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
         </div>
       )}
 
-      {canUpload ? (
+      {canUpload || (guestPosts && (!user || !isVerified)) ? (
         <div className="mt-3">
-          <MediaPicker spotId={spotId} onUploaded={() => void load()} />
+          <MediaPicker spotId={spotId} spotName={spotName} onUploaded={() => void load()} />
         </div>
       ) : (
         user && isVerified ? (
@@ -243,8 +247,9 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
             <div className="mt-3 text-center text-sm text-white">
               {open.caption && <div className="mb-1">{open.caption}</div>}
               <div className="text-xs text-gray-300">
-                by {open.username ?? 'unknown'} · {new Date(open.created_at).toLocaleDateString()}
+                by {open.username ?? (open.guest_name ? `${open.guest_name}${open.guest_name === 'Guest' ? '' : ' (guest)'}` : 'unknown')} · {new Date(open.created_at).toLocaleDateString()}
               </div>
+              {open.status === 'pending' && !open.is_private && <div className="mt-2"><span className="dv-wait">Waiting for approval, only you and admins see it</span></div>}
             </div>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <button
@@ -260,7 +265,7 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
               >
                 {likedIds.has(open.id) ? '♥' : '♡'} {counts[open.id] ?? 0}
               </button>
-              {open.user_id === user?.id && (
+              {!!user && open.user_id === user.id && (
                 <button
                   onClick={() => togglePrivate(open)}
                   className="rounded border border-gray-300 px-3 py-1.5 text-sm text-white hover:bg-white/10"
@@ -268,7 +273,7 @@ export default function PhotoSection({ spotId }: { spotId: string }) {
                   {open.is_private ? 'Private: make public' : 'Public: make private'}
                 </button>
               )}
-              {(open.user_id === user?.id || isAdmin) && (
+              {((!!user && open.user_id === user.id) || isAdmin) && (
                 <button
                   onClick={() => remove(open)}
                   className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700"

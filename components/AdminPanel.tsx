@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/AuthProvider';
+import Approvals from '@/components/admin/Approvals';
+import GuestPosts from '@/components/admin/GuestPosts';
+import type { QueueKind } from '@/lib/moderation';
 
 type AdminUser = {
   id: string;
@@ -19,7 +22,40 @@ type SchoolOption = { id: string; name: string };
 
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString() : '—');
 
-export default function AdminPanel({ onClose }: { onClose: () => void }) {
+type Props = {
+  onClose: () => void;
+  onShowSpot: (id: string) => void;
+  onChanged: (kind: QueueKind, id: string, approved: boolean) => void;
+};
+
+// The admin menu: posts that wait, posts of guests, and all accounts
+export default function AdminPanel({ onClose, onShowSpot, onChanged }: Props) {
+  const { pendingCount } = useAuth();
+  const [tab, setTab] = useState<'approvals' | 'guests' | 'accounts'>('approvals');
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-auto bg-black/60 p-3 pb-28 sm:p-6 sm:pb-28">
+      <div className="dv-sheet w-full max-w-5xl rounded-3xl text-gray-900">
+        <div className="flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
+          <h2 className="dv-title text-xl">Admin</h2>
+          <button onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-2xl leading-none text-gray-500 hover:bg-gray-100">
+            ×
+          </button>
+        </div>
+        <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-gray-200 px-3">
+          {([['approvals', `Approvals${pendingCount ? ` (${pendingCount})` : ''}`], ['guests', 'Guest posts'], ['accounts', 'Accounts']] as const).map(([v, label]) => (
+            <button key={v} role="tab" aria-selected={tab === v} onClick={() => setTab(v)} className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold ${tab === v ? 'border-sky-600 text-sky-700' : 'border-transparent text-gray-600'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === 'approvals' ? <Approvals onShowSpot={onShowSpot} onChanged={onChanged} /> : tab === 'guests' ? <GuestPosts /> : <Accounts />}
+      </div>
+    </div>
+  );
+}
+
+function Accounts() {
   const { user: me } = useAuth();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [schools, setSchools] = useState<SchoolOption[]>([]);
@@ -128,25 +164,10 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-start justify-center overflow-auto bg-black/40 p-3 sm:p-6">
-      <div className="w-full max-w-5xl rounded-lg bg-white text-gray-900 shadow-xl">
-        <div className="flex items-center justify-between gap-3 border-b border-gray-200 p-4">
-          <div>
-            <h2 className="text-lg font-semibold">Admin: accounts</h2>
-            <p className="text-xs text-gray-500">
-              {users.length} accounts · Admins can edit everything. School staff can edit only the
-              schools listed for them.
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="rounded px-2 text-2xl leading-none text-gray-500 hover:bg-gray-100"
-          >
-            ×
-          </button>
-        </div>
-
+    <div>
+        <p className="px-4 pt-3 text-xs text-gray-500">
+          {users.length} accounts. Admins can edit everything. School staff can edit only the schools listed for them.
+        </p>
         <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 p-4">
           <input
             type="search"
@@ -273,7 +294,6 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
             </table>
           )}
         </div>
-      </div>
     </div>
   );
 }

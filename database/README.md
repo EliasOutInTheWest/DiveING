@@ -18,6 +18,12 @@ If your project is already running, only run the files you have not run yet (the
 | 18 | `18-gear-and-fish.sql` | gear list and fish seen at spots |
 | 19 | `19-schools-pro.sql` | school pages, courses, team |
 | 20 | `20-chat-and-finder.sql` | chat and diver finder |
+| 21 | `21-media-private.sql` | private posts |
+| 22 | `22-school-pages.sql` | school website pages |
+| 23 | `23-school-theme.sql` | colours and fonts of school pages |
+| 24 | `24-school-owner-and-visibility.sql` | school owner, what a school page shows |
+| 25 | `25-approval-guests-review-likes.sql` | approval by an admin, posts without an account, likes on reviews |
+| 26 | `26-more-activities.sql` | 25 activities instead of 6 |
 
 `data/` has the dive spots and schools to import (run after 12). `tools/` has helpers:
 `check-uploads.sql` shows why picture uploads fail, `duplicates-check.sql` / `duplicates-fix.sql` find and merge double pins.

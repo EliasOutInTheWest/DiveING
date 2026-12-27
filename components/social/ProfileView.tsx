@@ -13,6 +13,7 @@ import FollowList from '@/components/social/FollowList';
 import PostGrid from '@/components/social/PostGrid';
 import GearList from '@/components/social/GearList';
 import Favourites from '@/components/social/Favourites';
+import MySubmissions from '@/components/social/MySubmissions';
 import LevelBadge from '@/components/progress/LevelBadge';
 import LevelCard from '@/components/progress/LevelCard';
 import Achievements from '@/components/progress/Achievements';
@@ -235,6 +236,8 @@ export default function ProfileView({ username }: { username: string }) {
           </ul>
         </section>
       )}
+
+      {isMe && <MySubmissions />}
 
       {progress && (
         <div className="mt-4">

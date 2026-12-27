@@ -30,7 +30,7 @@ export default function FeedApp() {
 
 function FeedView() {
   const router = useRouter();
-  const { user, isAdmin, isVerified, canPostMedia, loading: authLoading, activities, setActivities } = useAuth();
+  const { user, isAdmin, isVerified, canPostMedia, guestPosts, loading: authLoading, activities, setActivities } = useAuth();
   const activitiesKey = activities.join(',');
   const uid = user?.id;
 
@@ -187,7 +187,9 @@ function FeedView() {
   }
 
   function openPost() {
-    if (!user) {
+    if (guestPosts && (!user || !isVerified)) {
+      setUploadOpen(true); // photos without an account, the window asks for a name
+    } else if (!user) {
       window.alert('Please log in to post (top right).');
     } else if (!isVerified) {
       window.alert('Please confirm your email address first.');
@@ -241,8 +243,8 @@ function FeedView() {
             near={Math.abs(i - active) <= 1}
             muted={muted}
             canInteract={!!uid && isVerified}
-            canDelete={item.user_id === uid || isAdmin}
-            isOwn={item.user_id === uid}
+            canDelete={(!!uid && item.user_id === uid) || isAdmin}
+            isOwn={!!uid && item.user_id === uid}
             onVisible={handleVisible}
             onToggleMute={() => setMuted((m) => !m)}
             onLike={() => toggleLike(item)}

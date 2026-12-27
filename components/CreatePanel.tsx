@@ -1,24 +1,47 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { SCHOOL_COLUMNS, SPOT_COLUMNS, type LngLat, type School, type Spot } from '@/lib/types';
 import { buildPayload, fieldsFor, inputClass, optionLabel, type Kind } from '@/lib/fields';
 import { activityOf } from '@/lib/activities';
 import { checkProgress } from '@/lib/progress';
-import { providerName, providerTypeOf } from '@/lib/providers';
+import { providerName } from '@/lib/providers';
+import { useAuth } from '@/components/AuthProvider';
+import { clearDraft, loadDraft, saveDraft } from '@/lib/drafts';
+import { postAsGuest } from '@/lib/guest';
+import PostAs from '@/components/guest/PostAs';
 
 type Props = {
   kind: Kind;
   at: LngLat;
   isAdmin: boolean;
+  postsWait?: boolean; // an admin checks the new spot first
   defaultActivity: string; // preselected activity
+  start?: Record<string, string>; // fields that are already filled in
   onCancel: () => void;
   onCreated: (kind: Kind, created: Spot | School) => void;
 };
 
-export default function CreatePanel({ kind, at, isAdmin, defaultActivity, onCancel, onCreated }: Props) {
-  const [form, setForm] = useState<Record<string, string>>({ activity: defaultActivity, provider_type: 'school' });
+// a spot that was started before the person had an account (see MapApp)
+export const SPOT_DRAFT = 'spot';
+export type SpotDraft = { at: LngLat; form: Record<string, string> };
+
+// only the draft of exactly this place
+function draftFor(kind: Kind, at: LngLat) {
+  const d = kind === 'spot' ? loadDraft<SpotDraft>(SPOT_DRAFT) : null;
+  return d && d.at[0] === at[0] && d.at[1] === at[1] ? d.form : undefined;
+}
+
+export default function CreatePanel({ kind, at, isAdmin, postsWait = false, defaultActivity, start, onCancel, onCreated }: Props) {
+  const { user, isVerified } = useAuth();
+  const [form, setForm] = useState<Record<string, string>>(() => ({
+    activity: defaultActivity,
+    provider_type: 'school',
+    ...(start ?? draftFor(kind, at)),
+  }));
+  const [asking, setAsking] = useState(false); // the "account or guest?" window
+  const guestFields = useRef<Record<string, string | number | null>>({});
   const fields = fieldsFor(kind, form.activity);
   const activity = activityOf(form.activity);
   const [saving, setSaving] = useState(false);
@@ -61,6 +84,15 @@ export default function CreatePanel({ kind, at, isAdmin, defaultActivity, onCanc
     };
     if (kind === 'spot') payload.is_verified = isAdmin; // the database enforces this for non-admins
 
+    if (kind === 'spot' && (!user || !isVerified)) {
+      guestFields.current = { ...built.payload, lng: at[0], lat: at[1] };
+      saveDraft(SPOT_DRAFT, { at, form } satisfies SpotDraft); // not lost while the person makes an account
+      setError('');
+      setAsking(true);
+      return;
+    }
+    setAsking(false);
+
     setSaving(true);
     setError('');
     const table = kind === 'spot' ? 'spots' : 'schools';
@@ -73,6 +105,7 @@ export default function CreatePanel({ kind, at, isAdmin, defaultActivity, onCanc
       setError(`Could not create it. ${err?.message ?? ''}`);
       return;
     }
+    clearDraft(SPOT_DRAFT);
     if (kind === 'spot') void checkProgress(); // XP + achievements for a new spot
     onCreated(kind, data as unknown as Spot | School);
   }
@@ -143,7 +176,7 @@ export default function CreatePanel({ kind, at, isAdmin, defaultActivity, onCanc
 
         {kind === 'spot' && !isAdmin && (
           <p className="text-xs text-gray-500">
-            New spots are shown as community-added until an admin has checked them.
+            {postsWait || !user ? 'An admin checks new spots before everyone can see them.' : 'New spots are shown as community-added until an admin has checked them.'}
           </p>
         )}
         {error && <p className="text-sm text-red-600">{error}</p>}
@@ -153,10 +186,13 @@ export default function CreatePanel({ kind, at, isAdmin, defaultActivity, onCanc
             disabled={saving}
             className="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
           >
-            {saving ? 'Saving…' : 'Create'}
+            {saving ? 'Saving…' : postsWait || !user ? 'Send' : 'Create'}
           </button>
           <button
-            onClick={onCancel}
+            onClick={() => {
+              clearDraft(SPOT_DRAFT);
+              onCancel();
+            }}
             disabled={saving}
             className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
           >
@@ -164,6 +200,22 @@ export default function CreatePanel({ kind, at, isAdmin, defaultActivity, onCanc
           </button>
         </div>
       </div>
+      {asking && (
+        <PostAs
+          kind="spot"
+          what="spot"
+          title={form.name?.trim() || 'New spot'}
+          returnTo="/map?draft=spot"
+          savedNote="Your spot is saved in this browser until you come back."
+          onGuest={(name) => postAsGuest('spot', name, guestFields.current)}
+          onAccount={create}
+          onClose={() => setAsking(false)}
+          onDone={() => {
+            clearDraft(SPOT_DRAFT);
+            onCancel();
+          }}
+        />
+      )}
     </aside>
   );
 }

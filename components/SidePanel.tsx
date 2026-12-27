@@ -72,6 +72,8 @@ type Props = {
   likeCount?: number;
   canLike?: boolean;
   onToggleLike?: () => void;
+  pending?: boolean; // a new spot that waits for an admin
+  onOpenApprovals?: () => void;
 };
 
 export default function SidePanel({
@@ -97,6 +99,8 @@ export default function SidePanel({
   likeCount = 0,
   canLike = false,
   onToggleLike,
+  pending = false,
+  onOpenApprovals,
 }: Props) {
   const record = item as unknown as Record<string, string | number | null>;
   const activity = activityOf(item.activity);
@@ -254,6 +258,7 @@ export default function SidePanel({
             <Glyph name={kind === 'spot' ? activity.value : providerTypeOf((item as School).provider_type).value} size={16} />
             {kind === 'spot' ? activity.spot : providerName(item.activity, (item as School).provider_type)}
           </span>
+          {pending && <span className="dv-wait ml-2 align-middle">Waiting for approval</span>}
           {!editing && (
             <h2 className="dv-title mt-3 text-[1.7rem]">{drawing ? `Boat route from ${item.name}` : item.name}</h2>
           )}
@@ -313,6 +318,23 @@ export default function SidePanel({
           ×
         </button>
       </div>
+
+      {pending && !drawing && !editing && (
+        <div className="dv-warn mb-4">
+          {isAdmin ? (
+            <>
+              <b>This spot is not public yet.</b> Only you and the author see it.{' '}
+              <button type="button" onClick={onOpenApprovals} className="font-bold underline">
+                Open the approvals
+              </button>
+            </>
+          ) : (
+            <>
+              <b>Only you see this spot for now.</b> An admin checks it, then it is on the map for everyone.
+            </>
+          )}
+        </div>
+      )}
 
       {drawing ? (
         // ---------- route builder ----------
@@ -487,7 +509,7 @@ export default function SidePanel({
 
           {kind === 'spot' && <FishSection spotId={item.id} />}
 
-          {kind === 'spot' && <PhotoSection spotId={item.id} />}
+          {kind === 'spot' && <PhotoSection spotId={item.id} spotName={item.name} />}
 
           {(kind === 'school' || myRoutes.length > 0) && (
             <div>
@@ -565,7 +587,7 @@ export default function SidePanel({
             hint && <p className="text-xs text-gray-400">{hint}</p>
           )}
 
-          <ReviewsSection kind={kind} targetId={item.id} info={rating} onChanged={onReviewsChanged} />
+          <ReviewsSection kind={kind} targetId={item.id} targetName={item.name} info={rating} onChanged={onReviewsChanged} />
 
           {isAdmin && (
             <div className="mt-6 border-t border-gray-200 pt-4">

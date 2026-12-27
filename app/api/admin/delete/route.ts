@@ -60,6 +60,9 @@ export async function POST(req: Request) {
           const { error: rmErr } = await admin.storage.from(bucket).remove(paths);
           if (rmErr) throw new Error(rmErr.message);
         }
+        // pictures of guests that were never approved are in their own closed bucket
+        const waiting = photoFiles.filter((p) => safe(p) && p.startsWith('guest/'));
+        if (waiting.length > 0) await admin.storage.from('guest-uploads').remove(waiting);
         const { error: delErr } = await admin.from('media').delete().in('id', rows.map((m) => m.id));
         if (delErr) throw new Error(delErr.message);
       }

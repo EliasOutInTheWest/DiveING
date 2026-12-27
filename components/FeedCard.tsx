@@ -219,7 +219,12 @@ export default function FeedCard({
       {/* ---------- text at the bottom ---------- */}
       <div className="absolute bottom-28 left-4 right-20 z-10 text-white">
         <div className="flex flex-wrap items-center gap-2">
-          {item.username ? (
+          {!item.user_id ? (
+            <span className="font-bold drop-shadow">
+              {item.username ?? 'Guest'}
+              {item.username !== 'Guest' && <span className="dv-chip ml-2 rounded-full px-2 py-0.5 text-[11px] font-medium backdrop-blur">Guest</span>}
+            </span>
+          ) : item.username ? (
             <Link href={`/u/${item.username}`} className="font-bold drop-shadow hover:underline">
               @{item.username}
             </Link>

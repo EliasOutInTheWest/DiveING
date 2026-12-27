@@ -32,6 +32,7 @@ import { DirtyProvider, useDirty } from '@/components/DirtyContext';
 import { DEPTH_LEGEND_GRADIENT, DEPTH_STOPS } from '@/lib/depth';
 import ActivityChips from '@/components/ActivityChips';
 import { ACTIVITY_VALUES } from '@/lib/activities';
+import { loadDraft } from '@/lib/drafts';
 
 // The provider makes "who is logged in" available to everything inside
 export default function MapApp() {
@@ -45,7 +46,7 @@ export default function MapApp() {
 }
 
 function MapView() {
-  const { user, isAdmin, isVerified, schoolIds, activities, setActivities } = useAuth();
+  const { user, isAdmin, isVerified, schoolIds, activities, setActivities, approval, guestPosts, postsWait } = useAuth();
   const { isDirty } = useDirty();
   const [spots, setSpots] = useState<Spot[]>([]);
   const [schools, setSchools] = useState<School[]>([]);
@@ -117,6 +118,36 @@ function MapView() {
     load();
   }, []);
 
+  // new spots that wait for an admin: the author and admins see them already
+  const [pendingSpots, setPendingSpots] = useState<Set<string>>(new Set());
+  const [pendingVersion, setPendingVersion] = useState(0);
+  useEffect(() => {
+    if (!uid || approval === 'off') {
+      setPendingSpots((p) => (p.size ? new Set() : p));
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from('spots')
+      .select(SPOT_COLUMNS)
+      .eq('status', 'pending')
+      .limit(500)
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        const rows = data as unknown as Spot[];
+        setPendingSpots(new Set(rows.map((r) => r.id)));
+        // the list of spots may have been loaded before the login was known
+        setSpots((prev) => {
+          const have = new Set(prev.map((s) => s.id));
+          const fresh = rows.filter((r) => !have.has(r.id));
+          return fresh.length ? [...prev, ...fresh] : prev;
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [uid, approval, pendingVersion, spots.length]);
+
   // load likes: the numbers for everybody, and which spots I liked
   useEffect(() => {
     let cancelled = false;
@@ -151,6 +182,12 @@ function MapView() {
     setLinkSchool(params.get('school'));
     setLinkFavourites(params.get('favourites') === '1');
     setLinkActivity(params.get('activity')); // /map?activity=hiking from the start page
+    // came back from the confirmation email with a half-finished spot
+    if (params.get('draft') === 'spot') {
+      const d = loadDraft<{ at: LngLat }>('spot');
+      if (d) setMode({ type: 'place', kind: 'spot', at: d.at });
+    }
+    if (params.get('admin') === '1') setAdminOpen(true); // from the admin button on the other pages
   }, []);
 
   useEffect(() => {
@@ -328,8 +365,10 @@ function MapView() {
   }
 
   function handleCreated(kind: 'spot' | 'school', created: Spot | School) {
-    if (kind === 'spot') setSpots((prev) => [...prev, created as Spot]);
-    else setSchools((prev) => [...prev, created as School]);
+    if (kind === 'spot') {
+      setSpots((prev) => [...prev, created as Spot]);
+      setPendingVersion((v) => v + 1);
+    } else setSchools((prev) => [...prev, created as School]);
     setMode({ type: 'idle' });
     setSelected({ kind, id: created.id });
   }
@@ -370,7 +409,7 @@ function MapView() {
     }
   }
 
-  const canAddSpot = isAdmin || isVerified;
+  const canAddSpot = isAdmin || isVerified || guestPosts;
 
   return (
     <div className="dv-mapwrap relative h-full w-full">
@@ -508,7 +547,27 @@ function MapView() {
       </div>
 
       <AuthBox onOpenAdmin={() => setAdminOpen(true)} />
-      {isAdmin && adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} />}
+      {isAdmin && adminOpen && (
+        <AdminPanel
+          onClose={() => setAdminOpen(false)}
+          onShowSpot={(id) => {
+            setAdminOpen(false);
+            setMode({ type: 'idle' });
+            setSelected({ kind: 'spot', id });
+          }}
+          onChanged={(kind, id, approved) => {
+            if (kind === 'spot') {
+              setPendingSpots((prev) => {
+                const next = new Set(prev);
+                next.delete(id);
+                return next;
+              });
+              if (!approved) handleDeleted('spot', id);
+            }
+            if (kind === 'review') setRatingsVersion((v) => v + 1);
+          }}
+        />
+      )}
 
       {mode.type === 'place' && mode.at && (
         <CreatePanel
@@ -516,6 +575,7 @@ function MapView() {
           kind={mode.kind}
           at={mode.at}
           isAdmin={isAdmin}
+          postsWait={postsWait}
           defaultActivity={activities[0] ?? 'diving'}
           onCancel={() => setMode({ type: 'idle' })}
           onCreated={handleCreated}
@@ -553,6 +613,8 @@ function MapView() {
             setMode({ type: 'idle' });
             setSelected(s);
           }}
+          pending={selected.kind === 'spot' && pendingSpots.has(selected.id)}
+          onOpenApprovals={() => setAdminOpen(true)}
         />
       )}
     </div>

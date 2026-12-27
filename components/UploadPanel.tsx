@@ -106,7 +106,7 @@ export default function UploadPanel({ onClose, onUploaded }: Props) {
         <div className="mt-4">
           <div className="font-medium text-gray-700">2. Photos or videos</div>
           <div className="mt-1">
-            <MediaPicker spotId={spotId} onBusy={setBusy} onUploaded={(n) => setPosted((p) => p + n)} />
+            <MediaPicker spotId={spotId} spotName={chosen?.name} onBusy={setBusy} onUploaded={(n) => setPosted((p) => p + n)} />
           </div>
         </div>
 

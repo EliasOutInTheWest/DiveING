@@ -56,7 +56,7 @@ export type RatingInfo = { avg: number; count: number };
 // One post in the feed (photo or video), as returned by the database function get_feed()
 export type FeedItem = {
   id: string;
-  user_id: string;
+  user_id: string | null; // null = from a guest, username is the guest name then
   spot_id: string;
   type: string; // 'image' | 'video'
   storage_path: string;
