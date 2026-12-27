@@ -111,6 +111,10 @@ const rank: Record<Level, number> = { good: 0, fair: 1, poor: 2 };
 
 type Inputs = { wind: number; gust: number; wave: number | null; rainProb: number; thunder: boolean; temp: number | null };
 
+const WATER = ['diving', 'paddling', 'swimming', 'surfing', 'sailing', 'fishing'];
+export const isWater = (activity: string) => WATER.includes(activity);
+const COURTS = ['tennis', 'pickleball', 'volleyball', 'tabletennis', 'basketball', 'skateboarding'];
+
 function judge(activity: string, x: Inputs, u: Units = 'metric'): Verdict {
   const reasons: string[] = [];
   let worst: Level = 'good';
@@ -118,29 +122,39 @@ function judge(activity: string, x: Inputs, u: Units = 'metric'): Verdict {
     if (l !== 'good') reasons.push(why);
     if (rank[l] > rank[worst]) worst = l;
   };
-  const water = activity === 'diving' || activity === 'paddling';
+  const water = isWater(activity);
+  const court = COURTS.includes(activity);
+  const snow = activity === 'skiing' || activity === 'iceskating';
 
   if (x.thunder) bump('poor', 'Thunderstorm risk');
 
-  if (water) {
+  if (activity === 'surfing') {
+    // here waves are wanted
+    if (x.wave !== null) bump(x.wave < 0.4 || x.wave > 3.5 ? 'poor' : x.wave < 0.7 || x.wave > 2.5 ? 'fair' : 'good', x.wave < 0.7 ? `Small waves ${fmtLen(x.wave, u)}` : `Big waves ${fmtLen(x.wave, u)}`);
+    bump(x.wind > 40 ? 'poor' : x.wind > 25 ? 'fair' : 'good', `Windy (${fmtSpeed(x.wind, u)})`);
+  } else if (activity === 'sailing') {
+    bump(x.wind > 45 || x.gust > 60 ? 'poor' : x.wind > 32 || x.wind < 8 ? 'fair' : 'good', x.wind < 8 ? `Little wind (${fmtSpeed(x.wind, u)})` : `Strong wind (${fmtSpeed(x.wind, u)})`);
+    if (x.wave !== null) bump(x.wave > 2 ? 'poor' : x.wave > 1.2 ? 'fair' : 'good', `Waves ${fmtLen(x.wave, u)}`);
+  } else if (water) {
     const [windFair, windPoor, waveFair, wavePoor] = activity === 'paddling' ? [15, 25, 0.3, 0.7] : [20, 30, 0.5, 1.0];
     bump(x.wind > windPoor ? 'poor' : x.wind > windFair ? 'fair' : 'good', `Windy (${fmtSpeed(x.wind, u)})`);
     if (x.wave !== null) bump(x.wave > wavePoor ? 'poor' : x.wave > waveFair ? 'fair' : 'good', `Waves ${fmtLen(x.wave, u)}`);
     if (x.gust > windPoor + 15) bump('poor', `Strong gusts (${fmtSpeed(x.gust, u)})`);
     if (x.rainProb > 70) bump('fair', `Rain likely (${x.rainProb}%)`);
   } else {
-    bump(x.gust > 60 ? 'poor' : x.gust > 40 ? 'fair' : 'good', `Gusty (${fmtSpeed(x.gust, u)})`);
-    const rainPoor = activity === 'climbing' || activity === 'biking' ? 40 : 60;
+    bump(x.gust > (court ? 45 : 60) ? 'poor' : x.gust > (court ? 28 : 40) ? 'fair' : 'good', `Gusty (${fmtSpeed(x.gust, u)})`);
+    const rainPoor = activity === 'climbing' || activity === 'biking' || court ? 40 : 60;
     bump(x.rainProb > rainPoor ? 'poor' : x.rainProb > 30 ? 'fair' : 'good', `Rain likely (${x.rainProb}%)`);
   }
 
   const t = x.temp;
   if (t !== null) {
-    if (t > 35 || t < -10) bump('poor', t > 35 ? 'Extreme heat' : 'Extreme cold');
-    else if (!water && (t > 30 || t < 0)) bump('fair', t > 30 ? 'Hot' : 'Freezing');
+    if (t > 35 || t < (snow ? -20 : -10)) bump('poor', t > 35 ? 'Extreme heat' : 'Extreme cold');
+    else if (snow && t > 6) bump('fair', 'Warm, the snow or ice may be soft');
+    else if (!water && !snow && (t > 30 || t < 0)) bump('fair', t > 30 ? 'Hot' : 'Freezing');
   }
 
-  const label = worst === 'good' ? (water ? 'Calm and good' : 'Good conditions') : worst === 'fair' ? 'Okay, check details' : water ? 'Rough' : 'Poor conditions';
+  const label = worst === 'good' ? (water && activity !== 'surfing' && activity !== 'sailing' ? 'Calm and good' : 'Good conditions') : worst === 'fair' ? 'Okay, check details' : water ? 'Rough' : 'Poor conditions';
   return { level: worst, label, reasons };
 }
 
@@ -178,7 +192,8 @@ export function bestDay(activity: string, days: Day[]): number | null {
   days.forEach((d, i) => {
     const v = assessDay(activity, d);
     if (v.level === 'poor') return;
-    const score = rank[v.level] * 100 + (d.wind_max ?? 0) + (d.wave_max ?? 0) * 25 + (d.rain_prob ?? 0) / 4;
+    const calm = activity === 'surfing' || activity === 'sailing' ? 0 : (d.wind_max ?? 0) + (d.wave_max ?? 0) * 25;
+    const score = rank[v.level] * 100 + calm + (d.rain_prob ?? 0) / 4;
     if (score < bestScore) {
       bestScore = score;
       best = i;

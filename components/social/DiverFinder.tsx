@@ -83,7 +83,7 @@ export default function DiverFinder() {
                 <div className="text-xs text-gray-500">
                   {[d.location, d.cert_level ? certLabel(d.cert_level) : null, d.dive_count != null ? `${d.dive_count} dives` : null, d.age != null ? `${d.age} y` : null].filter(Boolean).join(' · ')}
                 </div>
-                {d.activities && d.activities.length > 0 && <div className="mt-0.5 text-sm"><span className="flex gap-1.5" title={d.activities.map((a) => activityOf(a).label).join(', ')}>{d.activities.map((a) => <Glyph key={a} name={a} size={17} />)}</span></div>}
+                {d.activities && d.activities.length > 0 && <div className="mt-0.5 text-sm"><span className="flex flex-wrap gap-1.5" title={d.activities.map((a) => activityOf(a).label).join(', ')}>{d.activities.map((a) => <Glyph key={a} name={a} size={17} />)}</span></div>}
                 {d.looking_for && <div className="mt-1 text-xs text-gray-700">🔎 {d.looking_for}</div>}
               </div>
               {d.allow_dms && <Link href={`/chat?with=${d.username}`} className="shrink-0 rounded-full bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white">Message</Link>}

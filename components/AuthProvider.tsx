@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -66,6 +67,9 @@ export const useAuth = () => useContext(AuthContext);
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthData>(initial);
 
+  // what the person chose in this visit: a slower answer of the database must not take it back
+  const picked = useRef<{ uid: string; list: string[] } | null>(null);
+
   const loadPending = useCallback(async () => {
     const { data } = await supabase.rpc('admin_pending_count');
     setState((prev) => ({ ...prev, pendingCount: Number(data ?? 0) }));
@@ -108,7 +112,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin,
       isVerified: !!user.email_confirmed_at,
       schoolIds: (members ?? []).filter((r) => !r.role || r.role === 'admin').map((r) => r.school_id),
-      activities: cleanActivities(profile?.activities),
+      activities: picked.current?.uid === user.id ? picked.current.list : cleanActivities(profile?.activities),
       access,
       isPlus,
       quota,
@@ -161,9 +165,13 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         storeActivities(clean);
         return;
       }
+      picked.current = { uid, list: clean };
       const { error } = await supabase.from('profiles').update({ activities: clean }).eq('id', uid);
       if (error) {
         console.error('activities error:', error.message);
+        // the database does not know the newer activities yet (26-more-activities.sql): keep the choice for this visit
+        if (error.code === '23514') return;
+        picked.current = null;
         await refresh(); // go back to what is really saved
       }
     },

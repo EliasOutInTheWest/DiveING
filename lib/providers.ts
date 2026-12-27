@@ -25,6 +25,16 @@ const NOUN: Record<string, string> = {
   biking: 'Bike',
   climbing: 'Climbing',
   paddling: 'Paddling',
+  swimming: 'Swimming',
+  surfing: 'Surf',
+  sailing: 'Sailing',
+  fishing: 'Fishing',
+  running: 'Running',
+  skiing: 'Ski',
+  riding: 'Riding',
+  skateboarding: 'Skate',
+  iceskating: 'Skating',
+  fitness: 'Fitness',
 };
 
 // "Bike rental", "Dive shop", "Paddling tours" ...

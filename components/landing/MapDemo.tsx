@@ -20,6 +20,8 @@ const PINS = [
   { id: 'b1', act: 'biking', x: 490, y: 172, name: 'Ridge Loop' },
   { id: 'b2', act: 'biking', x: 574, y: 424, name: 'Forest Park' },
   { id: 'k1', act: 'climbing', x: 716, y: 112, name: 'Granite Crag' },
+  { id: 't1', act: 'tennis', x: 506, y: 456, name: 'Harbour Courts' },
+  { id: 'v1', act: 'volleyball', x: 436, y: 402, name: 'Beach Court' },
 ];
 const ROUTE = 'M386 300 C344 306 318 270 298 236 S240 178 208 164';
 
@@ -41,14 +43,14 @@ export default function MapDemo() {
           Switch an activity on and the pins for everything else fade out. Your choice is saved to your profile, and the
           feed follows it too.
         </p>
-        <ActivityChips light value={chosen} onChange={setChosen} className="mt-5" />
+        <ActivityChips light only={['diving', 'hiking', 'camping', 'biking', 'climbing', 'paddling', 'tennis', 'volleyball']} value={chosen} onChange={setChosen} className="mt-5" />
         <p className="lp-count" aria-live="polite">
           {shown} of {PINS.length} example spots shown
         </p>
         <p className="lp-fine">Preview with example spots, not real places.</p>
       </div>
 
-      <div ref={ref} className="lp-mapframe" data-seen={seen} role="img" aria-label="Example map with spots for six activities">
+      <div ref={ref} className="lp-mapframe" data-seen={seen} role="img" aria-label="Example map with spots for eight activities">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/art/map.svg" alt="" width={800} height={520} loading="lazy" decoding="async" />
         <div className={`lp-route ${visible('diving') ? 'is-on' : ''}`}>

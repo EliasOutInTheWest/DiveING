@@ -380,7 +380,7 @@ export default function Hero() {
         </h1>
 
         <p className="lp-lede">
-          One map for diving, hiking, camping, biking, climbing and paddling. <span>Pick your favourites and see only those.</span>
+          One map for diving, hiking, camping, tennis, volleyball and 20 more sports. <span>Pick your favourites and see only those.</span>
         </p>
 
         <div className="lp-cta-row">

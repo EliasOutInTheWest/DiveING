@@ -60,6 +60,10 @@ alter table public.spots
   add column if not exists status text not null default 'approved',
   add column if not exists guest_name text;
 
+-- the level of a spot is optional (new spots without one were refused in some databases)
+alter table public.spots alter column level drop not null;
+alter table public.spots alter column level drop default;
+
 alter table public.reviews alter column user_id drop not null;
 alter table public.media alter column user_id drop not null;
 

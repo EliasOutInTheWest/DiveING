@@ -17,6 +17,8 @@
 - **Interactive map** with dive spots (blue) and dive schools (orange). Click a pin to open a side panel; the selected pin is highlighted, the others fade, and the map zooms in and back out.
 - **Depth map and 3D view:** colours the sea by depth and tilts the map to show the shape of the sea floor.
 - **Depth lines:** contour lines with depth numbers at every zoom level. The server mixes detailed surveys (CHS NONNA, EMODnet) with the worldwide NOAA NCEI mosaic; if it has nothing, the browser calculates the lines from the elevation tiles. `/api/depthlines/debug` shows which services answer.
+- **25 sports:** the list is in `lib/activities.ts`. Courts, fields, pools and campsites also come live from OpenStreetMap (`lib/osmPlaces.ts`, `app/api/places`), cached for a week.
+- **Approval:** new reviews, spots and pictures wait in the admin menu until an admin approves them. People without an account can post too (`app/api/guest`) and get a code, with which an admin can connect the post to an account later.
 - **Drawings:** every picture on the start page is an SVG written by the scripts in `tools/art` (`node tools/art/draw.mjs`).
 - **Boat routes:** school staff draw the route from their school to a dive spot (with waypoints around land); the trip duration is estimated and can be adjusted.
 - **Add and edit dive spots** as a verified user; every change is logged. New community spots are marked until an admin has checked them.
@@ -79,7 +81,7 @@ Copy `.env.example` to `.env.local` and fill in your Supabase values:
 cp .env.example .env.local        # Windows PowerShell: Copy-Item .env.example .env.local
 ```
 
-`.env.local` is ignored by Git. Never commit it and never use the Supabase **secret** key in this project.
+`.env.local` is ignored by Git. Never commit it. The Supabase **secret** key belongs only into `SUPABASE_SERVICE_ROLE_KEY` (server only): posts without an account, admin delete / move and Stripe need it.
 
 ### 3. Set up the database
 

@@ -507,7 +507,7 @@ export default function SidePanel({
 
           <WeatherCard lat={item.lat} lng={item.lng} activity={item.activity} />
 
-          {kind === 'spot' && <FishSection spotId={item.id} />}
+          {kind === 'spot' && (activity.group === 'water' || activity.group === 'outdoors') && <FishSection spotId={item.id} />}
 
           {kind === 'spot' && <PhotoSection spotId={item.id} spotName={item.name} />}
 

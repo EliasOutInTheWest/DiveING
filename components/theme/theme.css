@@ -1077,3 +1077,62 @@
 @media (prefers-reduced-motion: reduce) {
   .dv .dv-like[data-pop='true'] svg { animation: none; }
 }
+
+/* ---------- the list of all activities ---------- */
+.dv .dv-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem 0.3rem 0.65rem;
+  border-radius: 1.1rem;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px var(--dv-line);
+  color: var(--dv-foam);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+.dv .dv-pick:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.dv .dv-pick-ico {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  color: #fff;
+  background: color-mix(in srgb, var(--act) 88%, #00131f);
+}
+.dv .dv-pick[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--act) 40%, #0c2437);
+  box-shadow: inset 0 0 0 2.5px #fff;
+}
+.dv .dv-pickbar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 1.25rem -1.25rem -1.25rem;
+  padding: 0.85rem 1.25rem;
+  border-radius: 0 0 1.5rem 1.5rem;
+  background: #0c2437;
+  box-shadow: inset 0 1px 0 var(--dv-line);
+}
+.dv-hint {
+  display: block;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(7, 27, 43, 0.86);
+  color: #e8f4f1;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.dv .dv-hint-btn {
+  background: #e8f4f1;
+  color: #0b2a3c;
+  font-weight: 700;
+}

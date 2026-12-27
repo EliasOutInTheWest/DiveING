@@ -13,6 +13,8 @@ import { startFish } from '@/lib/fish';
 import { startCurrents, startRain, startWind } from '@/lib/weatherLayer';
 import { cartoonFont } from '@/lib/adventureLook';
 import { applyDepthLines } from '@/lib/depthLines';
+import { placeAt, startPlaces, type PlacesState } from '@/lib/placesLayer';
+import type { Place } from '@/lib/osmPlaces';
 import { providerTypeOf } from '@/lib/providers';
 
 // ---------------------------------------------------------------
@@ -83,6 +85,10 @@ type Props = {
   fish?: boolean; // swimming fish in the adventure look
   overlay?: 'none' | 'rain' | 'wind' | 'current';
   depthLines?: boolean;
+  places?: string[] | null; // courts, pools ... from OpenStreetMap for these activities (empty = all, null = off)
+  onPlace?: (p: Place) => void;
+  onPlacesState?: (s: PlacesState) => void;
+  pickedPlace?: Place | null;
   windHour?: number; // 0 = now ... 24 = in 24 hours
   imperial?: boolean;
   movable?: { kind: 'spot' | 'school'; id: string } | null; // only this pin can be dragged to a new place
@@ -107,6 +113,10 @@ export default function DiveMap({
   fish = true,
   overlay = 'none',
   depthLines = false,
+  places = null,
+  onPlace,
+  onPlacesState,
+  pickedPlace = null,
   windHour = 0,
   imperial = false,
   movable = null,
@@ -132,11 +142,17 @@ export default function DiveMap({
   const moveRef = useRef(onMove);
   const clickRef = useRef(onMapClick);
   const backgroundRef = useRef(onBackgroundClick);
+  const placeRef = useRef(onPlace);
+  const placesStateRef = useRef(onPlacesState);
+  const placesRef = useRef({ activities: places ?? [], own: spots });
   useEffect(() => {
     modeRef.current = mode;
     moveRef.current = onMove;
     clickRef.current = onMapClick;
     backgroundRef.current = onBackgroundClick;
+    placeRef.current = onPlace;
+    placesStateRef.current = onPlacesState;
+    placesRef.current = { activities: places ?? [], own: spots };
   });
 
   // 1) Create the map once
@@ -150,7 +166,8 @@ export default function DiveMap({
       container: container.current,
       style: BASEMAP === 'vector' ? VECTOR_STYLE : RASTER_STYLE,
       center: [-123.37, 48.42], // [lng, lat], change to your region
-      zoom: embedded ? 9.4 : 9,
+      // a link like /map?activity=tennis starts close enough to see the courts
+      zoom: embedded ? 9.4 : new URLSearchParams(window.location.search).has('activity') ? 11.4 : 9,
       fadeDuration: 180,
       cooperativeGestures: embedded,
       transformRequest: (url) => cartoonFont(url),
@@ -158,6 +175,8 @@ export default function DiveMap({
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
     if (!embedded) map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 110 }), 'bottom-left');
+    // phones: the list of sources starts closed, it is behind the (i)
+    if (window.innerWidth < 640) map.once('load', () => container.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
     map.on('error', (e) => console.error('MAP ERROR:', e.error?.message ?? e));
 
     map.on('load', () => {
@@ -218,7 +237,9 @@ export default function DiveMap({
       if (modeRef.current.type !== 'idle') {
         clickRef.current([e.lngLat.lng, e.lngLat.lat]);
       } else {
-        backgroundRef.current(); // click on empty map: close the panel
+        const place = placeAt(map, e.point);
+        if (place) placeRef.current?.(place);
+        else backgroundRef.current(); // click on empty map: close the panel
       }
     });
 
@@ -288,6 +309,52 @@ export default function DiveMap({
     if (!map || !ready) return;
     applyDepthLines(maplibregl, map, depthLines);
   }, [depthLines, ready]);
+
+  // courts, fields, pools ... from OpenStreetMap
+  const placesOn = places !== null;
+  const placesKey = (places ?? []).join(',');
+  const placesLayer = useRef<ReturnType<typeof startPlaces> | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !placesOn) return;
+    const layer = startPlaces(map, {
+      activities: () => placesRef.current.activities,
+      own: () => placesRef.current.own,
+      onState: (s) => placesStateRef.current?.(s),
+    });
+    placesLayer.current = layer;
+    return () => {
+      placesLayer.current = null;
+      layer.stop();
+    };
+  }, [ready, placesOn]);
+  useEffect(() => {
+    placesLayer.current?.update();
+  }, [placesKey, spots.length]);
+
+  // "zoom in to see more places" was clicked
+  useEffect(() => {
+    const closer = () => mapRef.current?.easeTo({ zoom: Math.max(mapRef.current.getZoom(), 12), duration: 900 });
+    window.addEventListener('dv-closer', closer);
+    return () => window.removeEventListener('dv-closer', closer);
+  }, []);
+
+  // the chosen place gets a big pin, so you see which one the panel is about
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !pickedPlace) return;
+    const a = activityOf(pickedPlace.a);
+    const el = document.createElement('div');
+    el.className = 'dv-pin dv-pin-picked';
+    el.style.setProperty('--act', a.color);
+    el.innerHTML = `<div class="dv-pin-in"><svg class="dv-pin-shape" viewBox="0 0 48 60" aria-hidden="true"><path d="${PIN_SHAPE}"/></svg>${glyphSvg(a.value, 20, '#fff', 2.2)}</div>`;
+    const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([pickedPlace.x, pickedPlace.y]).addTo(map);
+    const wide = window.innerWidth >= 640;
+    map.easeTo({ center: [pickedPlace.x, pickedPlace.y], offset: [wide ? PANEL_WIDTH / 2 : 0, 0], duration: 600 });
+    return () => {
+      marker.remove();
+    };
+  }, [pickedPlace]);
 
   // 2) The pins. Pins that would overlap are drawn as one group with a number.
   // Round = spot (colour and icon of its activity), square sign = school, shop, rental or tours.

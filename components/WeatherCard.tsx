@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import TideBlock from '@/components/TideBlock';
 import CurrentBlock from '@/components/CurrentBlock';
+import { activityOf } from '@/lib/activities';
 import {
+  isWater,
   assess, assessDay, bestDay, compass, dayName, fmtLen, fmtRain, fmtSpeed, fmtTemp, hhmm, seaWord, weatherLook, windWord,
   type Level, type Units, type WeatherData,
 } from '@/lib/weather';
@@ -137,11 +139,11 @@ export default function WeatherCard({ lat, lng, activity }: { lat: number; lng: 
   const look = weatherLook(data.now.code, data.now.is_day);
   const verdict = assess(activity, data, units);
   const sea = data.sea;
-  const showWaves = !!sea && (activity === 'diving' || activity === 'paddling' || sea.distance_km <= 10);
+  const showWaves = !!sea && (isWater(activity) || sea.distance_km <= 10);
   const arrow = data.now.wind_dir === null ? 0 : (data.now.wind_dir + 180) % 360; // points where the wind blows to
   const strip = data.hours.filter((_, i) => i % 3 === 0).slice(0, 4);
   const best = bestDay(activity, data.days);
-  const activityWord = activity === 'diving' ? 'diving' : activity === 'paddling' ? 'paddling' : activity === 'hiking' ? 'hiking' : activity === 'biking' ? 'biking' : activity === 'climbing' ? 'climbing' : 'camping';
+  const activityWord = activityOf(activity).label.toLowerCase();
 
   return (
     <div>

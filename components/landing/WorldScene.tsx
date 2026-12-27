@@ -8,7 +8,7 @@ const at = (x: number, y: number, w: number, extra: Record<string, string> = {})
   ({ left: `${x}%`, top: `${y}%`, width: `${w}%`, ...extra }) as CSSProperties;
 
 // what the narrow (closed) view and the phone should show: percent from the left
-export const FOCUS: Record<string, number> = { diving: 62, hiking: 63, camping: 55, biking: 66, climbing: 60, paddling: 52 };
+export const FOCUS: Record<string, number> = { diving: 62, hiking: 63, camping: 55, biking: 66, climbing: 60, paddling: 52, courts: 79 };
 
 export default function WorldScene({ act }: { act: string }) {
   return (
@@ -41,6 +41,13 @@ export default function WorldScene({ act }: { act: string }) {
             <Flame />
           </span>
         </>
+      )}
+      {act === 'courts' && (
+        <span className="ws-a ws-rally" style={at(47, 54, 22)}>
+          <i>
+            <b />
+          </i>
+        </span>
       )}
       {act === 'climbing' && (
         <svg className="ws-a ws-rope" viewBox="0 0 120 720" style={at(57, 17, 10)}>

@@ -6,6 +6,7 @@ import type { MapLook } from '@/lib/mapTheme';
 
 export type Overlay = 'none' | 'rain' | 'wind' | 'current';
 export type MapSettingsValue = {
+  places: boolean; // courts, pools ... from OpenStreetMap
   look: MapLook;
   fish: boolean;
   depth: boolean;
@@ -118,6 +119,7 @@ export default function MapSettings({
             {value.look !== 'classic' && <Row icon="fish" label="Swimming fish" on={value.fish} onClick={() => onChange({ fish: !value.fish })} />}
             {showDepth && <Row icon="wave" label="Depth map" on={value.depth} onClick={() => onChange({ depth: !value.depth })} />}
             {showDepth && <Row icon="contour" label="Depth lines" hint="Worldwide, most exact near the coasts of Canada, the US and Europe. Not for navigation" on={value.depthLines} onClick={() => onChange({ depthLines: !value.depthLines })} />}
+            <Row icon="tennis" label="Courts and places" hint="Tennis, volleyball, pools, campsites and more from OpenStreetMap" on={value.places} onClick={() => onChange({ places: !value.places })} />
             <Row icon="mountain" label="3D terrain" on={value.view3d} onClick={() => onChange({ view3d: !value.view3d })} />
           </div>
 

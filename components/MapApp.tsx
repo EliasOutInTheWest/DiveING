@@ -22,6 +22,9 @@ import { isLook, type MapLook } from '@/lib/mapTheme';
 import MapSettings, { type MapSettingsValue, type Overlay } from '@/components/map/MapSettings';
 import dynamic from 'next/dynamic';
 import SidePanel from '@/components/SidePanel';
+import PlacePanel, { placeTitle } from '@/components/map/PlacePanel';
+import type { Place } from '@/lib/osmPlaces';
+import type { PlacesState } from '@/lib/placesLayer';
 const CreatePanel = dynamic(() => import('@/components/CreatePanel'), { ssr: false });
 import AuthBox from '@/components/AuthBox';
 const AdminPanel = dynamic(() => import('@/components/AdminPanel'), { ssr: false });
@@ -31,7 +34,7 @@ import AuthProvider, { useAuth } from '@/components/AuthProvider';
 import { DirtyProvider, useDirty } from '@/components/DirtyContext';
 import { DEPTH_LEGEND_GRADIENT, DEPTH_STOPS } from '@/lib/depth';
 import ActivityChips from '@/components/ActivityChips';
-import { ACTIVITY_VALUES } from '@/lib/activities';
+import { ACTIVITY_VALUES, activityOf } from '@/lib/activities';
 import { loadDraft } from '@/lib/drafts';
 
 // The provider makes "who is logged in" available to everything inside
@@ -46,7 +49,7 @@ export default function MapApp() {
 }
 
 function MapView() {
-  const { user, isAdmin, isVerified, schoolIds, activities, setActivities, approval, guestPosts, postsWait } = useAuth();
+  const { user, isAdmin, isVerified, schoolIds, activities, setActivities, approval, guestPosts, postsWait, loading: authLoading } = useAuth();
   const { isDirty } = useDirty();
   const [spots, setSpots] = useState<Spot[]>([]);
   const [schools, setSchools] = useState<School[]>([]);
@@ -61,6 +64,10 @@ function MapView() {
   const [fish, setFish] = useState(true);
   const [overlay, setOverlay] = useState<Overlay>('none');
   const [depthLines, setDepthLines] = useState(false);
+  const [places, setPlaces] = useState(true); // courts, pools ... from OpenStreetMap
+  const [placesState, setPlacesState] = useState<PlacesState>('idle');
+  const [place, setPlace] = useState<Place | null>(null);
+  const [prefill, setPrefill] = useState<Record<string, string> | undefined>();
   const [windHour, setWindHour] = useState(0);
   const [moving, setMoving] = useState<{ kind: 'spot' | 'school'; id: string } | null>(null);
   const [imperial, setImperial] = useState(false);
@@ -69,6 +76,7 @@ function MapView() {
       const saved = localStorage.getItem('dv-map-style');
       if (isLook(saved)) setLook(saved);
       if (localStorage.getItem('dv-fish') === 'off') setFish(false);
+      if (localStorage.getItem('dv-places') === 'off') setPlaces(false);
       setImperial(localStorage.getItem('dv-units') === 'imperial');
     } catch {}
   }, []);
@@ -86,6 +94,13 @@ function MapView() {
       setFish(p.fish);
       try {
         localStorage.setItem('dv-fish', p.fish ? 'on' : 'off');
+      } catch {}
+    }
+    if (p.places !== undefined) {
+      setPlaces(p.places);
+      if (!p.places) setPlace(null);
+      try {
+        localStorage.setItem('dv-places', p.places ? 'on' : 'off');
       } catch {}
     }
     if (p.depth !== undefined) setDepthMap(p.depth);
@@ -191,10 +206,12 @@ function MapView() {
   }, []);
 
   useEffect(() => {
-    if (!linkActivity) return;
-    if (ACTIVITY_VALUES.includes(linkActivity)) setActivities([linkActivity]);
+    if (!linkActivity || authLoading) return; // first who is logged in, otherwise the saved choice would win
+    // one or several: /map?activity=tennis,volleyball
+    const wanted = linkActivity.split(',').filter((v) => ACTIVITY_VALUES.includes(v));
+    if (wanted.length > 0) setActivities(wanted);
     setLinkActivity(null);
-  }, [linkActivity, setActivities]);
+  }, [linkActivity, setActivities, authLoading]);
 
   useEffect(() => {
     if (!linkSpot || spots.length === 0) return;
@@ -375,15 +392,43 @@ function MapView() {
 
   function startPlace(kind: 'spot' | 'school') {
     setSelected(null);
+    setPlace(null);
+    setPrefill(undefined);
     setMode({ type: 'place', kind, at: null });
   }
 
   // click on the empty map closes the panel (and asks first if there is unsaved input)
   const handleBackgroundClick = useCallback(() => {
+    setPlace(null);
     if (!selected) return;
     if (isDirty() && !window.confirm('You have unsaved changes. Close this panel anyway?')) return;
     setSelected(null);
   }, [selected, isDirty]);
+
+  // a court, pool ... from OpenStreetMap
+  const handlePlace = useCallback(
+    (p: Place) => {
+      if (isDirty() && !window.confirm('You have unsaved changes. Close this panel anyway?')) return;
+      setSelected(null);
+      setPlace(p);
+    },
+    [isDirty]
+  );
+  useEffect(() => {
+    if (selected) setPlace(null);
+  }, [selected]);
+  function addPlace(p: Place) {
+    const t = p.t;
+    const facts = [
+      t.text,
+      p.c > 1 ? `${p.c} ${/field$/i.test(activityOf(p.a).spot) ? 'fields' : 'courts'}.` : null,
+      t.surface ? `Surface: ${t.surface.replace(/_/g, ' ')}.` : null,
+      t.lit && t.lit !== 'no' ? 'Lights at night.' : null,
+    ].filter(Boolean);
+    setPrefill({ activity: p.a, provider_type: 'school', name: placeTitle(p), description: facts.join(' ') });
+    setPlace(null);
+    setMode({ type: 'place', kind: 'spot', at: [p.x, p.y] });
+  }
 
   // clicks on the map while placing a pin / drawing a route
   const handleMapClick = useCallback((p: LngLat) => {
@@ -427,6 +472,10 @@ function MapView() {
         fish={fish}
         overlay={overlay}
         depthLines={depthLines && showDepthFilter}
+        places={places && mode.type === 'idle' ? activities : null}
+        onPlace={handlePlace}
+        onPlacesState={setPlacesState}
+        pickedPlace={place}
         windHour={windHour}
         imperial={imperial}
         movable={mode.type === 'idle' ? moving : null}
@@ -517,6 +566,17 @@ function MapView() {
           <ActivityChips value={activities} onChange={setActivities} compact />
         </div>
       )}
+      {mode.type === 'idle' && placesState !== 'idle' && !filtersOpen && !moving && !place && !selected && (
+        <div role="status" className="absolute left-1/2 top-[9.4rem] z-[8] w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 sm:top-[6.9rem]">
+          {placesState === 'zoom' ? (
+            <button type="button" onClick={() => window.dispatchEvent(new Event('dv-closer'))} className="dv-hint dv-hint-btn">
+              Zoom in to see more places
+            </button>
+          ) : (
+            <span className="dv-hint">{placesState === 'loading' ? 'Looking for places…' : 'Some places could not be loaded. Move the map to try again.'}</span>
+          )}
+        </div>
+      )}
 
       {/* depth map controls + legend */}
       <div className="absolute bottom-24 right-2.5 z-10 flex flex-col items-end gap-2 sm:bottom-10">
@@ -540,7 +600,7 @@ function MapView() {
           </div>
         )}
         <MapSettings
-          value={{ look, fish, depth: depthMap, depthLines, view3d, overlay, windHour }}
+          value={{ look, fish, places, depth: depthMap, depthLines, view3d, overlay, windHour }}
           onChange={changeSettings}
           showDepth={showDepthFilter}
         />
@@ -577,9 +637,14 @@ function MapView() {
           isAdmin={isAdmin}
           postsWait={postsWait}
           defaultActivity={activities[0] ?? 'diving'}
+          start={prefill}
           onCancel={() => setMode({ type: 'idle' })}
           onCreated={handleCreated}
         />
+      )}
+
+      {mode.type === 'idle' && place && !selected && (
+        <PlacePanel key={place.id} place={place} canAdd={canAddSpot} onAdd={() => addPlace(place)} onClose={() => setPlace(null)} />
       )}
 
       {mode.type !== 'place' && selected && item && (

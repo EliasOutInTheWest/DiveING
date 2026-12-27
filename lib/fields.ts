@@ -34,9 +34,10 @@ export const FIELDS: Record<Kind, Field[]> = {
   ],
 };
 
-// The fields that make sense for this activity (depth is only for diving)
+// The fields that make sense for this activity (depth is only for diving, a court has no difficulty)
 export function fieldsFor(kind: Kind, activity: string | null | undefined): Field[] {
-  return FIELDS[kind].filter((f) => f.key !== 'max_depth_m' || activity === 'diving');
+  const court = activityOf(activity).group === 'courts';
+  return FIELDS[kind].filter((f) => (f.key !== 'max_depth_m' || activity === 'diving') && (f.key !== 'level' || !court));
 }
 
 // Text shown for an option of a select field

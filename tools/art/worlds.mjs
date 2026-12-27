@@ -363,3 +363,101 @@ export function paddling() {
     });
   return g.svg({ fit: 'xMidYMid slice' });
 }
+
+// Courts and fields: a tennis court up close, beach volleyball and a basketball hoop behind it
+export function courts() {
+  const g = new Picture(W, H);
+  const r = random(77);
+  bands(g, [[0, '#8fd9f7'], [130, '#a9e3fa'], [270, '#c4edfb'], [390, '#ddf6fb']]);
+  g.circle(330, 250, 168, '#fffbe6', ' opacity=".5"');
+  g.circle(330, 250, 104, '#fff6cf');
+  cloud(g, 520, 170, 300, '#ffffff');
+  cloud(g, 60, 120, 210, '#eefaff');
+  birds(g, [[640, 270, 1], [684, 292, 0.75]], '#3b7f9c');
+  // the city behind the park
+  for (const [x, w, h] of [[560, 60, 90], [628, 44, 150], [680, 70, 110], [760, 50, 176], [818, 74, 96], [440, 54, 70], [500, 50, 110]]) {
+    g.bar(x, 500 - h, w, h, 3, '#a8d5e6');
+    g.bar(x + w * 0.62, 500 - h, w * 0.38, h, 3, '#93c7dc');
+  }
+  g.land([[0, 470], [180, 430], [380, 470], [620, 450], [860, 470], [1040, 440], [1200, 460]], '#6cc08b');
+  // round park trees
+  const tree = (x, y, s, dark = '#2f8f61', light = '#4fb379') =>
+    g.at(x, y, s, (p) => {
+      p.bar(-6, -34, 12, 38, 2, '#7a5236');
+      p.circle(0, -74, 46, dark);
+      p.circle(-24, -52, 30, dark);
+      p.circle(26, -54, 32, dark);
+      p.circle(-12, -84, 32, light);
+      p.circle(-28, -60, 18, light);
+    });
+  for (let i = 0; i < 13; i++) tree(20 + i * 98 + r() * 30, 520 + r() * 8, 0.8 + r() * 0.35);
+  g.land([[0, 516], [600, 506], [1200, 516]], '#58b07c', 0);
+
+  // sand court with a net
+  g.poly([[40, 560], [420, 548], [470, 640], [-40, 668]], '#f1d596');
+  g.poly([[40, 560], [420, 548], [424, 554], [36, 566]], '#dcb872');
+  g.line([[62, 640], [62, 470]], '#7a5236', 9, { t: 0 });
+  g.line([[414, 622], [414, 462]], '#7a5236', 9, { t: 0 });
+  for (let i = 0; i <= 20; i++) g.line([[66 + i * 17.2, 482 - i * 0.4], [66 + i * 17.2, 536 - i * 0.4]], '#ffffff', 1.6, { t: 0, opacity: 0.8 });
+  for (let i = 1; i < 4; i++) g.line([[64, 482 + i * 13.5], [412, 474 + i * 13.5]], '#ffffff', 1.6, { t: 0, opacity: 0.8 });
+  g.line([[62, 482], [414, 474]], '#ffc53d', 9, { t: 0 });
+  g.line([[62, 537], [414, 529]], '#ffc53d', 5, { t: 0 });
+
+  // basketball hoop
+  g.poly([[880, 560], [1240, 552], [1240, 640], [920, 640]], '#e98a5b');
+  g.at(1068, 606, 1, (p) => {
+    p.bar(-9, -300, 18, 304, 4, '#33586b');
+    p.bar(-34, -6, 68, 14, 5, '#33586b');
+    p.bar(-92, -372, 184, 124, 8, '#ffffff');
+    p.bar(20, -372, 72, 124, 8, '#e3eef2');
+    p.add('<rect x="-32" y="-324" width="64" height="48" fill="none" stroke="#e4532f" stroke-width="7"/>');
+    p.bar(-38, -262, 76, 9, 4, '#e4532f');
+    p.add('<path fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linejoin="round" d="M-34 -253L-20 -206L-8 -253L4 -206L16 -253L22 -206L34 -253M-27 -230L-14 -230L-2 -230L10 -230L28 -230M-34 -253L-21 -206H21L34 -253"/>');
+  });
+
+  // the tennis court in perspective: X across (m), Z away from the eye (m)
+  const at = (X, Z, Y = 0) => [700 + (1312 * X) / Z, 440 + (1312 * (5.58 - Y)) / Z];
+  const near = 12.85;
+  const far = near + 23.77;
+  const mid = near + 11.885;
+  g.poly([[0, 640], [1200, 640], [1200, H], [0, H]], '#2f9a78');
+  g.poly([at(-9, far + 4.5), at(9, far + 4.5), [1330, 1010], [-60, 1010]], '#38ab86');
+  g.poly([at(-5.485, near), at(5.485, near), at(5.485, far), at(-5.485, far)], '#2a72cf');
+  const down = (X, a, b) => g.poly([at(X - 0.055, a), at(X + 0.055, a), at(X + 0.055, b), at(X - 0.055, b)], '#ffffff');
+  const across = (Z, a, b, t = 0.09) => g.poly([at(a, Z - t), at(b, Z - t), at(b, Z + t), at(a, Z + t)], '#ffffff');
+  for (const X of [-5.485, -4.115, 4.115, 5.485]) down(X, near, far);
+  down(0, mid - 6.4, mid + 6.4);
+  across(far, -5.54, 5.54, 0.16);
+  across(near + 0.1, -5.54, 5.54);
+  for (const s of [-6.4, 6.4]) across(mid + s, -4.17, 4.17, 0.11);
+  // the net and its shadow
+  g.poly([at(-6.2, mid - 1.2), at(6.2, mid - 1.2), at(6.2, mid), at(-6.2, mid)], '#123f86', ' opacity=".35"');
+  g.poly([at(-6.3, mid, 1.07), at(0, mid, 0.93), at(6.3, mid, 1.07), at(6.3, mid), at(-6.3, mid)], '#0d2f5c', ' opacity=".55"');
+  for (let i = -24; i <= 24; i++) g.line([at(i * 0.26, mid, 1), at(i * 0.26, mid)], '#dfeefa', 1, { t: 0, opacity: 0.45 });
+  for (const y of [0.25, 0.5, 0.75]) g.line([at(-6.3, mid, y), at(6.3, mid, y)], '#dfeefa', 1, { t: 0, opacity: 0.45 });
+  g.line([at(-6.3, mid, 1.07), at(0, mid, 0.93), at(6.3, mid, 1.07)], '#ffffff', 8, { t: 0 });
+  g.line([at(0, mid, 0.93), at(0, mid)], '#ffffff', 6, { t: 0 });
+  for (const X of [-6.4, 6.4]) g.line([at(X, mid, 1.2), at(X, mid)], '#1c3f55', 9, { t: 0 });
+
+  // racket and balls in front
+  g.oval(880, 940, 230, 20, '#123f86', ' opacity=".45"');
+  g.at(845, 846, 1.12, (p) => {
+    p.poly([[-9, 96], [9, 96], [11, 236], [-11, 236]], '#22333f');
+    for (let i = 0; i < 5; i++) p.poly([[-10, 140 + i * 19], [10, 132 + i * 19], [10, 138 + i * 19], [-10, 146 + i * 19]], '#4c6472');
+    p.add('<path fill="none" stroke="#e8472b" stroke-width="13" stroke-linejoin="round" d="M-40 62Q-14 82 -6 112M40 62Q14 82 6 112"/>');
+    for (let i = -3; i <= 3; i++) p.line([[i * 17, -Math.sqrt(1 - (i * 17) ** 2 / 4900) * 92 - 4], [i * 17, Math.sqrt(1 - (i * 17) ** 2 / 4900) * 92 - 4]], '#ffffff', 2.6, { t: 0, opacity: 0.9 });
+    for (let i = -5; i <= 5; i++) p.line([[-Math.sqrt(1 - (i * 16) ** 2 / 8464) * 70, i * 16 - 4], [Math.sqrt(1 - (i * 16) ** 2 / 8464) * 70, i * 16 - 4]], '#ffffff', 2.6, { t: 0, opacity: 0.9 });
+    p.add('<ellipse cx="0" cy="-4" rx="70" ry="92" fill="none" stroke="#ff6b4a" stroke-width="15"/>');
+    p.add('<path fill="none" stroke="#e8472b" stroke-width="15" d="M0 -96A70 92 0 0 1 0 88"/>');
+  }, 62);
+  const ball = (x, y, R, base, shade, lines) =>
+    g.at(x, y, R / 50, (p) => {
+      p.circle(0, 0, 50, base);
+      p.add(`<path fill="${shade}" d="M18 -46.6A50 50 0 1 1 -40 30A58 58 0 0 0 18 -46.6Z"/>`);
+      p.add(lines);
+    });
+  ball(1006, 874, 68, '#ffd23f', '#f2b51c', '<g fill="none" stroke="#2466bf" stroke-width="5" stroke-linecap="round"><path d="M-2 0C-8 -24 2 -42 18 -46M-2 0C22 10 42 4 49 -9M-2 0C-22 14 -26 34 -20 45M-32 -38C-40 -18 -38 2 -28 18M46 20C26 22 10 14 -2 0"/></g>');
+  ball(1116, 886, 58, '#f08a3c', '#d86f25', '<g fill="none" stroke="#7c3411" stroke-width="5"><path d="M0 -50V50M-50 0H50M-36 -35C-14 -14 -14 14 -36 35M36 -35C14 -14 14 14 36 35"/></g>');
+  ball(926, 930, 25, '#e4f24d', '#c5d62f', '<g fill="none" stroke="#ffffff" stroke-width="7"><path d="M-40 -30C-14 -18 -14 18 -40 30M40 -30C14 -18 14 18 40 30"/></g>');
+  return g.svg({ fit: 'xMidYMid slice' });
+}

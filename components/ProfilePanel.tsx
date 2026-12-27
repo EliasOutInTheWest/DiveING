@@ -275,7 +275,7 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
 
             <div className="space-y-2">
               <h3 className="text-[13px] font-semibold text-gray-700">My activities</h3>
-              <ActivityChips value={activities} onChange={setActivities} />
+              <ActivityChips full value={activities} onChange={setActivities} />
               <p className="text-xs text-gray-500">
                 The map and the feed only show these activities. Choose none (or &quot;All&quot;) to see
                 everything. Saved automatically.

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { supabase } from '@/lib/supabase';
-import { ACTIVITIES } from '@/lib/activities';
+import { ACTIVITIES, MAIN_ACTIVITIES } from '@/lib/activities';
 import '@/components/landing/landing.css';
 import '@/components/landing/hero.css';
 import LandingNav from '@/components/landing/LandingNav';
@@ -21,7 +21,7 @@ import GearTools from '@/components/landing/GearTools';
 export const metadata: Metadata = {
   title: 'DiveING – your adventure map',
   description:
-    'One map for diving, hiking, camping, biking, climbing and paddling. Find spots, schools and guides, and share photos and videos with the community.',
+    'One map for 25 sports: diving, hiking, camping, climbing, tennis, volleyball and more. Find spots, courts, schools and guides, and share photos and videos with the community.',
 };
 
 // the numbers are refreshed every few minutes, not on every visit
@@ -57,7 +57,7 @@ function Marquee() {
             <Glyph name={a.value} size={26} />
           </b>
           {a.label}
-          <em>{a.spot}s</em>
+          <em>{a.spot.replace(/y$/, 'ie')}s</em>
         </span>
       ))}
     </div>
@@ -91,17 +91,29 @@ export default async function Landing() {
         <Hero />
         <Marquee />
 
-        {/* ---------- six worlds ---------- */}
+        {/* ---------- the worlds, and all other sports ---------- */}
         <section id="worlds" className="lp-section lp-dark">
           <div className="lp-wrap">
             <Reveal className="lp-section-head">
-              <h2 className="lp-display lp-h2">Six worlds. One map.</h2>
+              <h2 className="lp-display lp-h2">Pick your world.</h2>
               <p className="lp-lead">
-                From a kelp forest to a granite wall. Open a world to see what you can find in it.
+                From a kelp forest to a tennis court. Open one to see what you can find in it.
               </p>
             </Reveal>
             <Reveal delay={150}>
               <Worlds />
+              <ul className="lp-sports" aria-label="More sports">
+                {ACTIVITIES.filter((a) => !MAIN_ACTIVITIES.includes(a)).map((a) => (
+                  <li key={a.value}>
+                    <Link href={`/map?activity=${a.value}`} style={{ ['--c' as string]: a.color }}>
+                      <b>
+                        <Glyph name={a.value} size={20} />
+                      </b>
+                      {a.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </Reveal>
           </div>
         </section>

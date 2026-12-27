@@ -306,7 +306,7 @@ export default function SettingsForm() {
       </Section>
 
       <Section title="My activities" hint="The map and the feed only show these. Choose none to see everything. Saved automatically.">
-        <ActivityChips value={activities} onChange={setActivities} />
+        <ActivityChips full value={activities} onChange={setActivities} />
       </Section>
 
       <Section title="Diving" hint="Optional. Leave empty if you do not dive.">
