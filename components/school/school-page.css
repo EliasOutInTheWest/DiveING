@@ -140,3 +140,10 @@
 .sp .sp-card.sp-manage .sp-sub, .sp .sp-manage .sp-empty { color: #b4c6d0; }
 /* the letter inside a round picture placeholder is always white */
 .sp .sp-card .sp-person span[aria-hidden='true'], .sp .sp-edit span[aria-hidden='true'].rounded-full { color: #fff; font-size: 1rem; }
+
+/* phones: the buttons use the whole width */
+@media (max-width: 640px) {
+  .sp-cta { display: grid; flex: 1 1 100%; grid-template-columns: 1fr 1fr; }
+  .sp-cta .sp-btn.acc { grid-column: 1 / -1; }
+  .sp-cta .sp-btn { min-height: 46px; }
+}

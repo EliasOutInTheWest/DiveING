@@ -864,7 +864,7 @@
 .lp-ico-mark { animation: lp-tide 5s ease-in-out infinite alternate; }
 .lp-ico-flow { animation: lp-flow 1.8s ease-in-out calc(var(--i) * 0.22s) infinite; }
 .lp-ico-court { background: linear-gradient(#bfe6f5, #dff4ea 60%, #9ed8a0 60%); }
-.lp-ico-court > svg.sp:only-of-type { inset: auto auto -4px 50%; width: 216px; height: auto; translate: -50% 0; }
+.lp-ico-court > svg.sc:only-of-type { inset: auto auto -4px 50%; width: 216px; height: auto; translate: -50% 0; }
 .lp-ico-route {
   background: #125b86 url('/art/map.svg') 16% 30% / 300% auto;
 }

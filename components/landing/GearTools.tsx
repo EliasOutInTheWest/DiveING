@@ -59,7 +59,7 @@ export default function GearTools() {
   const diving = sport === 'diving';
   const a = activityOf(sport);
   const list = diving ? suit : sport; // the ticks are remembered per list
-  const items = diving ? LISTS[suit] : PACKING[sport].items;
+  const items = diving ? LISTS[suit] : (PACKING[sport]?.items ?? []);
   const count = items.filter((it) => done[`${list}:${it}`]).length;
   function clear() {
     setDone((d) => {
@@ -101,7 +101,7 @@ export default function GearTools() {
             </span>
           </h3>
           <i className="lp-gt-bar" aria-hidden="true">
-            <b style={{ transform: `scaleX(${count / items.length})` }} />
+            <b style={{ transform: `scaleX(${count / Math.max(1, items.length)})` }} />
           </i>
           {diving && (
             <div className="lp-gt-tabs" role="group" aria-label="Your suit">
@@ -132,7 +132,7 @@ export default function GearTools() {
             <SportStage value={sport} className="mb-[18px]" />
             <h3>Before you go</h3>
             <ul className="lp-gt-tips">
-              {PACKING[sport].tips.map((t) => (
+              {(PACKING[sport]?.tips ?? []).map((t) => (
                 <li key={t}>{t}</li>
               ))}
             </ul>

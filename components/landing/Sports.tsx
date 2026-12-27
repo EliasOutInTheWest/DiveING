@@ -6,7 +6,7 @@ import { DiveBoat, Fish, Flame, Kayak } from '@/components/landing/Actors';
 // The little scenes that pop up in the opening landscape, one per sport, also shown next to the packing list. Flat shapes like all other drawings,
 // and no people: the rackets, boards and balls play by themselves.
 // 0/0 is the point where a scene stands on the ground, y goes down. 200 x 130 units, see .hs-prop in hero.css.
-// Moving parts have the class "sp-…", the movement itself is in hero.css.
+// Moving parts have the class "sc-…", the movement itself is in hero.css.
 
 const FOAM = '#e8f4f1';
 const DARK = '#22424f';
@@ -64,8 +64,8 @@ const Bat = ({ c }: { c: string }) => (
 // something that flies from the left to the right and back. w: how far, h: how high, t: seconds one way
 function Rally({ w, h, t, y = -18, children }: { w: number; h: number; t: number; y?: number; children: ReactNode }) {
   return (
-    <g className="sp-x" style={{ '--w': `${w}px`, '--t': `${t}s` } as CSSProperties}>
-      <g className="sp-y" style={{ '--h': `${-h}px`, '--t': `${t}s` } as CSSProperties}>
+    <g className="sc-x" style={{ '--w': `${w}px`, '--t': `${t}s` } as CSSProperties}>
+      <g className="sc-y" style={{ '--h': `${-h}px`, '--t': `${t}s` } as CSSProperties}>
         <g transform={`translate(0 ${y})`}>{children}</g>
       </g>
     </g>
@@ -76,10 +76,10 @@ function Hitters({ x, y = 4, t, left, right }: { x: number; y?: number; t: numbe
   return (
     <>
       <g transform={`translate(${-x} ${y})`}>
-        <g className="sp-hit" style={{ '--t': `${t * 2}s` } as CSSProperties}>{left}</g>
+        <g className="sc-hit" style={{ '--t': `${t * 2}s` } as CSSProperties}>{left}</g>
       </g>
       <g transform={`translate(${x} ${y}) scale(-1 1)`}>
-        <g className="sp-hit" style={{ '--t': `${t * 2}s`, animationDelay: `${-t}s` } as CSSProperties}>{right}</g>
+        <g className="sc-hit" style={{ '--t': `${t * 2}s`, animationDelay: `${-t}s` } as CSSProperties}>{right}</g>
       </g>
     </>
   );
@@ -103,7 +103,7 @@ const ART: Record<string, ReactNode> = {
       <path d="M22-48H-38L-52-37-38-26H22Z" fill="#e2b26d" />
       <path d="M22-31H-44L-38-26H22Z" fill="#c08d4b" />
       <path d="M-30-64L-19-75-15-71-8-77 4-64Z" fill="#7a4d2b" />
-      <g className="sp-breath">
+      <g className="sc-breath">
         <rect x="24" y="-46" width="40" height="56" rx="12" fill="#e5682c" />
         <rect x="24" y="-46" width="17" height="56" rx="8" fill="#f58a4b" />
         <rect x="29" y="-18" width="30" height="22" rx="6" fill="#c14d18" />
@@ -136,7 +136,7 @@ const ART: Record<string, ReactNode> = {
         </svg>
       </g>
       {[[-80, -78], [-56, -92], [56, -84], [84, -64], [14, -88]].map(([x, y], i) => (
-        <circle key={x} className="sp-star" cx={x} cy={y} r="1.8" fill="#fff" style={{ animationDelay: `${-i * 0.7}s` }} />
+        <circle key={x} className="sc-star" cx={x} cy={y} r="1.8" fill="#fff" style={{ animationDelay: `${-i * 0.7}s` }} />
       ))}
     </>
   ),
@@ -150,7 +150,7 @@ const ART: Record<string, ReactNode> = {
       {[[4, -84], [5, -52], [1, -20]].map(([x, y]) => (
         <rect key={y} x={x - 4} y={y - 6} width="8" height="13" rx="4" fill="none" stroke="#e8f4f1" strokeWidth="2.4" />
       ))}
-      <circle className="sp-up" cx="3" cy="-8" r="6" fill="#ff6b6b" stroke="#fff" strokeWidth="2.6" />
+      <circle className="sc-up" cx="3" cy="-8" r="6" fill="#ff6b6b" stroke="#fff" strokeWidth="2.6" />
       <ellipse cx="0" cy="14" rx="78" ry="5" fill="#0a2c31" opacity=".4" />
     </>
   ),
@@ -194,7 +194,7 @@ const ART: Record<string, ReactNode> = {
       <path d="M-60 6q5-3 10 0M-34-1q4-2 8 0M40 8q5-3 10 0M58 0q4-2 8 0" fill="none" stroke="#dcb872" strokeWidth="1.8" strokeLinecap="round" />
       <Net h={56} tape="#ffc53d" />
       <Rally w={50} h={62} t={1.25} y={-12}>
-        <g className="sp-spin">
+        <g className="sc-spin">
           <circle r="9.5" fill="#fff6d6" />
           <path d="M-9.3 2A9.5 9.5 0 0 0 9 3Q0-2-9.3 2Z" fill="#ffc53d" />
           <path d="M0-9.5Q4-3 0 0Q-6 1-9.3 2M0 0Q6 0 9 3" fill="none" stroke="#2466bf" strokeWidth="1.3" />
@@ -210,8 +210,8 @@ const ART: Record<string, ReactNode> = {
       <path d="M46-81L52-84V-118L46-115Z" fill="#c9dde0" />
       <path d="M40-84L48-88V-101L40-97Z" fill="none" stroke="#e4532f" strokeWidth="2.4" />
       <path d="M11-80L16-60H28L33-80M16-79L22-60M28-79L22-60M13-72H31" fill="none" stroke="#fff" strokeWidth="1.3" opacity=".85" />
-      <g className="sp-shot">
-        <g className="sp-shot-y">
+      <g className="sc-shot">
+        <g className="sc-shot-y">
           <circle r="8.5" cy="0" fill="#f08a3c" />
           <path d="M0-8.5V8.5M-8.5 0H8.5M-6-6Q-1 0-6 6M6-6Q1 0 6 6" fill="none" stroke="#7c3411" strokeWidth="1.2" />
         </g>
@@ -227,8 +227,8 @@ const ART: Record<string, ReactNode> = {
       <path d="M52-24L77 6M52-12L70 13M52 0L60 13M60-21L56-28M66-12V13M59-23V13M74 1V13M52-2H72M52-13H65M45-46L70-4M41-38L58-8M41-24L50-8" fill="none" stroke={FOAM} strokeWidth=".9" opacity=".75" />
       <path d="M41-8V-52L52-34V13" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinejoin="round" strokeLinecap="round" />
       <path d="M52-34L82 13H52" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
-      <g className="sp-goal">
-        <g className="sp-goal-y">
+      <g className="sc-goal">
+        <g className="sc-goal-y">
           <circle r="7.5" cy="2" fill="#fff" />
           <path d="M0-2L3.7 .8 2.3 5H-2.3L-3.7 .8ZM0-2V-5.5M3.7 .8L7.2 0M2.3 5L4.6 8M-2.3 5L-4.6 8M-3.7 .8L-7.2 0" fill="#22333f" stroke="#22333f" strokeWidth="1.2" />
         </g>
@@ -240,7 +240,7 @@ const ART: Record<string, ReactNode> = {
       <path d="M-86 17Q-80-6-40-7-8-5-10 17Z" fill="#e2ab6d" />
       <path d="M-34 8l6-4 6 4-2 4h-8Z" fill="#fff" />
       <g transform="translate(-52 6)">
-        <g className="sp-hit" style={{ '--t': '2.2s' } as CSSProperties}>
+        <g className="sc-hit" style={{ '--t': '2.2s' } as CSSProperties}>
           <path d="M-2 0H2L6-44Q6-52 0-52T-6-44Z" fill="#d9a566" />
           <path d="M1 0H2L6-44Q6-52 0-52Q3-40 1 0Z" fill="#b57f40" />
           <path d="M-2.4 0H2.4" stroke="#8a5a2b" strokeWidth="3.4" strokeLinecap="round" />
@@ -279,7 +279,7 @@ const ART: Record<string, ReactNode> = {
       <path d="M-50 4Q-20-4 6 5T56 3M-34 11Q0 5 30 11" fill="none" stroke="#a9d6e3" strokeWidth="1.4" strokeLinecap="round" />
       <path d="M-86-2V-15Q-50-27 0-27T86-15V-2Q50-13 0-13T-86-2Z" fill={FOAM} opacity=".9" />
       <path d="M-86-13V-17Q-50-29 0-29T86-17V-13Q50-25 0-25T-86-13Z" fill="#e5484d" />
-      <g className="sp-glide">
+      <g className="sc-glide">
         <path d="M-13-34H4Q4-20 10-18 21-15 21-8V-4H-13Z" fill="#fff" />
         <path d="M-13-34H-6Q-8-16-6-4H-13Z" fill="#c4dbe3" />
         <path d="M-2-29H4M-1-24H5M1-19H8" stroke="#e5484d" strokeWidth="1.8" strokeLinecap="round" />
@@ -295,7 +295,7 @@ const ART: Record<string, ReactNode> = {
       <ellipse cx="40" cy="4" rx="7" ry="2.6" fill="#14402a" />
       <path d="M40 4V-66" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" />
       <path className="hs-flag-cloth" style={{ transformOrigin: '40px -56px' }} d="M41-66L70-56 41-45Z" fill="#e5484d" />
-      <g className="sp-putt">
+      <g className="sc-putt">
         <circle r="4" cy="4" fill="#fff" />
       </g>
     </Field>
@@ -307,7 +307,7 @@ const ART: Record<string, ReactNode> = {
       <path d="M-92 12H92V20H-92Z" fill="#5f7f8c" />
       <path d="M-93-45H-71M71-45H93" stroke="#ffc53d" strokeWidth="4" strokeLinecap="round" />
       <path d="M-84-28h8M-84-14h12M76-28h8M72-14h12" stroke="#5f7f8c" strokeWidth="2" strokeLinecap="round" />
-      <g className="sp-pipe">
+      <g className="sc-pipe">
         <g transform="translate(0 -4)">
           <path d="M-22-6Q-17-1-12-1H12Q17-1 22-6" fill="none" stroke="#e5484d" strokeWidth="4.2" strokeLinecap="round" />
           <circle cx="-10" cy="4" r="3.3" fill="#ffc53d" />
@@ -327,7 +327,7 @@ const ART: Record<string, ReactNode> = {
       <path d="M-15-67H15" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
       {[0, 1].map((i) => (
         <g key={i} transform={`translate(${i ? 13 : -17} 6)`}>
-          <g className="sp-run" style={{ animationDelay: `${i * -0.26}s` }}>
+          <g className="sc-run" style={{ animationDelay: `${i * -0.26}s` }}>
             <path d="M-13-15Q-8-12-3-17L6-9Q14-7 14-1H-13Z" fill={i ? '#ffc53d' : '#38bdf8'} />
             <path d="M-14-1H15V1Q15 3 12 3H-11Q-14 3-14-1Z" fill="#fff" />
             <path d="M0-12L3-14M3-9L6-11" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
@@ -339,8 +339,8 @@ const ART: Record<string, ReactNode> = {
   riding: (
     <>
       <ellipse cx="0" cy="12" rx="84" ry="6" fill="#0a2c31" opacity=".45" />
-      <g className="sp-horse">
-        <path className="sp-tail" style={{ transformOrigin: '-38px -44px' }} d="M-36-48Q-52-46-52-26-53-14-47-8-45-26-35-34Z" fill="#3b2114" />
+      <g className="sc-horse">
+        <path className="sc-tail" style={{ transformOrigin: '-38px -44px' }} d="M-36-48Q-52-46-52-26-53-14-47-8-45-26-35-34Z" fill="#3b2114" />
         <path d="M-33-26L-35 8H-27L-22-22ZM20-22L22 8H30L31-26Z" fill="#6b3d1f" />
         <path d="M-26-26L-22 10H-14L-13-24ZM12-24L11 10H19L23-24Z" fill="#8a5230" />
         <path d="M-40-38Q-38-54-18-52 0-48 16-54L36-86Q40-93 50-92L70-76Q74-71 70-67 66-64 60-67L50-70Q44-60 38-46 36-24 18-20-4-15-24-18-41-22-40-38Z" fill="#a5663c" />
@@ -369,18 +369,18 @@ const ART: Record<string, ReactNode> = {
       <path className="hs-flag-cloth" style={{ transformOrigin: '-54px -26px' }} d="M-54-36H-38V-18H-54Z" fill="#e5484d" />
       <path d="M-54 8V-38" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
       {[0, 1, 2, 3, 4].map((i) => (
-        <circle key={i} className="sp-snow" cx={-40 + i * 20} cy="-84" r="2.2" fill="#fff" style={{ animationDelay: `${-i * 0.9}s` }} />
+        <circle key={i} className="sc-snow" cx={-40 + i * 20} cy="-84" r="2.2" fill="#fff" style={{ animationDelay: `${-i * 0.9}s` }} />
       ))}
     </>
   ),
   surfing: (
-    <g className="sp-bob">
+    <g className="sc-bob">
       <path d="M-92 10Q-58 6-40-16-18-50 24-50 54-48 60-24 52-36 36-32 22-26 30-10 44 6 92 9V16H-92Z" fill="#2aa7c4" />
       <path d="M-60 10Q-30-2-14-24 0-42 26-42 16-28 20-10 28 6 60 10Z" fill="#1b86a8" />
       <path d="M-38-14Q-18-50 24-50 54-48 60-24 63-14 56-12 52-16 54-22 48-36 36-34 28-42 16-41-14-38-38-14Z" fill="#f4fbfa" />
       <circle cx="52" cy="-6" r="4.5" fill="#f4fbfa" />
       <circle cx="42" cy="1" r="3.2" fill="#f4fbfa" />
-      <g className="sp-surf">
+      <g className="sc-surf">
         <path d="M-32 0Q-10-13 30-9 18 4-8 5-26 5-32 0Z" fill="#ffc53d" />
         <path d="M-32 0Q-4-3 30-9 18 4-8 5-26 5-32 0Z" fill="#f97316" />
         <path d="M-14 5l-3 7 9-6Z" fill="#0b2a3c" />
@@ -389,7 +389,7 @@ const ART: Record<string, ReactNode> = {
     </g>
   ),
   sailing: (
-    <g className="sp-bob">
+    <g className="sc-bob">
       <path d="M4 0V-104" stroke={FOAM} strokeWidth="3.4" strokeLinecap="round" />
       <path d="M0-98Q-36-52-46-14L0-10Z" fill="#fff" />
       <path d="M0-98Q-14-52-12-11L0-10Z" fill="#cfe0e2" />
@@ -407,17 +407,17 @@ const ART: Record<string, ReactNode> = {
       <path d="M0-14L10-14 16 8H4Z" fill="#6b3d1f" />
       <path d="M-34 8V-6H-20V8Z" fill="#b9d2d4" />
       <path d="M-34-6Q-27-18-20-6" fill="none" stroke="#e8f4f1" strokeWidth="1.8" />
-      <g className="sp-rod" style={{ transformOrigin: '0px -10px' }}>
+      <g className="sc-rod" style={{ transformOrigin: '0px -10px' }}>
         <path d="M-10 0L4-24" stroke="#22333f" strokeWidth="5" strokeLinecap="round" />
         <circle cx="0" cy="-12" r="4.4" fill="#ffc53d" />
         <path d="M4-24Q24-66 66-70" fill="none" stroke="#f97316" strokeWidth="2.6" strokeLinecap="round" />
         <path d="M66-70Q70-30 68 20" fill="none" stroke="#fff" strokeWidth=".9" />
       </g>
-      <g className="sp-float">
+      <g className="sc-float">
         <circle cx="68" cy="22" r="5" fill="#fff" />
         <path d="M63 22a5 5 0 0 1 10 0Z" fill="#e5484d" />
       </g>
-      <g className="sp-jump">
+      <g className="sc-jump">
         <svg x="22" y="0" width="34" height="19" viewBox="0 0 90 50" overflow="visible">
           <Fish a="#ff8c42" b="#e06a24" />
         </svg>
@@ -425,8 +425,8 @@ const ART: Record<string, ReactNode> = {
     </>
   ),
   rowing: (
-    <g className="sp-bob">
-      <g className="sp-oar" style={{ transformOrigin: '-6px -12px' }}>
+    <g className="sc-bob">
+      <g className="sc-oar" style={{ transformOrigin: '-6px -12px' }}>
         <path d="M-6-12L-52 8" stroke="#d9a566" strokeWidth="3.2" strokeLinecap="round" />
         <path d="M-46 3L-66 9-63 16-44 8Z" fill="#ffc53d" />
       </g>
@@ -434,14 +434,14 @@ const ART: Record<string, ReactNode> = {
       <path d="M-56-3Q0 10 56-5 51 14 34 15H-36Q-50 12-56-3Z" fill="#7c4726" />
       <path d="M-50-9Q0 3 50-11 20-14 0-14T-50-9Z" fill="#4e2a15" />
       <path d="M-26-11L-20-1M20-12L16-2" stroke="#e8c79a" strokeWidth="5" />
-      <g className="sp-oar" style={{ transformOrigin: '6px -10px' }}>
+      <g className="sc-oar" style={{ transformOrigin: '6px -10px' }}>
         <path d="M6-10L46 18" stroke="#e8c79a" strokeWidth="3.6" strokeLinecap="round" />
         <path d="M38 10L60 21 56 29 36 17Z" fill="#ffc53d" />
       </g>
     </g>
   ),
   swimming: (
-    <g className="sp-bob">
+    <g className="sc-bob">
       {[-84, -70, -56, -42, 42, 56, 70, 84].map((x, i) => (
         <rect key={x} x={x - 6} y={-1 + Math.abs(x) * 0.02} width="12" height="7" rx="3.5" fill={i % 2 ? '#fff' : '#e5484d'} />
       ))}
@@ -453,7 +453,7 @@ const ART: Record<string, ReactNode> = {
     </g>
   ),
   snorkeling: (
-    <g className="sp-bob">
+    <g className="sc-bob">
       <path d="M36-16V-58Q36-68 46-68" fill="none" stroke="#ffc53d" strokeWidth="7" strokeLinecap="round" />
       <path d="M36-58Q36-68 46-68" fill="none" stroke="#e5484d" strokeWidth="7" strokeLinecap="round" />
       <path d="M36-18Q36 6 14 10" fill="none" stroke="#e0a02c" strokeWidth="7" strokeLinecap="round" />
@@ -461,7 +461,7 @@ const ART: Record<string, ReactNode> = {
       <path d="M-40-28Q-40-32-36-32H-13V-20Q-19-19-23-12-26-8-32-8-40-8-40-16ZM-7-32H18Q22-32 22-28V-16Q22-8 14-8 8-8 5-12 1-19-7-20Z" fill="#7fe3ee" />
       <path d="M-36-28L-28-28-36-16ZM-2-28L8-28-1-23Z" fill="#fff" opacity=".8" />
       {[0, 1, 2].map((i) => (
-        <circle key={i} className="sp-bubble" cx={50 + i * 5} cy="-60" r={2.4 + i} fill="none" stroke="#dff6f8" strokeWidth="1.6" style={{ animationDelay: `${-i * 0.8}s` }} />
+        <circle key={i} className="sc-bubble" cx={50 + i * 5} cy="-60" r={2.4 + i} fill="none" stroke="#dff6f8" strokeWidth="1.6" style={{ animationDelay: `${-i * 0.8}s` }} />
       ))}
     </g>
   ),
@@ -471,7 +471,7 @@ export const hasSport = (value: string) => value in ART;
 
 export function Sport({ value, className = '' }: { value: string; className?: string }) {
   return (
-    <svg viewBox="-100 -100 200 130" className={`sp ${className}`} aria-hidden="true">
+    <svg viewBox="-100 -100 200 130" className={`sc ${className}`} aria-hidden="true">
       {ART[value]}
     </svg>
   );
@@ -481,7 +481,7 @@ export function Sport({ value, className = '' }: { value: string; className?: st
 export function SportStage({ value, small = false, className = '' }: { value: string; small?: boolean; className?: string }) {
   const a = activityOf(value);
   return (
-    <div key={value} className={`sp-stage ${small ? 'is-small' : ''} ${className}`} data-water={a.group === 'water'} style={{ '--c': a.color } as CSSProperties} aria-hidden="true">
+    <div key={value} className={`sc-stage ${small ? 'is-small' : ''} ${className}`} data-water={a.group === 'water'} style={{ '--c': a.color } as CSSProperties} aria-hidden="true">
       <Sport value={a.value} />
     </div>
   );

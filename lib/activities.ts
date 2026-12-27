@@ -1,6 +1,10 @@
 // The activities of the adventure map.
-// To add one later: add it here, draw an icon with the same name in lib/glyphs.ts, add the name to the list in
-// known_activity() in database/26-more-activities.sql, and (optional) the OpenStreetMap tags in lib/osmPlaces.ts.
+// To add one later:
+//   1. add it here and draw an icon with the same name in lib/glyphs.ts
+//   2. add the name to the list in known_activity() in database/26-more-activities.sql and run that file
+//   3. write a packing list in lib/packing.ts
+//   4. optional: OpenStreetMap tags in lib/osmPlaces.ts, a little scene in components/landing/Sports.tsx,
+//      a place in the opening landscape in components/landing/heroSports.ts
 
 export type ActivityGroup = 'water' | 'outdoors' | 'courts' | 'parks';
 

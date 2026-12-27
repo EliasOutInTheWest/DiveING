@@ -18,6 +18,8 @@
 - **Depth map and 3D view:** colours the sea by depth and tilts the map to show the shape of the sea floor.
 - **Depth lines:** contour lines with depth numbers at every zoom level. The server mixes detailed surveys (CHS NONNA, EMODnet) with the worldwide NOAA NCEI mosaic; if it has nothing, the browser calculates the lines from the elevation tiles. `/api/depthlines/debug` shows which services answer.
 - **24 sports:** the list is in `lib/activities.ts`. Courts, fields, pools and campsites also come live from OpenStreetMap (`lib/osmPlaces.ts`, `app/api/places`), cached for a week.
+- **Weather at every spot:** now, hourly and 7 days, with a verdict for the sport. Water sports also get waves, tide and current (Open-Meteo), with hints for each of them.
+- **Start page:** the sports come and go in an animated landscape (`components/landing/heroSports.ts`, `Sports.tsx`), a preview map, and a packing list for every sport (`lib/packing.ts`).
 - **Approval:** new reviews, spots and pictures wait in the admin menu until an admin approves them. People without an account can post too (`app/api/guest`) and get a code, with which an admin can connect the post to an account later.
 - **Drawings:** every picture on the start page is an SVG written by the scripts in `tools/art` (`node tools/art/draw.mjs`).
 - **Boat routes:** school staff draw the route from their school to a dive spot (with waypoints around land); the trip duration is estimated and can be adjusted.
