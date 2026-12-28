@@ -1,0 +1,28 @@
+/* A drawing as a stack of still and moving pictures (Layers.tsx) */
+.layers {
+  position: relative;
+  display: block;
+  width: 100%;
+  container-type: inline-size;
+}
+.lay,
+.layers > svg,
+.lay > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* --k: one unit of the drawing. Turning and scaling happens around the point 0/0 of the drawing, like in an SVG. */
+.lay {
+  --k: calc(100cqw / var(--vw));
+}
+:where(.lay) {
+  transform-origin: var(--ox) var(--oy); /* :where: a class with a point of its own always wins */
+}
+.lay-in {
+  position: absolute;
+  display: block;
+}

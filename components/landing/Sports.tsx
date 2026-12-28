@@ -2,11 +2,12 @@ import type { CSSProperties, ReactNode } from 'react';
 import { activityOf } from '@/lib/activities';
 import '@/components/landing/sports.css';
 import { DiveBoat, Fish, Flame, Kayak } from '@/components/landing/Actors';
+import Layers from '@/components/landing/Layers';
 
 // The little scenes that pop up in the opening landscape, one per sport, also shown next to the packing list. Flat shapes like all other drawings,
 // and no people: the rackets, boards and balls play by themselves.
 // 0/0 is the point where a scene stands on the ground, y goes down. 200 x 130 units, see .hs-prop in hero.css.
-// Moving parts have the class "sc-…", the movement itself is in hero.css.
+// Moving parts have the class "sc-…", the movement itself is in sports.css. Layers.tsx makes a layer of each of them.
 
 const FOAM = '#e8f4f1';
 const DARK = '#22424f';
@@ -64,8 +65,8 @@ const Bat = ({ c }: { c: string }) => (
 // something that flies from the left to the right and back. w: how far, h: how high, t: seconds one way
 function Rally({ w, h, t, y = -18, children }: { w: number; h: number; t: number; y?: number; children: ReactNode }) {
   return (
-    <g className="sc-x" style={{ '--w': `${w}px`, '--t': `${t}s` } as CSSProperties}>
-      <g className="sc-y" style={{ '--h': `${-h}px`, '--t': `${t}s` } as CSSProperties}>
+    <g className="sc-x" style={{ '--w': w, '--t': `${t}s` } as CSSProperties}>
+      <g className="sc-y" style={{ '--h': -h, '--t': `${t}s` } as CSSProperties}>
         <g transform={`translate(0 ${y})`}>{children}</g>
       </g>
     </g>
@@ -471,9 +472,9 @@ export const hasSport = (value: string) => value in ART;
 
 export function Sport({ value, className = '' }: { value: string; className?: string }) {
   return (
-    <svg viewBox="-100 -100 200 130" className={`sc ${className}`} aria-hidden="true">
+    <Layers box={[-100, -100, 200, 130]} className={`sc ${className}`}>
       {ART[value]}
-    </svg>
+    </Layers>
   );
 }
 

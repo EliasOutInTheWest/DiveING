@@ -131,21 +131,19 @@ export default function MapDemo() {
         <p className="lp-fine">Preview with example spots, not real places.</p>
       </div>
 
-      <div ref={ref} className="lp-mapframe" data-seen={seen} data-calm={!all} role="img" aria-label="Example map with spots, courts and fields for many sports">
+      <div ref={ref} className="lp-mapframe" data-stage="" data-seen={seen} data-calm={!all} role="img" aria-label="Example map with spots, courts and fields for many sports">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/art/map.svg" alt="" width={800} height={520} loading="lazy" decoding="async" />
         <div className={`lp-route ${route ? 'is-on' : ''}`}>
           <svg viewBox="0 0 800 520">
             <path d={ROUTE} pathLength={100} className="lp-route-line" />
             <path d={ROUTE} className="lp-route-dots" />
-            <g>
-              <g transform="translate(-1 -3)">
-                <path d="M-17 -2 H15 Q13 8 7 9 H-11 Q-16 7 -17 -2 Z" fill="#fff" stroke="#0b3a56" strokeWidth="1.6" strokeLinejoin="round" />
-                <path d="M-16 1.6 H14" stroke="#0369a1" strokeWidth="3" />
-                <path d="M-8 -2.6 L-5 -11 H5 L8 -2.6 Z" fill="#f97316" stroke="#0b3a56" strokeWidth="1.4" strokeLinejoin="round" />
-              </g>
-              <animateMotion dur="7s" repeatCount="indefinite" path={ROUTE} calcMode="spline" keyTimes="0;1" keySplines="0.4 0 0.5 1" />
-            </g>
+          </svg>
+          {/* the boat is a drawing of its own, as big as the map, and only that one moves (lp-boat in landing.css) */}
+          <svg viewBox="0 0 800 520" className="lp-boat">
+            <path d="M-18 -5 H14 Q12 5 6 6 H-12 Q-17 4 -18 -5 Z" fill="#fff" stroke="#0b3a56" strokeWidth="1.6" strokeLinejoin="round" />
+            <path d="M-17 -1.4 H13" stroke="#0369a1" strokeWidth="3" />
+            <path d="M-9 -5.6 L-6 -14 H4 L7 -5.6 Z" fill="#f97316" stroke="#0b3a56" strokeWidth="1.4" strokeLinejoin="round" />
           </svg>
         </div>
         <span className="lp-harbour" style={pos(388, 299)}>
@@ -156,6 +154,7 @@ export default function MapDemo() {
           return (
             <span key={p.name} className="lp-mpin" data-on={visible[i]} title={`${a.label}: ${p.name}`} style={{ ...pos(p.x, p.y), '--c': a.color, '--i': i % 12 } as CSSProperties}>
               <svg viewBox="0 0 48 60" aria-hidden="true">
+                <ellipse cx="24" cy="57.5" rx="11" ry="3.6" fill="#02141e" opacity=".34" />
                 <path d="M24 58 C17 46 3 37 3 23.5 A21 21 0 1 1 45 23.5 C45 37 31 46 24 58 Z" fill="var(--c)" stroke="#fff" strokeWidth="3.4" />
                 <circle cx="24" cy="23.5" r="14.5" fill="#fff" />
               </svg>

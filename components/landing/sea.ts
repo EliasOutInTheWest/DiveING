@@ -4,6 +4,20 @@
 // Everything is measured in "scene units" (the landscape is 2000 units wide, y = 0 is the waterline and
 // y grows downwards). The fish are painted once into small pictures and only copied after that, so a
 // frame costs very little. If a device is still too slow, the canvas lowers its own resolution.
+//
+// It runs in a background process of the browser (sea.worker.ts), so nothing on the page can hold it up and it holds up
+// nothing on the page. Safari and old browsers draw it in the page instead. openSea.ts decides which of the two.
+
+type Canvas = HTMLCanvasElement | OffscreenCanvas;
+type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+function sheet(w: number, h: number): Canvas {
+  if (typeof document === 'undefined') return new OffscreenCanvas(w, h);
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+const pen = (c: Canvas) => c.getContext('2d') as Pen | null;
 
 type Look = { top: string; belly: string; fin: string; stripe?: string };
 type Fish = {
@@ -48,10 +62,8 @@ function random(seed: number) {
 }
 
 function paintFish(look: Look, frame: number, px: number) {
-  const c = document.createElement('canvas');
-  c.width = px;
-  c.height = Math.round(px * 0.62);
-  const g = c.getContext('2d');
+  const c = sheet(px, Math.round(px * 0.62));
+  const g = pen(c);
   if (!g) return c;
   g.scale(px / 100, px / 100);
   g.translate(0, 1);
@@ -99,10 +111,8 @@ function paintFish(look: Look, frame: number, px: number) {
 }
 
 function paintRay() {
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 256;
-  const g = c.getContext('2d');
+  const c = sheet(128, 256);
+  const g = pen(c);
   if (!g) return c;
   g.fillStyle = 'rgba(205,245,255,1)';
   g.fillRect(0, 0, 128, 256);
@@ -116,9 +126,8 @@ function paintRay() {
 }
 
 function paintBubble() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 48;
-  const g = c.getContext('2d');
+  const c = sheet(48, 48);
+  const g = pen(c);
   if (!g) return c;
   g.fillStyle = 'rgba(214,244,255,0.22)';
   g.strokeStyle = 'rgba(232,250,255,0.9)';
@@ -133,8 +142,8 @@ function paintBubble() {
   return c;
 }
 
-export function createSea(canvas: HTMLCanvasElement) {
-  const g = canvas.getContext('2d');
+function createSea(canvas: Canvas, density: number) {
+  const g = pen(canvas);
   if (!g) return null;
 
   const rnd = random(11);
@@ -142,7 +151,7 @@ export function createSea(canvas: HTMLCanvasElement) {
   let res = 1;
   let quality = 1;
   let slow = 0;
-  let sprites: HTMLCanvasElement[][] = [];
+  let sprites: Canvas[][] = [];
   const ray = paintRay();
   const bubble = paintBubble();
   const pointer = { x: 0, y: 0, on: false };
@@ -182,8 +191,8 @@ export function createSea(canvas: HTMLCanvasElement) {
     const changed = Math.abs(next.unit - view.unit) > 0.001 || next.width !== view.width || next.height !== view.height;
     view = next;
     if (!changed && sprites.length) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const max = 3_000_000;
+    const dpr = Math.min(density, 1.6);
+    const max = 1_700_000; // soft shapes in moving water: more pixels cost time and nobody sees them
     res = Math.min(dpr, Math.sqrt(max / Math.max(1, view.width * view.height))) * quality;
     canvas.width = Math.max(1, Math.round(view.width * res));
     canvas.height = Math.max(1, Math.round(view.height * res));
@@ -313,7 +322,6 @@ export function createSea(canvas: HTMLCanvasElement) {
   return {
     resize,
     frame,
-    wave,
     // let the schools find their formation before the first picture
     settle(t: number) {
       for (const f of fish) {
@@ -328,5 +336,40 @@ export function createSea(canvas: HTMLCanvasElement) {
       pointer.y = y;
       pointer.on = on;
     },
+  };
+}
+
+export type SeaOrder = { view?: SeaView; point?: { x: number; y: number; on: boolean }; play?: boolean };
+
+// the sea with its own clock. Orders: a new view, where the mouse is, play or pause.
+export function runSea(canvas: Canvas, density: number): ((o: SeaOrder) => void) | null {
+  const sea = createSea(canvas, density);
+  if (!sea) return null;
+  let raf = 0;
+  let before = 0;
+  let playing = false;
+  let settled = false;
+  const loop = (now: number) => {
+    raf = playing ? requestAnimationFrame(loop) : 0;
+    // 60 to 75 pictures a second are enough, also on a screen that could show 144
+    if (!playing || now - before < 11) return;
+    const dt = before ? Math.min(0.2, (now - before) / 1000) : 0.016;
+    before = now;
+    sea.frame(now / 1000, dt);
+  };
+  return (o) => {
+    if (o.view) sea.resize(o.view);
+    if (o.point) sea.point(o.point.x, o.point.y, o.point.on);
+    if (o.view && !settled) {
+      settled = true;
+      sea.settle(performance.now() / 1000);
+    }
+    if (o.play !== undefined) {
+      playing = o.play;
+      if (playing && !raf) {
+        before = 0;
+        raf = requestAnimationFrame(loop);
+      }
+    }
   };
 }

@@ -15,6 +15,7 @@ import Glyph from '@/components/Glyph';
 import { Sport } from '@/components/landing/Sports';
 import CountUp from '@/components/landing/CountUp';
 import Reveal from '@/components/landing/Reveal';
+import Motion from '@/components/landing/Motion';
 import ScrollFx from '@/components/landing/ScrollFx';
 import DepthGauge from '@/components/landing/DepthGauge';
 import GearTools from '@/components/landing/GearTools';
@@ -64,7 +65,7 @@ function Marquee() {
     </div>
   );
   return (
-    <div className="lp-marquee" aria-hidden="true">
+    <div className="lp-marquee" data-stage="" aria-hidden="true">
       <div className="lp-marquee-track">
         {half}
         {half}
@@ -84,6 +85,7 @@ export default async function Landing() {
       <noscript>
         <style>{`.lp-reveal{opacity:1!important;transform:none!important}`}</style>
       </noscript>
+      <Motion />
       <ScrollFx />
       <DepthGauge />
       <LandingNav />
@@ -167,13 +169,14 @@ export default async function Landing() {
             </Reveal>
             <div className="lp-facts">
               <Reveal delay={0}>
-                <article className="lp-fact">
+                <article className="lp-fact" data-stage="">
                   <div className="lp-ico lp-ico-route" aria-hidden="true">
                     <svg viewBox="0 0 240 132">
                       <path d="M44 92 C 90 118, 122 26, 194 44" fill="none" stroke="#04293f" strokeOpacity="0.35" strokeWidth="6" strokeLinecap="round" />
                       <path className="lp-ico-line" d="M44 92 C 90 118, 122 26, 194 44" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
                       <circle cx="44" cy="92" r="8" fill="#f97316" stroke="#fff" strokeWidth="3" />
                       <circle cx="194" cy="44" r="8" fill="#0ea5e9" stroke="#fff" strokeWidth="3" />
+                      <circle className="lp-ico-boat" r="5.5" fill="#fff" stroke="#0b3a56" strokeWidth="2.4" />
                     </svg>
                     <b className="lp-ico-badge">25 min</b>
                   </div>
@@ -182,7 +185,7 @@ export default async function Landing() {
                 </article>
               </Reveal>
               <Reveal delay={120}>
-                <article className="lp-fact">
+                <article className="lp-fact" data-stage="">
                   <div className="lp-ico lp-ico-depth" aria-hidden="true">
                     <svg viewBox="0 0 240 132" preserveAspectRatio="xMidYMid slice">
                       {[
@@ -214,7 +217,7 @@ export default async function Landing() {
                 </article>
               </Reveal>
               <Reveal delay={240}>
-                <article className="lp-fact">
+                <article className="lp-fact" data-stage="">
                   <div className="lp-ico lp-ico-tide" aria-hidden="true">
                     <svg viewBox="0 0 240 132" preserveAspectRatio="xMidYMid slice">
                       <g className="lp-ico-swell">
@@ -236,7 +239,7 @@ export default async function Landing() {
                 </article>
               </Reveal>
               <Reveal delay={0}>
-                <article className="lp-fact">
+                <article className="lp-fact" data-stage="">
                   <div className="lp-ico lp-ico-court" aria-hidden="true">
                     <Sport value="tennis" />
                     <b className="lp-ico-badge">Lights on</b>
@@ -246,7 +249,7 @@ export default async function Landing() {
                 </article>
               </Reveal>
               <Reveal delay={120}>
-                <article className="lp-fact">
+                <article className="lp-fact" data-stage="">
                   <div className="lp-ico lp-ico-stars" aria-hidden="true">
                     {[0, 1, 2, 3, 4].map((i) => (
                       <svg key={i} className="lp-star" style={{ ['--i' as string]: i }} viewBox="0 0 24 24" width="34" height="34">
@@ -259,7 +262,7 @@ export default async function Landing() {
                 </article>
               </Reveal>
               <Reveal delay={240}>
-                <article className="lp-fact">
+                <article className="lp-fact" data-stage="">
                   <div className="lp-ico lp-ico-like" aria-hidden="true">
                     {['A', 'M', 'L'].map((c, i) => (
                       <span key={c} className="lp-face" style={{ ['--i' as string]: i }}>

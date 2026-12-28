@@ -163,21 +163,31 @@
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 50;
-  transition: background-color 0.35s, backdrop-filter 0.35s, box-shadow 0.35s;
+  transition: background-color 0.35s, box-shadow 0.35s;
 }
+/* no blur here: it would have to be worked out again on every scroll step */
 .lp-nav-solid {
-  background: rgba(5, 24, 32, 0.86);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: rgba(5, 24, 32, 0.97);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .lp-compass {
   color: #fff;
   overflow: visible;
 }
+.lp-compass {
+  position: relative;
+  width: 28px;
+  height: 28px;
+}
+.lp-compass svg {
+  position: absolute;
+  inset: 0;
+}
 .lp-needle {
-  transform-origin: 16px 16px;
   animation: lp-needle 7s ease-in-out infinite;
+}
+.lp-nav-solid .lp-needle {
+  animation-play-state: paused;
 }
 .lp-btn-nav {
   transition: transform 0.25s var(--lp-spring), box-shadow 0.3s;
@@ -195,8 +205,20 @@
   overflow: hidden;
   background: var(--lp-deep);
   padding: 20px 0 26px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+/* soft ends: two strips in the colour of the page lie on top */
+.lp-marquee::before,
+.lp-marquee::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: 10%;
+  background: linear-gradient(90deg, var(--lp-deep), rgba(5, 24, 32, 0));
+}
+.lp-marquee::after {
+  inset: 0 0 0 auto;
+  transform: scaleX(-1);
 }
 .lp-marquee-track {
   display: flex;
@@ -256,7 +278,6 @@
   position: absolute;
   pointer-events: none;
 }
-.ws-a > svg { display: block; width: 100%; overflow: visible; }
 .ws-fish { animation: ws-fish 9s ease-in-out infinite alternate; }
 .ws-bubble {
   position: absolute;
@@ -281,13 +302,26 @@
   box-shadow: 0 0 0 clamp(14px, 2.4vw, 30px) rgba(255, 170, 66, 0.08);
   animation: hs-flicker 2.4s ease-in-out infinite;
 }
-/* nothing moves while the section is off screen */
-.lp-worlds[data-live='false'] *,
-.lp-phone[data-live='false'],
-.lp-phone[data-live='false'] *,
+/* Everything that moves carries data-stage. Motion.tsx writes data-away on it as soon as it is off screen: then nothing
+   in it moves any more. Far away (data-far) the decoration is not drawn at all. The browser is free for what you look at. */
+.lp-page [data-away='true'],
+.lp-page [data-away='true']::before,
+.lp-page [data-away='true']::after,
+.lp-page [data-away='true'] *,
+.lp-page [data-away='true'] *::before,
+.lp-page [data-away='true'] *::after,
 .lp-world:not([data-open='true']) .ws *,
 .lp-slide:not([data-on='true']) .ws * {
   animation-play-state: paused !important;
+}
+[data-far='true'] .ws,
+[data-far='true'] .hs-sky,
+[data-far='true'] .hs-world,
+[data-far='true'] .hs-water,
+[data-far='true'] .lp-marquee-track,
+[data-far='true'] .lp-route,
+[data-far='true'] .lp-phone-screen {
+  visibility: hidden;
 }
 
 /* =========================================================
@@ -306,60 +340,116 @@
 }
 .lp-worlds {
   --panel: clamp(380px, 50vh, 440px);
-  display: flex;
-  gap: 8px;
-  height: var(--panel);
-}
-.lp-world {
   position: relative;
-  flex: 1 1 0;
-  min-width: 0;
+  height: var(--panel);
   overflow: hidden;
   border-radius: 26px;
-  cursor: pointer;
-  color: #fff;
-  contain: strict;
+  container-type: inline-size;
+}
+/* --w: a closed panel. An open one is eight times as wide, and so is every panel: the next one covers the rest of it.
+   Only "transform" and "opacity" move here, so the browser never has to lay out or paint anything meanwhile. */
+.lp-world {
+  --w: calc((100cqw - 56px) / 15);
+  --glide: 0.7s cubic-bezier(0.22, 0.9, 0.24, 1);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--w) * 8);
   height: 100%;
+  color: #fff;
+  cursor: pointer;
+  transform: translate3d(calc(var(--i) * (var(--w) + 8px) + var(--after) * 7 * var(--w)), 0, 0);
+  transition: transform var(--glide);
+  will-change: transform;
+}
+.lp-world-in {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 26px;
   background: #061a28;
-  transition: flex-grow 0.85s cubic-bezier(0.22, 0.9, 0.24, 1);
 }
-.lp-world[data-open='true'] {
-  flex-grow: 8;
+/* the left edge of a panel in the colour of the page: it draws the gap and the round right corners of the panel below it */
+.lp-world-cap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -34px;
+  width: 60px;
+  overflow: hidden;
+  pointer-events: none;
 }
-.lp-world > .ws {
+.lp-world-cap::before,
+.lp-world-cap::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  border-style: solid;
+  border-left: 0;
+}
+/* a very thick border: its inner edge is the round corner, the rest is cut off at the edge of the cap */
+.lp-world-cap::before {
+  inset: -40px -6px -40px -60px;
+  border-width: 40px;
+  border-left-width: 0;
+  border-color: var(--lp-deep);
+  border-radius: 0 66px 66px 0;
+}
+/* the thin light line around the panel */
+.lp-world-cap::after {
+  inset: 0 34px 0 -12px;
+  border-width: 1px;
+  border-left-width: 0;
+  border-color: rgba(255, 255, 255, 0.14);
+  border-radius: 0 26px 26px 0;
+}
+.lp-world .ws {
   inset: auto;
   top: 0;
-  left: 50%;
+  left: 0;
   --wh: 633px; /* a fixed size: the picture is never scaled while the panels move */
   width: 760px;
   height: 633px;
   margin-top: calc((var(--panel) - 633px) * var(--y, 0.6));
   background: none;
-  transform: translate3d(calc(var(--f) * -1%), 0, 0) scale(1.06);
-  transition: transform 0.85s cubic-bezier(0.22, 0.9, 0.24, 1), filter 0.6s;
-  filter: saturate(0.85) brightness(0.82);
+  transform: translateX(calc(var(--w) * 0.5 - var(--f) * 7.6px)); /* not translate3d: that would keep 24 more layers alive */
+  transition: transform var(--glide);
 }
-.lp-world[data-open='true'] > .ws {
-  transform: translate3d(calc(var(--o, 50) * -1%), 0, 0);
-  filter: none;
+/* a layer of its own for each picture, but only while somebody is at this row: 24 of them all the time would be a burden */
+.lp-worlds:hover .ws,
+.lp-worlds:focus-within .ws { will-change: transform; }
+.lp-world[data-open='true'] .ws {
+  transform: translateX(calc(var(--w) * 4 - var(--o, 50) * 7.6px));
 }
-.lp-world::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: max(100%, 270px); /* wider than a closed panel, so the name always stands on the dark part */
-  z-index: 1;
-  pointer-events: none;
-  background: radial-gradient(135% 84% at 0% 100%, rgba(4, 18, 30, 0.95), rgba(4, 18, 30, 0.72) 44%, transparent 76%);
-}
-.lp-world::before {
+/* dark at the bottom left, where the words are */
+.lp-world-in::after {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 2;
-  border-radius: inherit;
+  z-index: 1;
   pointer-events: none;
+  background: radial-gradient(135% 84% at 0% 100%, rgba(4, 18, 30, 0.95), rgba(4, 18, 30, 0.72) 44%, transparent 76%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  border-radius: inherit;
+}
+/* closed ones are a little darker */
+.lp-world-in::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: rgba(4, 18, 30, 0.24);
+  transition: opacity 0.5s;
+}
+.lp-world[data-open='true'] .lp-world-in::before {
+  opacity: 0;
+}
+.lp-world:focus-visible {
+  outline: none;
+}
+.lp-world:focus-visible .lp-world-in::after {
+  box-shadow: inset 0 0 0 3px #fff;
 }
 .lp-world-ico,
 .lp-world-name,
@@ -368,53 +458,54 @@
   z-index: 2;
 }
 .lp-world-ico {
+  --ico: 48px;
   top: 16px;
-  left: 50%;
+  left: 0;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-left: -24px;
+  width: var(--ico);
+  height: var(--ico);
   border-radius: 17px;
   background: var(--c);
   box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 0.6s cubic-bezier(0.25, 1.4, 0.45, 1), left 0.85s cubic-bezier(0.22, 0.9, 0.24, 1);
+  transform: translateX(calc((var(--w) - var(--ico)) / 2));
+  transition: transform var(--glide), rotate 0.5s cubic-bezier(0.25, 1.4, 0.45, 1);
 }
 .lp-world[data-open='true'] .lp-world-ico {
-  left: 46px;
+  transform: translateX(22px);
 }
 .lp-world:hover .lp-world-ico {
-  transform: translateY(-3px) rotate(-5deg);
+  rotate: -5deg;
 }
 .lp-world-name {
-  left: 50%;
+  left: calc(var(--w) / 2);
   bottom: 22px;
   writing-mode: vertical-rl;
   rotate: 180deg;
   translate: -50% 0;
   font-size: 1.55rem;
   white-space: nowrap;
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.5);
-  transition: opacity 0.35s 0.25s;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  transition: opacity 0.35s 0.2s;
 }
 .lp-world[data-open='true'] .lp-world-name {
   opacity: 0;
-  transition-delay: 0s;
+  transition: opacity 0.15s;
 }
 .lp-world-body {
   left: 24px;
   bottom: 24px;
   width: 270px;
   opacity: 0;
-  transform: translate3d(0, 24px, 0);
+  transform: translateY(24px);
   pointer-events: none;
-  transition: opacity 0.2s, transform 0.3s;
+  transition: opacity 0.15s, transform 0.3s;
 }
 .lp-world[data-open='true'] .lp-world-body {
   opacity: 1;
   transform: none;
   pointer-events: auto;
-  transition: opacity 0.5s 0.25s, transform 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) 0.22s;
+  transition: opacity 0.4s 0.2s, transform 0.6s cubic-bezier(0.2, 0.9, 0.25, 1) 0.16s;
 }
 .lp-world-body h4 {
   margin: 0;
@@ -541,9 +632,10 @@
   inset: 0;
   transition: opacity 0.5s;
 }
-.lp-route svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+.lp-route svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .lp-route:not(.is-on) { opacity: 0; }
 .lp-route-line { fill: none; stroke: rgba(4, 30, 50, 0.5); stroke-width: 7; stroke-linecap: round; }
+.lp-boat { position: absolute; inset: 0; animation: lp-boat 8s linear infinite; }
 .lp-route-dots { fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 2 9; }
 .lp-harbour {
   position: absolute;
@@ -564,11 +656,10 @@
   margin: -44px 0 0 -18px;
   color: color-mix(in srgb, var(--c) 86%, #00131f);
   transform-origin: 50% 100%;
-  filter: drop-shadow(0 4px 5px rgba(2, 20, 30, 0.45));
   transition: opacity 0.35s, transform 0.55s cubic-bezier(0.25, 1.5, 0.45, 1);
 }
 .lp-mapframe[data-calm='true'] .lp-mpin { transition-delay: calc(var(--i) * 18ms); }
-.lp-mpin > svg:first-child { display: block; width: 100%; height: 100%; }
+.lp-mpin > svg:first-child { display: block; width: 100%; height: 100%; overflow: visible; }
 .lp-mpin > svg:last-child { position: absolute; left: 10px; top: 9.6px; }
 .lp-mpin[data-on='false'] { opacity: 0; transform: scale(0.3); }
 .lp-mapframe[data-seen='false'] .lp-mpin { opacity: 0; transform: translateY(-60px) scale(0.5); }
@@ -718,7 +809,6 @@
   flex-direction: column;
   align-items: center;
   gap: 18px;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
 }
 .lp-heart {
   display: flex;
@@ -843,14 +933,14 @@
 .lp-ico-mark { animation: lp-tide 5s ease-in-out infinite alternate; }
 .lp-ico-flow { animation: lp-flow 1.8s ease-in-out calc(var(--i) * 0.22s) infinite; }
 .lp-ico-court { background: linear-gradient(#bfe6f5, #dff4ea 60%, #9ed8a0 60%); }
-.lp-ico-court > svg.sc:only-of-type { inset: auto auto -4px 50%; width: 216px; height: auto; translate: -50% 0; }
+.lp-ico-court > .sc { position: absolute; left: 50%; bottom: -4px; width: 216px; translate: -50% 0; }
 .lp-ico-route {
   background: #125b86 url('/art/map.svg') 16% 30% / 300% auto;
 }
 .lp-ico-line {
   stroke-dasharray: 2 9;
-  animation: lp-dash 1.4s linear infinite;
 }
+.lp-ico-boat { animation: lp-ico-boat 5s ease-in-out infinite alternate; }
 .lp-ico-badge {
   position: absolute;
   right: 12px;
@@ -1091,14 +1181,16 @@
    KEYFRAMES
    ========================================================= */
 @keyframes lp-needle {
-  0%, 100% { rotate: 0deg; }
-  18% { rotate: 70deg; }
-  34% { rotate: -40deg; }
-  52% { rotate: 22deg; }
-  70% { rotate: -8deg; }
+  0%, 100% { transform: rotate(0deg); }
+  18% { transform: rotate(70deg); }
+  34% { transform: rotate(-40deg); }
+  52% { transform: rotate(22deg); }
+  70% { transform: rotate(-8deg); }
 }
+/* the boat follows the dotted route (points of ROUTE in MapDemo.tsx, in percent of the map) */
+@keyframes lp-boat { 0% { opacity: 0; transform: translate3d(48.25%, 57.69%, 0); } 7.1% { opacity: 1; transform: translate3d(47.78%, 57.77%, 0); } 14.3% { transform: translate3d(46.59%, 57.79%, 0); } 21.4% { transform: translate3d(44.80%, 57.24%, 0); } 28.6% { transform: translate3d(42.71%, 55.62%, 0); } 35.7% { transform: translate3d(40.69%, 52.87%, 0); } 42.9% { transform: translate3d(38.85%, 49.29%, 0); } 50% { transform: translate3d(37.21%, 45.29%, 0); } 57.1% { transform: translate3d(35.36%, 41.43%, 0); } 64.3% { transform: translate3d(33.19%, 38.24%, 0); } 71.4% { transform: translate3d(31.03%, 35.76%, 0); } 78.6% { transform: translate3d(29.03%, 33.86%, 0); } 85.7% { transform: translate3d(27.41%, 32.54%, 0); } 92.9% { opacity: 1; transform: translate3d(26.36%, 31.79%, 0); } 100% { opacity: 0; transform: translate3d(26.00%, 31.54%, 0); } }
 @keyframes lp-wheel { 0% { translate: 0 0; opacity: 1; } 70% { translate: 0 9px; opacity: 0; } 100% { opacity: 0; } }
-@keyframes lp-dash { to { stroke-dashoffset: -33; } }
+@keyframes lp-ico-boat { 0% { transform: translate(44.0px, 92.0px); animation-timing-function: linear; } 10% { transform: translate(57.4px, 96.5px); animation-timing-function: linear; } 20% { transform: translate(70.4px, 95.3px); animation-timing-function: linear; } 30% { transform: translate(83.1px, 89.7px); animation-timing-function: linear; } 40% { transform: translate(95.9px, 81.2px); animation-timing-function: linear; } 50% { transform: translate(109.2px, 71.0px); animation-timing-function: linear; } 60% { transform: translate(123.3px, 60.6px); animation-timing-function: linear; } 70% { transform: translate(138.5px, 51.3px); animation-timing-function: linear; } 80% { transform: translate(155.2px, 44.6px); animation-timing-function: linear; } 90% { transform: translate(173.5px, 41.7px); animation-timing-function: linear; } 100% { transform: translate(194.0px, 44.0px); animation-timing-function: linear; } }
 @keyframes lp-phonefloat { from { transform: translate3d(0, -8px, 0) rotate(-4deg); } to { transform: translate3d(0, 10px, 0) rotate(-1.6deg); } }
 @keyframes lp-chip { from { transform: translate3d(0, -9px, 0) rotate(-2deg); } to { transform: translate3d(6px, 11px, 0) rotate(2deg); } }
 @keyframes lp-star { 0%, 4% { transform: scale(0.2) rotate(-40deg); opacity: 0; } 12%, 88% { transform: none; opacity: 1; } 96%, 100% { transform: scale(0.2); opacity: 0; } }
@@ -1129,8 +1221,7 @@
   .lp-gauge { display: none; }
 }
 @media (min-width: 861px) and (max-width: 1240px) {
-  .lp-world-ico { width: 42px; height: 42px; margin-left: -21px; border-radius: 15px; }
-  .lp-world[data-open='true'] .lp-world-ico { left: 42px; }
+  .lp-world-ico { --ico: 42px; border-radius: 15px; }
   .lp-world-name { font-size: 1.35rem; }
 }
 @media (max-width: 1100px) {
@@ -1150,13 +1241,15 @@
   /* the worlds: cards to swipe, the whole picture on top and the words below it */
   .lp-world-rows { gap: 30px; }
   .lp-world-row { margin-bottom: 10px; }
-  .lp-worlds { gap: 12px; height: auto; margin-inline: calc((100vw - 100%) / -2); padding: 0 calc((100vw - 100%) / 2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 24px; scrollbar-width: none; }
+  .lp-worlds { display: flex; gap: 12px; height: auto; border-radius: 0; container-type: normal; margin-inline: calc((100vw - 100%) / -2); padding: 0 calc((100vw - 100%) / 2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 24px; scrollbar-width: none; }
   .lp-worlds::-webkit-scrollbar { display: none; }
-  .lp-world, .lp-world[data-open='true'] { --cw: min(76vw, 320px); flex: 0 0 var(--cw); height: auto; display: flex; flex-direction: column; contain: layout paint; border-radius: 24px; background: #123a4b; scroll-snap-align: start; transition: none; cursor: auto; }
-  .lp-world > .ws, .lp-world[data-open='true'] > .ws { --wh: calc(var(--cw) * 0.8333); position: relative; left: 0; flex: none; width: var(--cw); height: var(--wh); margin: 0; transform: none; filter: none; }
+  .lp-world { --cw: min(76vw, 320px); position: relative; flex: 0 0 var(--cw); width: auto; height: auto; transform: none; transition: none; will-change: auto; scroll-snap-align: start; cursor: auto; }
+  .lp-world-cap, .lp-world-in::before { display: none; }
+  .lp-world-in { position: relative; inset: auto; display: flex; flex-direction: column; height: 100%; border-radius: 24px; background: #123a4b; }
+  .lp-world .ws, .lp-world[data-open='true'] .ws, .lp-worlds:hover .ws, .lp-worlds:focus-within .ws { --wh: calc(var(--cw) * 0.8333); position: relative; flex: none; width: var(--cw); height: var(--wh); margin: 0; transform: none; transition: none; will-change: auto; }
   .lp-chip-3 { bottom: auto; top: 60%; left: 0; }
-  .lp-world::after { background: none; }
-  .lp-world-ico, .lp-world[data-open='true'] .lp-world-ico, .lp-world:hover .lp-world-ico { top: 12px; left: 12px; width: 44px; height: 44px; border-radius: 15px; margin: 0; transform: none; }
+  .lp-world-in::after { background: none; }
+  .lp-world-ico, .lp-world[data-open='true'] .lp-world-ico, .lp-world:hover .lp-world-ico { --ico: 44px; top: 12px; left: 12px; border-radius: 15px; transform: none; rotate: none; }
   .lp-world-name { display: none; }
   .lp-world-body, .lp-world[data-open='true'] .lp-world-body { position: static; flex: 1; display: flex; flex-direction: column; align-items: flex-start; width: auto; padding: 16px 18px 18px; opacity: 1; transform: none; pointer-events: auto; transition: none; }
   .lp-world-body h4 { font-size: 1.75rem; }

@@ -40,7 +40,7 @@ export default function PhoneDemo() {
 
   const post = POSTS[index];
   return (
-    <div className="lp-phone-stage">
+    <div className="lp-phone-stage" data-stage="">
       <span className="lp-chip lp-chip-1" aria-hidden="true">
         <span key={index}>
           <Heart size={18} /> {post.likes}

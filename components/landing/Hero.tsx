@@ -5,9 +5,10 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Glyph from '@/components/Glyph';
 import { ACTIVITIES, activityOf } from '@/lib/activities';
 import { Flame, Orca } from '@/components/landing/Actors';
+import Layers from '@/components/landing/Layers';
 import { Sport } from '@/components/landing/Sports';
 import { arrive, FIRST, HERO_SPORTS, skyColor, type Layer } from '@/components/landing/heroSports';
-import { createSea } from '@/components/landing/sea';
+import { openSea } from '@/components/landing/openSea';
 
 // ---------------------------------------------------------------------------
 // One landscape, cut in half: mountains above the waterline, the sea below.
@@ -15,8 +16,9 @@ import { createSea } from '@/components/landing/sea';
 // (Div, Hik, Tennis ...) follows the pin that is active, and a click on a pin makes it the active one.
 //
 // How it stays smooth: the landscape is a stack of finished drawings (public/art, made by tools/art), and
-// only whole layers are moved, which the graphics chip does. One loop (below) moves the layers, the dot on
-// the bike trail and the sea, and it sleeps as soon as the scene is off screen.
+// only whole layers are moved, which the graphics chip does. What moves all the time is a CSS animation or
+// the sea, which has a process of its own (sea.ts). The loop below only runs while the layers follow the mouse
+// or the scrolling and then stops again. No filters, masks or live blur.
 //
 // Scene units: the landscape is 2000 units wide, "x" counts from the left and "y" from the waterline up.
 // The CSS variable --u says how many pixels one unit is.
@@ -25,20 +27,6 @@ import { createSea } from '@/components/landing/sea';
 
 const SCENES = HERO_SPORTS;
 const STEP_MS = 3600; // a new sport arrives this often
-
-// the bike trail on the right hill (x, height above the water)
-const TRAIL: [number, number][] = [
-  [1312, 12], [1390, 50], [1470, 66], [1560, 70], [1640, 60], [1706, 58], [1780, 74], [1860, 92], [1930, 96], [2006, 92],
-];
-function onTrail(p: number) {
-  const f = Math.max(0, Math.min(0.9999, p)) * (TRAIL.length - 1);
-  const i = Math.floor(f);
-  const t = f - i;
-  const at = (j: number) => TRAIL[Math.max(0, Math.min(TRAIL.length - 1, j))];
-  const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-  const y = 0.5 * (2 * b[1] + (c[1] - a[1]) * t + (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * t * t + (3 * b[1] - a[1] - 3 * c[1] + d[1]) * t * t * t);
-  return { x: b[0] + (c[0] - b[0]) * t, y };
-}
 
 const css = (vars: Record<string, string | number>) => vars as unknown as CSSProperties;
 const at = (x: number, y: number) => css({ '--x': x, '--y': y });
@@ -50,10 +38,12 @@ const STARS = (() => {
     s = (s * 1664525 + 1013904223) % 4294967296;
     return s / 4294967296;
   };
-  return [0, 1, 2].map(() =>
-    Array.from({ length: 46 }, () => ({ x: Math.round(rnd() * 1600), y: Math.round(rnd() ** 1.25 * 560), r: Number((0.5 + rnd() ** 3 * 1.3).toFixed(2)) }))
-  );
+  return Array.from({ length: 120 }, () => ({ x: Math.round(rnd() * 1600), y: Math.round(rnd() ** 1.25 * 560), r: Number((0.5 + rnd() ** 3 * 1.3).toFixed(2)) }))
+    // fainter towards the horizon
+    .map((p) => ({ ...p, o: Number((0.72 * Math.min(1, Math.max(0, (644 - p.y) / 364))).toFixed(2)) }));
 })();
+// where a star twinkles, in percent of the sky; on the right, away from the words
+const TWINKLE = [[47, 9], [56, 22], [63, 7], [69, 29], [76, 14], [84, 24], [91, 8], [96, 31], [38, 5]];
 
 function Art({ name, high, base }: { name: string; high: number; base: number }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -64,8 +54,8 @@ export default function Hero() {
   const heroRef = useRef<HTMLElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const frontRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const bikeRef = useRef<HTMLDivElement>(null);
+  const seaRef = useRef<HTMLDivElement>(null);
+  const wake = useRef<() => void>(() => {});
   // now: the active sport, last: the one before it (its word is just leaving), there: everybody in the landscape
   const [{ now: active, last, there }, setCast] = useState({ now: 0, last: -1, there: FIRST });
   const activeRef = useRef(0);
@@ -78,6 +68,7 @@ export default function Hero() {
   function go(i: number) {
     if (i === activeRef.current) return;
     activeRef.current = i;
+    wake.current();
     setCast((c) => ({ now: i, last: c.now, there: c.there.includes(i) ? c.there : arrive(i, c.there) }));
   }
   function select(i: number) {
@@ -95,21 +86,31 @@ export default function Hero() {
     return () => window.clearInterval(id);
   }, []);
 
-  // the one loop of the scene
+  // the landscape follows the mouse and the scrolling, and on phones it slides to the active pin
   useEffect(() => {
     const hero = heroRef.current;
     const world = worldRef.current;
-    const canvas = canvasRef.current;
-    if (!hero || !world || !canvas) return;
+    const front = frontRef.current;
+    const box = seaRef.current;
+    if (!hero || !world || !front || !box) return;
     const layers = Array.from(world.querySelectorAll<HTMLElement>('[data-m]')).map((el) => ({
       el,
       m: Number(el.dataset.m), // follows the mouse
       s: Number(el.dataset.s ?? 0), // sinks while you scroll
     }));
-    const sea = createSea(canvas);
+    const sea = openSea(box);
+    // a layer that stands still is left alone: every write would make the browser go through the whole scene again
+    const written = new Map<HTMLElement, string>();
+    const move3d = (el: HTMLElement, x: number, y: number) => {
+      const to = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      if (written.get(el) === to) return;
+      written.set(el, to);
+      el.style.transform = to;
+    };
 
     let unit = 1;
     let vw = 0;
+    let high = 0;
     let left = 0;
     let pan = 0;
     let mx = 0;
@@ -120,7 +121,7 @@ export default function Hero() {
     let raf = 0;
     let before = 0;
     let visible = true;
-    let first = true;
+    let seaAt = '';
 
     // on narrow screens the landscape is wider than the screen: it slides so the active pin stays in view
     const wantedPan = () => {
@@ -130,87 +131,82 @@ export default function Hero() {
       const x = (now.look ?? now.pin.x) * unit;
       return Math.max(-half, Math.min(half, half + vw / 2 - x));
     };
+    const draw = () => {
+      move3d(world, pan, 0);
+      move3d(front, pan - mx * 14, -my * 3);
+      for (const l of layers) move3d(l.el, -mx * l.m, Math.min(scroll, 900) * l.s - my * l.m * 0.22);
+      const x = left + pan - mx * 14;
+      const key = `${x.toFixed(1)} ${unit} ${vw} ${high}`;
+      if (key === seaAt) return;
+      seaAt = key;
+      sea.order({ view: { unit, left: x, width: vw, height: high, above: 46 } });
+    };
     const measure = () => {
       vw = hero.clientWidth;
       unit = world.offsetWidth / 2000;
       left = (vw - world.offsetWidth) / 2;
-      const box = canvas.parentElement as HTMLElement;
-      sea?.resize({ unit, left: left + pan, width: vw, height: box.clientHeight, above: 46 });
-      if (first) pan = wantedPan();
+      high = box.clientHeight;
     };
 
-    const draw = (now: number) => {
-      const t = now / 1000;
-      const dt = before ? Math.min(0.2, t - before) : 0.016;
-      before = t;
-      // the same speed on every display: move a share of the way that depends on the time passed
-      const ease = 1 - Math.exp(-dt * 6);
-      mx += (toX - mx) * ease;
-      my += (toY - my) * ease;
-      scroll += (window.scrollY - scroll) * (1 - Math.exp(-dt * 14));
-      pan += (wantedPan() - pan) * (first ? 1 : 1 - Math.exp(-dt * 3.2));
-      world.style.transform = `translate3d(${pan.toFixed(2)}px,0,0)`;
-      if (frontRef.current) frontRef.current.style.transform = `translate3d(${(pan - mx * 14).toFixed(2)}px,${(-my * 3).toFixed(2)}px,0)`;
-      for (const l of layers) {
-        l.el.style.transform = `translate3d(${(-mx * l.m).toFixed(2)}px,${(Math.min(scroll, 900) * l.s - my * l.m * 0.22).toFixed(2)}px,0)`;
-      }
-      if (bikeRef.current) {
-        const p = (t * 0.055) % 1;
-        const a = onTrail(p);
-        const fade = Math.min(1, p * 14, (1 - p) * 14);
-        bikeRef.current.style.transform = `translate3d(${(a.x * unit).toFixed(2)}px,${(-a.y * unit).toFixed(2)}px,0)`;
-        bikeRef.current.style.opacity = fade.toFixed(2);
-      }
-      if (sea) {
-        sea.resize({ unit, left: left + pan - mx * 14, width: vw, height: canvas.clientHeight, above: 46 });
-        sea.frame(t, dt);
-      }
-      first = false;
-    };
     const loop = (now: number) => {
-      draw(now);
-      raf = visible ? requestAnimationFrame(loop) : 0;
+      const dt = before ? Math.min(0.1, (now - before) / 1000) : 0.016;
+      before = now;
+      // the same speed on every display: go a share of the way that depends on the time passed
+      const go = (from: number, to: number, speed: number, end: number) => (Math.abs(to - from) < end ? to : from + (to - from) * (1 - Math.exp(-dt * speed)));
+      const [sy, wp] = [window.scrollY, wantedPan()];
+      mx = go(mx, toX, 6, 0.004);
+      my = go(my, toY, 6, 0.004);
+      scroll = go(scroll, sy, 14, 0.4);
+      pan = go(pan, wp, 3.2, 0.4);
+      draw();
+      const there = mx === toX && my === toY && scroll === sy && pan === wp;
+      raf = visible && !there ? requestAnimationFrame(loop) : 0;
     };
+    const start = () => {
+      if (raf || !visible) return;
+      before = 0;
+      raf = requestAnimationFrame(loop);
+    };
+    wake.current = start;
 
-    measure();
     const size = new ResizeObserver(() => {
       measure();
+      pan = wantedPan();
+      draw();
     });
     size.observe(hero);
-
-    sea?.settle(performance.now() / 1000);
-    const look = new IntersectionObserver(
-      ([e]) => {
-        visible = e.isIntersecting;
-        hero.dataset.live = visible ? '1' : '0'; // the little scenes stand still off screen
-        if (visible && !raf) {
-          before = 0;
-          raf = requestAnimationFrame(loop);
-        }
-      },
-      { rootMargin: '80px' }
-    );
+    const look = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      sea.order({ play: visible });
+      start();
+    });
     look.observe(hero);
 
     const move = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
-      const r = canvas.getBoundingClientRect();
       toX = (e.clientX / window.innerWidth) * 2 - 1;
       toY = (e.clientY / window.innerHeight) * 2 - 1;
-      sea?.point((e.clientX - r.left - left - pan) / unit, (e.clientY - r.top) / unit - 46, true);
+      // the sea hangs from the bottom of the scene
+      const top = hero.offsetTop + hero.offsetHeight - high - window.scrollY;
+      sea.order({ point: { x: (e.clientX - left - pan) / unit, y: (e.clientY - top) / unit - 46, on: true } });
+      start();
     };
     const leave = () => {
       toX = toY = 0;
-      sea?.point(0, 0, false);
+      sea.order({ point: { x: 0, y: 0, on: false } });
+      start();
     };
     hero.addEventListener('pointermove', move, { passive: true });
     hero.addEventListener('pointerleave', leave);
+    window.addEventListener('scroll', start, { passive: true });
     return () => {
       size.disconnect();
       look.disconnect();
       hero.removeEventListener('pointermove', move);
       hero.removeEventListener('pointerleave', leave);
+      window.removeEventListener('scroll', start);
       if (raf) cancelAnimationFrame(raf);
+      sea.close();
     };
   }, []);
 
@@ -235,6 +231,7 @@ export default function Hero() {
         {!s.art && <i className="hs-pulse" />}
         <span className="hs-pin-body">
           <svg viewBox="0 0 48 60" aria-hidden="true">
+            <ellipse cx="24" cy="57.5" rx="11" ry="3.6" fill="#02101c" opacity=".34" />
             <path d="M24 58 C17 46 3 37 3 23.5 A21 21 0 1 1 45 23.5 C45 37 31 46 24 58 Z" fill="var(--c)" stroke="#fff" strokeWidth="3" />
             <circle cx="24" cy="23.5" r="14.5" fill="#fff" />
           </svg>
@@ -265,18 +262,22 @@ export default function Hero() {
   );
 
   return (
-    <section ref={heroRef} className="lp-hero" style={css({ '--accent': activity.color })}>
+    <section ref={heroRef} className="lp-hero" data-stage="" style={css({ '--accent': activity.color })}>
       {/* ---------- the landscape ---------- */}
       <div className="hs-sky" aria-hidden="true">
         {[last, active].map(
           (i) => i >= 0 && <i key={SCENES[i].value} className="hs-tint" data-is={i === active ? 'in' : 'out'} style={css({ '--c': activityOf(SCENES[i].value).color })} />
         )}
-        {STARS.map((group, i) => (
-          <svg key={i} className="hs-stars" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMin slice" style={css({ '--d': `${-i * 2.3}s` })}>
-            {group.map((p, j) => (
-              <circle key={j} cx={p.x} cy={p.y} r={p.r} fill="#fff" />
-            ))}
-          </svg>
+        {/* hs-mid: these stand behind the words on phones */}
+        <svg className="hs-stars" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMin slice">
+          {[false, true].map((mid) => (
+            <g key={String(mid)} className={mid ? 'hs-mid' : undefined}>
+              {STARS.map((p, j) => (p.y > 80 && p.y < 385) === mid && <circle key={j} cx={p.x} cy={p.y} r={p.r} fill="#fff" opacity={p.o} />)}
+            </g>
+          ))}
+        </svg>
+        {TWINKLE.map(([x, y], i) => (
+          <i key={x} className="hs-star" style={css({ left: `${x}%`, top: `${y}%`, '--d': `${(-i * 1.3).toFixed(1)}s` })} />
         ))}
         <i className="hs-shoot" />
       </div>
@@ -293,13 +294,13 @@ export default function Hero() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="hs-cloud" src="/art/cloud-2.svg" alt="" loading="eager" decoding="async" style={css({ '--x': 1080, '--y': 430, '--w': 900, '--t': '150s' })} />
           <span className="hs-birds" style={at(1010, 400)}>
-            <svg viewBox="0 0 120 50">
+            <Layers box={[0, 0, 120, 50]}>
               {[[20, 14, 1], [58, 30, 0.8], [88, 10, 0.7]].map(([x, y, k], i) => (
                 <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
                   <path className="hs-bird" style={{ animationDelay: `${-i * 0.37}s` }} d="M-16 -5Q-8 -9 0 0Q8 -9 16 -5Q8 -5 0 5Q-8 -5 -16 -5Z" fill="#0d2f45" />
                 </g>
               ))}
-            </svg>
+            </Layers>
           </span>
         </div>
         <div className="hs-layer hs-rise" data-m="6" data-s="0.08" style={css({ '--r': 1 })} aria-hidden="true">
@@ -308,10 +309,10 @@ export default function Hero() {
         <div className="hs-layer hs-rise" data-m="10" data-s="0.045" style={css({ '--r': 2 })}>
           <Art name="peaks" high={530} base={40} />
           <span className="hs-flag" style={at(1337, 547)} aria-hidden="true">
-            <svg viewBox="0 0 40 44">
+            <Layers box={[0, 0, 40, 44]}>
               <path d="M4 43V3" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
               <path className="hs-flag-cloth" d="M5 4L34 13 5 22Z" fill="#ff6b6b" />
-            </svg>
+            </Layers>
           </span>
           <i className="hs-dot hs-climber" data-there={hasOne('climbing')} style={at(1578, 290)} aria-hidden="true" />
           {sports('peaks')}
@@ -329,7 +330,7 @@ export default function Hero() {
             <Flame />
           </span>
           <div className="hs-bikebox" aria-hidden="true">
-            <div ref={bikeRef} className="hs-bike">
+            <div className="hs-bike">
               <i className="hs-dot" data-there={hasOne('biking', 'running', 'riding')} />
             </div>
           </div>
@@ -344,9 +345,7 @@ export default function Hero() {
         </div>
       </div>
 
-      <div className="hs-water" aria-hidden="true">
-        <canvas ref={canvasRef} />
-      </div>
+      <div ref={seaRef} className="hs-water" aria-hidden="true" />
       <div ref={frontRef} className="hs-world hs-front">
         <span className="hs-swim hs-orca" style={at(860, -300)} aria-hidden="true">
           <Orca />

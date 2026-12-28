@@ -75,27 +75,24 @@ export default function Worlds() {
   );
 }
 
-// One row. The open panel grows and shows what is inside. The pictures only move while the row is on screen.
+// One row. All eight panels are as wide as an open one and lie on top of each other like cards, so a closed one is
+// simply covered by the next. Opening one only slides the others to the side (landing.css): nothing is measured or
+// painted again, the graphics chip does it alone.
+const HOVER_MS = 80; // a mouse that only passes by, or a page that scrolls below it, opens nothing
 function Row({ title, start, worlds, cards }: (typeof ROWS)[number] & { cards: boolean }) {
   const [open, setOpen] = useState(start);
-  const [near, setNear] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setNear(true);
-      return;
-    }
-    const obs = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '100px' });
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
+  const hover = useRef(0);
+  const leave = () => window.clearTimeout(hover.current);
+  const enter = (i: number) => {
+    leave();
+    hover.current = window.setTimeout(() => setOpen(i), HOVER_MS);
+  };
+  useEffect(() => leave, []);
 
   return (
     <section aria-label={title}>
       <h3 className="lp-world-row">{title}</h3>
-      <div ref={ref} className="lp-worlds" data-live={near}>
+      <div className="lp-worlds" data-stage="">
         {worlds.map((w, i) => {
           const a = activityOf(w.value);
           const label = w.name ?? a.label;
@@ -106,26 +103,30 @@ function Row({ title, start, worlds, cards }: (typeof ROWS)[number] & { cards: b
               key={w.value}
               className="lp-world"
               data-open={isOpen}
-              style={{ '--f': FOCUS[w.value], '--o': w.x, '--y': w.y / 100, '--c': a.color } as CSSProperties}
+              style={{ '--f': FOCUS[w.value], '--o': w.x, '--y': w.y / 100, '--c': a.color, '--i': i, '--after': i > open ? 1 : 0 } as CSSProperties}
               tabIndex={cards ? undefined : 0}
               aria-label={a.label}
-              onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(i)}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && enter(i)}
+              onPointerLeave={leave}
               onFocus={() => setOpen(i)}
               onClick={() => setOpen(i)}
             >
-              <WorldScene act={w.value} />
-              <span className="lp-world-ico" aria-hidden="true">
-                <Glyph name={w.value} size={24} />
-              </span>
-              <span className="lp-world-name lp-display" aria-hidden={shown}>
-                {label}
-              </span>
-              <div className="lp-world-body" aria-hidden={!shown}>
-                <h4 className="lp-display">{label}</h4>
-                <p>{w.text}</p>
-                <Link href={`/map?activity=${w.value}`} tabIndex={shown ? 0 : -1} aria-label={`Show on the map: ${a.label}`} className="lp-btn lp-btn-light">
-                  Show on the map
-                </Link>
+              {i > 0 && <i className="lp-world-cap" aria-hidden="true" />}
+              <div className="lp-world-in">
+                <WorldScene act={w.value} />
+                <span className="lp-world-ico" aria-hidden="true">
+                  <Glyph name={w.value} size={24} />
+                </span>
+                <span className="lp-world-name lp-display" aria-hidden={shown}>
+                  {label}
+                </span>
+                <div className="lp-world-body" aria-hidden={!shown}>
+                  <h4 className="lp-display">{label}</h4>
+                  <p>{w.text}</p>
+                  <Link href={`/map?activity=${w.value}`} tabIndex={shown ? 0 : -1} aria-label={`Show on the map: ${a.label}`} className="lp-btn lp-btn-light">
+                    Show on the map
+                  </Link>
+                </div>
               </div>
             </article>
           );

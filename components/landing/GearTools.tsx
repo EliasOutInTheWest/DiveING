@@ -122,7 +122,7 @@ export default function GearTools() {
   }, [share, fresh]);
 
   return (
-    <div className="lp-gt">
+    <div className="lp-gt" data-stage="">
       <div className="lp-gt-top">
         {editing ? (
           <p>Tap your sports. Only these show up here next time.</p>

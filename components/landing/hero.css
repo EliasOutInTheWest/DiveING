@@ -46,9 +46,15 @@
   inset: 0 0 auto;
   width: 100%;
   height: max(560px, 74vh);
-  -webkit-mask-image: linear-gradient(#000 40%, transparent 92%);
-  mask-image: linear-gradient(#000 40%, transparent 92%);
-  animation: hs-twinkle 6.5s ease-in-out var(--d) infinite alternate;
+}
+/* a few of them twinkle, each one is a tiny dot of its own */
+.hs-star {
+  position: absolute;
+  width: 3.4px;
+  height: 3.4px;
+  border-radius: 50%;
+  background: #fff;
+  animation: hs-twinkle 32s ease-in-out var(--d) infinite;
 }
 .hs-shoot {
   position: absolute;
@@ -165,11 +171,14 @@
   height: calc(var(--deep) + var(--u) * 46);
 }
 .hs-water canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
 }
 .hs-water::after {
+  z-index: 1;
   content: '';
   position: absolute;
   inset: auto 0 0;
@@ -195,14 +204,7 @@
   bottom: calc(var(--u) * var(--y));
   pointer-events: none;
 }
-.ac {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
 .hs-flag { width: calc(var(--u) * 26); margin-left: calc(var(--u) * -2.6); }
-.hs-flag svg { display: block; width: 100%; overflow: visible; }
 .hs-fire { width: calc(var(--u) * 19); margin-left: calc(var(--u) * -9.5); }
 .hs-fire::before {
   content: '';
@@ -212,7 +214,6 @@
   background: rgba(255, 159, 28, 0.2);
   animation: hs-flicker 2.2s ease-in-out infinite;
 }
-.hs-fire svg { position: relative; }
 /* the scene of a sport (Sports.tsx, 200 x 130 units, it stands on 100/100): grows out of the ground and sinks back */
 .hs-prop {
   position: absolute;
@@ -235,7 +236,6 @@
   visibility: hidden;
   transition: transform 0.4s cubic-bezier(0.6, -0.3, 0.8, 0.5), opacity 0.15s 0.25s, visibility 0s 0.4s;
 }
-.lp-hero[data-live='0'] { --sc-play: paused; }
 .hs-island {
   position: absolute;
   left: calc(var(--u) * (var(--x) - 135));
@@ -266,7 +266,7 @@
   animation: hs-climb 12s ease-in-out infinite alternate;
 }
 .hs-bikebox { position: absolute; left: 0; bottom: 0; width: 0; height: 0; }
-.hs-bike { position: absolute; left: 0; bottom: 0; width: 0; height: 0; opacity: 0; will-change: transform; }
+.hs-bike { position: absolute; left: 0; bottom: 0; width: 0; height: 0; animation: hs-ride 18s linear infinite; }
 .hs-bike .hs-dot { left: 0; bottom: 0; }
 /* the light of the lighthouse: two flat cones that turn */
 .hs-beam {
@@ -289,21 +289,20 @@
   width: max(56px, calc(var(--u) * 92));
   animation: hs-glide 46s linear infinite;
 }
-.hs-birds svg { display: block; width: 100%; overflow: visible; }
-.hs-bird { animation: hs-flap 0.9s ease-in-out infinite alternate; }
+.hs-bird { animation: hs-flap 9s ease-in-out infinite; }
 .hs-swim { pointer-events: none; }
 .hs-orca { width: calc(var(--u) * 268); animation: hs-swim-a 24s ease-in-out infinite alternate; }
 .hs-calf { width: calc(var(--u) * 138); animation: hs-swim-b 21s ease-in-out -4s infinite alternate; }
 
 /* moving parts of the figures */
 .ac-paddle { animation: ac-row 1.7s ease-in-out infinite alternate; }
-.ac-wave, .hs-flag-cloth { animation: ac-flag 1.3s ease-in-out infinite alternate; }
-.hs-flag-cloth { transform-origin: 5px 12px; }
-.ac-tail { animation: ac-tail 0.42s ease-in-out infinite alternate; }
+.ac-wave, .hs-flag-cloth { animation: ac-flag 13s ease-in-out infinite; }
+.hs-flag-cloth { transform-origin: calc(5 * var(--k)) calc(12 * var(--k)); }
+.ac-tail { animation: ac-tail 4.2s ease-in-out infinite; }
 .ac-fluke { animation: ac-fluke 1.9s ease-in-out infinite alternate; }
 .ac-flip { animation: ac-flap 3.4s ease-in-out infinite alternate; }
-.hs-flame { transform-origin: 50% 96%; animation: ac-flame 0.7s ease-in-out infinite alternate; }
-.hs-flame-2 { animation-duration: 0.47s; animation-delay: -0.2s; }
+.hs-flame { transform-origin: 50% 96%; animation: ac-flame 7s ease-in-out infinite; }
+.hs-flame-2 { animation-duration: 4.7s; animation-delay: -0.2s; }
 
 /* ---------- pins ---------- */
 .hs-pin {
@@ -333,7 +332,6 @@
   transform-origin: 50% 100%;
   scale: 0.84;
   opacity: 0.92;
-  filter: drop-shadow(0 5px 7px rgba(2, 16, 28, 0.45));
   transition: scale 0.6s cubic-bezier(0.25, 1.5, 0.45, 1), opacity 0.4s;
 }
 .hs-pin {
@@ -353,6 +351,7 @@
   width: 100%;
   height: 100%;
   display: block;
+  overflow: visible;
 }
 .hs-pin-body > svg:last-child {
   position: absolute;
@@ -577,7 +576,8 @@
 }
 
 /* ---------- movement ---------- */
-@keyframes hs-twinkle { from { opacity: 0.25; } to { opacity: 0.95; } }
+/* The quick ones hold ten movements in one round: at the end of every round the browser has to wake up the page. */
+@keyframes hs-twinkle { 0%, 20%, 40%, 60%, 80%, 100% { opacity: 0.1; transform: scale(0.7); } 10%, 30%, 50%, 70%, 90% { opacity: 1; transform: scale(1.15); } }
 @keyframes hs-shoot { 0% { opacity: 0; transform: translateX(0); } 1.5% { opacity: 1; } 6%, 100% { opacity: 0; transform: translateX(-460px); } }
 @keyframes hs-rise { from { opacity: 0; transform: translate3d(0, calc(var(--u) * 26 * var(--r)), 0); } }
 @keyframes hs-drift { from { transform: translate3d(-90px, 0, 0); } to { transform: translate3d(150px, 0, 0); } }
@@ -591,17 +591,19 @@
 @keyframes hs-text { from { opacity: 0; transform: translate3d(0, 18px, 0); } }
 @keyframes hs-breathe { from { scale: 0.96; } to { scale: 1.05; } }
 @keyframes hs-climb { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(calc(var(--u) * 4), calc(var(--u) * -140), 0); } }
+/* along the bike trail on the right hill */
+@keyframes hs-ride { 0% { opacity: 0; transform: translate3d(calc(var(--u) * 1312), calc(var(--u) * -12.0), 0); } 3.7% { transform: translate3d(calc(var(--u) * 1338), calc(var(--u) * -22.7), 0); } 7.4% { opacity: 1; transform: translate3d(calc(var(--u) * 1364), calc(var(--u) * -37.6), 0); } 11.1% { transform: translate3d(calc(var(--u) * 1390), calc(var(--u) * -50.0), 0); } 14.8% { transform: translate3d(calc(var(--u) * 1417), calc(var(--u) * -57.4), 0); } 18.5% { transform: translate3d(calc(var(--u) * 1443), calc(var(--u) * -62.4), 0); } 22.2% { transform: translate3d(calc(var(--u) * 1470), calc(var(--u) * -66.0), 0); } 25.9% { transform: translate3d(calc(var(--u) * 1500), calc(var(--u) * -68.7), 0); } 29.6% { transform: translate3d(calc(var(--u) * 1530), calc(var(--u) * -70.1), 0); } 33.3% { transform: translate3d(calc(var(--u) * 1560), calc(var(--u) * -70.0), 0); } 37% { transform: translate3d(calc(var(--u) * 1587), calc(var(--u) * -67.4), 0); } 40.7% { transform: translate3d(calc(var(--u) * 1613), calc(var(--u) * -63.3), 0); } 44.4% { transform: translate3d(calc(var(--u) * 1640), calc(var(--u) * -60.0), 0); } 48.1% { transform: translate3d(calc(var(--u) * 1662), calc(var(--u) * -58.1), 0); } 51.9% { transform: translate3d(calc(var(--u) * 1684), calc(var(--u) * -57.0), 0); } 55.6% { transform: translate3d(calc(var(--u) * 1706), calc(var(--u) * -58.0), 0); } 59.3% { transform: translate3d(calc(var(--u) * 1731), calc(var(--u) * -61.9), 0); } 63% { transform: translate3d(calc(var(--u) * 1755), calc(var(--u) * -67.9), 0); } 66.7% { transform: translate3d(calc(var(--u) * 1780), calc(var(--u) * -74.0), 0); } 70.4% { transform: translate3d(calc(var(--u) * 1807), calc(var(--u) * -80.4), 0); } 74.1% { transform: translate3d(calc(var(--u) * 1833), calc(var(--u) * -87.0), 0); } 77.8% { transform: translate3d(calc(var(--u) * 1860), calc(var(--u) * -92.0), 0); } 81.5% { transform: translate3d(calc(var(--u) * 1883), calc(var(--u) * -94.7), 0); } 85.2% { transform: translate3d(calc(var(--u) * 1907), calc(var(--u) * -95.8), 0); } 88.9% { transform: translate3d(calc(var(--u) * 1930), calc(var(--u) * -96.0), 0); } 92.6% { opacity: 1; transform: translate3d(calc(var(--u) * 1955), calc(var(--u) * -95.1), 0); } 96.3% { transform: translate3d(calc(var(--u) * 1981), calc(var(--u) * -93.3), 0); } 100% { opacity: 0; transform: translate3d(calc(var(--u) * 2006), calc(var(--u) * -92.0), 0); } }
 @keyframes hs-beam { 0%, 100% { transform: scaleX(1); opacity: 0.9; } 25% { transform: scaleX(0.06); opacity: 0.35; } 50% { transform: scaleX(-1); opacity: 0.9; } 75% { transform: scaleX(-0.06); opacity: 0.35; } }
 @keyframes hs-swim-a { 0% { transform: translate3d(calc(var(--u) * -70), 0, 0) rotate(3deg); } 50% { transform: translate3d(calc(var(--u) * 60), calc(var(--u) * 34), 0) rotate(-2deg); } 100% { transform: translate3d(calc(var(--u) * 190), calc(var(--u) * -14), 0) rotate(-6deg); } }
 @keyframes hs-swim-b { 0% { transform: translate3d(calc(var(--u) * -80), calc(var(--u) * 10), 0) rotate(4deg); } 50% { transform: translate3d(calc(var(--u) * 40), calc(var(--u) * 26), 0) rotate(-4deg); } 100% { transform: translate3d(calc(var(--u) * 170), calc(var(--u) * -20), 0) rotate(-7deg); } }
-@keyframes hs-flap { from { transform: scaleY(1); } to { transform: scaleY(-0.35); } }
+@keyframes hs-flap { 0%, 20%, 40%, 60%, 80%, 100% { transform: scaleY(1); } 10%, 30%, 50%, 70%, 90% { transform: scaleY(-0.35); } }
 @keyframes hs-glide { 0% { transform: translate3d(calc(var(--u) * -200), calc(var(--u) * 50), 0); opacity: 0; } 8% { opacity: 1; } 55% { transform: translate3d(calc(var(--u) * 260), calc(var(--u) * -30), 0); } 92% { opacity: 1; } 100% { transform: translate3d(calc(var(--u) * 700), calc(var(--u) * -120), 0); opacity: 0; } }
 @keyframes ac-fluke { from { transform: rotate(-7deg); } to { transform: rotate(8deg); } }
 @keyframes ac-flap { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
 @keyframes ac-row { from { transform: rotate(-19deg); } to { transform: rotate(17deg); } }
-@keyframes ac-flag { from { transform: skewY(-5deg); } to { transform: skewY(6deg) scaleX(0.92); } }
-@keyframes ac-tail { from { transform: scaleX(1) skewY(-6deg); } to { transform: scaleX(0.72) skewY(6deg); } }
-@keyframes ac-flame { from { transform: scale(1, 0.92) rotate(-4deg); } to { transform: scale(0.86, 1.14) rotate(5deg); } }
+@keyframes ac-flag { 0%, 20%, 40%, 60%, 80%, 100% { transform: skewY(-5deg); } 10%, 30%, 50%, 70%, 90% { transform: skewY(6deg) scaleX(0.92); } }
+@keyframes ac-tail { 0%, 20%, 40%, 60%, 80%, 100% { transform: scaleX(1) skewY(-6deg); } 10%, 30%, 50%, 70%, 90% { transform: scaleX(0.72) skewY(6deg); } }
+@keyframes ac-flame { 0%, 20%, 40%, 60%, 80%, 100% { transform: scale(1, 0.92) rotate(-4deg); } 10%, 30%, 50%, 70%, 90% { transform: scale(0.86, 1.14) rotate(5deg); } }
 
 @media (min-width: 861px) and (max-height: 780px) {
   .lp-cue { display: none; }
@@ -621,7 +623,8 @@
   .hs-pin[data-on='true'] .hs-pin-body { scale: 1.12; }
   .hs-shoot { top: 47%; }
   /* no stars between the words, they look like commas */
-  .hs-stars { -webkit-mask-image: linear-gradient(#000 9%, rgba(0, 0, 0, 0.12) 15%, rgba(0, 0, 0, 0.12) 52%, #000 58%, transparent 92%); mask-image: linear-gradient(#000 9%, rgba(0, 0, 0, 0.12) 15%, rgba(0, 0, 0, 0.12) 52%, #000 58%, transparent 92%); }
+  .hs-mid { opacity: 0.12; }
+  .hs-star { display: none; }
   .hs-pin { width: 38px; height: 47.5px; margin-left: -19px; }
   .hs-pin-body > svg:last-child { left: 10.4px; top: 10px; width: 17.2px; height: 17.2px; }
 }

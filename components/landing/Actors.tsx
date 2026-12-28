@@ -1,14 +1,15 @@
 import type { CSSProperties } from 'react';
+import Layers from '@/components/landing/Layers';
 
 // The few things on the start page that move by themselves. Flat shapes like the rest of the
 // drawings (tools/art). There are no people in them on purpose: whoever moves on the map is a dot.
-// Moving parts have the class "ac-…", the movement itself is in hero.css.
+// Moving parts have the class "ac-…", the movement itself is in hero.css. Layers.tsx makes a layer of each of them.
 
 type P = { className?: string; style?: CSSProperties };
 
 export function DiveBoat({ className = '', style }: P) {
   return (
-    <svg viewBox="0 0 230 130" className={`ac ${className}`} style={style} aria-hidden="true">
+    <Layers box={[0, 0, 230, 130]} className={className} style={style}>
       <path d="M66 78V20" stroke="#e8f4f1" strokeWidth="3.4" strokeLinecap="round" />
       <g className="ac-wave" style={{ transformOrigin: '66px 32px' }}>
         <path d="M67 20h36v22H67Z" fill="#e5484d" />
@@ -28,13 +29,13 @@ export function DiveBoat({ className = '', style }: P) {
       <path d="M24 86h193q-13 20-33 24H48Q31 106 24 86Z" fill="#f97316" />
       <path d="M31 98h177q-11 10-24 12H48Q38 107 31 98Z" fill="#c4540c" />
       <rect x="10" y="70" width="13" height="25" rx="4" fill="#22424f" />
-    </svg>
+    </Layers>
   );
 }
 
 export function Kayak({ className = '', style, color = '#ffd166', shade = '#e0a43a' }: P & { color?: string; shade?: string }) {
   return (
-    <svg viewBox="0 0 150 60" className={`ac ${className}`} style={style} aria-hidden="true">
+    <Layers box={[0, 0, 150, 60]} className={className} style={style}>
       <circle cx="75" cy="22" r="10" fill="#e5484d" stroke="#fff" strokeWidth="3.4" />
       <g className="ac-paddle" style={{ transformOrigin: '75px 32px' }}>
         <path d="M36 46L114 18" stroke="#e8f4f1" strokeWidth="4" strokeLinecap="round" />
@@ -42,13 +43,13 @@ export function Kayak({ className = '', style, color = '#ffd166', shade = '#e0a4
       </g>
       <path d="M3 36q34 6 72 6t72-6q-15 19-43 19H46Q18 55 3 36Z" fill={color} />
       <path d="M14 46q28 4 61 4t61-4q-12 9-32 9H46q-20 0-32-9Z" fill={shade} />
-    </svg>
+    </Layers>
   );
 }
 
 export function Canoe({ className = '', style }: P) {
   return (
-    <svg viewBox="0 0 260 90" className={`ac ${className}`} style={style} aria-hidden="true">
+    <Layers box={[0, 0, 260, 90]} className={className} style={style}>
       <path d="M8 18q30 22 122 22T252 18q-6 34-34 44H42Q14 52 8 18Z" fill="#e5484d" />
       <path d="M8 18q30 22 122 22T252 18q-1 8-4 16-32 18-118 18T12 34Q9 26 8 18Z" fill="#ff7b6b" />
       <path d="M22 26q36 12 108 12t108-12q-40 22-108 22T22 26Z" fill="#8f1d26" />
@@ -56,13 +57,13 @@ export function Canoe({ className = '', style }: P) {
       <path d="M60 22L188 44" stroke="#d9a566" strokeWidth="6" strokeLinecap="round" />
       <path d="M34 15q-6 9 3 13l26 5q8-1 5-8t-12-9-22-1Z" fill="#c08d4b" />
       <path d="M28 70h204M58 80h138" stroke="#a5f3e6" strokeWidth="4" strokeLinecap="round" opacity=".7" />
-    </svg>
+    </Layers>
   );
 }
 
 export function Orca({ className = '', style }: P) {
   return (
-    <svg viewBox="0 0 340 170" className={`ac ${className}`} style={style} aria-hidden="true">
+    <Layers box={[0, 0, 340, 170]} className={className} style={style}>
       <g className="ac-fluke" style={{ transformOrigin: '92px 96px' }}>
         <path d="M100 82Q66 88 44 78 28 58 4 56q2 20 24 34-22 10-28 30 24 2 46-18 26 6 56-2Z" fill="#0b2233" />
       </g>
@@ -76,28 +77,28 @@ export function Orca({ className = '', style }: P) {
       <g className="ac-flip" style={{ transformOrigin: '226px 112px' }}>
         <path d="M242 108q-6 42-38 54-14-4-12-22 6-24 24-36Z" fill="#0b2233" />
       </g>
-    </svg>
+    </Layers>
   );
 }
 
 // one fish, looking to the right
 export function Fish({ className = '', style, a = '#ffd166', b = '#f59e0b' }: P & { a?: string; b?: string }) {
   return (
-    <svg viewBox="0 0 90 50" className={`ac ${className}`} style={style} aria-hidden="true">
+    <Layers box={[0, 0, 90, 50]} className={className} style={style}>
       <path className="ac-tail" style={{ transformOrigin: '28px 25px' }} d="M30 25L4 6q7 19 0 38Z" fill={b} />
       <path d="M40 12q12-13 28-5Z M46 40q8 10 18 5Z" fill={b} />
       <path d="M22 25Q42 5 64 8q18 3 24 17-6 14-24 17-22 3-42-17Z" fill={a} />
       <path d="M22 25q20 20 42 17 18-3 24-17-34 12-66 0Z" fill={b} opacity=".55" />
       <circle cx="73" cy="21" r="3.6" fill="#0b2233" />
-    </svg>
+    </Layers>
   );
 }
 
 export function Flame({ className = '', style }: P) {
   return (
-    <svg viewBox="0 0 40 50" className={`ac ${className}`} style={style} aria-hidden="true">
+    <Layers box={[0, 0, 40, 50]} className={className} style={style}>
       <path className="hs-flame" d="M20 48C6 46 3 34 10 25c4-6 4-13 8-22 6 9 18 17 17 31-1 10-7 14-15 14Z" fill="#ff7a1a" />
       <path className="hs-flame hs-flame-2" d="M20 48c-8-2-9-10-4-16 2-4 3-8 4-13 5 7 10 13 8 21-1 5-4 8-8 8Z" fill="#ffe08a" />
-    </svg>
+    </Layers>
   );
 }
