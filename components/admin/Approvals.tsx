@@ -15,12 +15,12 @@ import { ago, announcePending, approve, decline, KIND_LABEL, loadQueue, signGues
 const REASONS = ['Not your own photo', 'Wrong place', 'Already on the map', 'Not helpful', 'Spam or rude'];
 
 type Props = {
-  onShowSpot: (id: string) => void;
+  onShow: (kind: 'spot' | 'school', id: string) => Promise<boolean>; // false: it is not there any more
   onChanged: (kind: QueueKind, id: string, approved: boolean) => void;
 };
 
 // Everything that waits: approve it, or decline it with a reason.
-export default function Approvals({ onShowSpot, onChanged }: Props) {
+export default function Approvals({ onShow, onChanged }: Props) {
   const { approval, refresh } = useAuth();
   const [items, setItems] = useState<QueueItem[]>([]);
   const [signed, setSigned] = useState<Record<string, string>>({});
@@ -96,7 +96,7 @@ export default function Approvals({ onShowSpot, onChanged }: Props) {
       ) : (
         <ul className="mt-4 grid items-start gap-3 md:grid-cols-2">
           {shown.map((i) => (
-            <Card key={`${i.kind}:${i.id}`} item={i} signed={signed} onDone={done} onShowSpot={onShowSpot} />
+            <Card key={`${i.kind}:${i.id}`} item={i} signed={signed} onDone={done} onShow={onShow} />
           ))}
         </ul>
       )}
@@ -104,10 +104,11 @@ export default function Approvals({ onShowSpot, onChanged }: Props) {
   );
 }
 
-function Card({ item, signed, onDone, onShowSpot }: { item: QueueItem; signed: Record<string, string>; onDone: (i: QueueItem, approved: boolean) => void; onShowSpot: (id: string) => void }) {
+function Card({ item, signed, onDone, onShow }: { item: QueueItem; signed: Record<string, string>; onDone: (i: QueueItem, approved: boolean) => void; onShow: Props['onShow'] }) {
   const [declining, setDeclining] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [error, setError] = useState('');
   const d = item.data;
   const author = item.username ?? item.guest_name ?? 'unknown';
@@ -123,6 +124,15 @@ function Card({ item, signed, onDone, onShowSpot }: { item: QueueItem; signed: R
       setError(e instanceof Error ? e.message : 'That did not work.');
       setBusy(false);
     }
+  }
+
+  async function show() {
+    setOpening(true);
+    setError('');
+    const found = await onShow(item.place_kind, item.place_id).catch(() => false);
+    if (found) return; // the menu closes now
+    setOpening(false);
+    setError(`This ${item.place_kind} could not be opened. Check your connection, or it was deleted in the meantime.`);
   }
 
   const facts = [
@@ -192,15 +202,9 @@ function Card({ item, signed, onDone, onShowSpot }: { item: QueueItem; signed: R
             {d.duration_s ? <p className="text-xs text-gray-500">{formatDuration(d.duration_s)}</p> : null}
           </>
         )}
-        {item.place_kind === 'spot' ? (
-          <button type="button" onClick={() => onShowSpot(item.place_id)} className="mt-2 text-xs font-semibold text-sky-700 hover:underline">
-            Show on the map
-          </button>
-        ) : (
-          <Link href={`/map?school=${item.place_id}`} target="_blank" className="mt-2 inline-block text-xs font-semibold text-sky-700 hover:underline">
-            Show on the map
-          </Link>
-        )}
+        <button type="button" disabled={opening} onClick={show} className="-ml-2 mt-1 rounded px-2 py-1.5 text-xs font-semibold text-sky-700 hover:underline disabled:opacity-60">
+          {opening ? 'Opening…' : 'Show on the map'}
+        </button>
       </div>
 
       {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}

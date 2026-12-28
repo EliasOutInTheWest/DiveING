@@ -24,12 +24,12 @@ const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString() : '—')
 
 type Props = {
   onClose: () => void;
-  onShowSpot: (id: string) => void;
+  onShow: (kind: 'spot' | 'school', id: string) => Promise<boolean>;
   onChanged: (kind: QueueKind, id: string, approved: boolean) => void;
 };
 
 // The admin menu: posts that wait, posts of guests, and all accounts
-export default function AdminPanel({ onClose, onShowSpot, onChanged }: Props) {
+export default function AdminPanel({ onClose, onShow, onChanged }: Props) {
   const { pendingCount } = useAuth();
   const [tab, setTab] = useState<'approvals' | 'guests' | 'accounts'>('approvals');
 
@@ -49,7 +49,7 @@ export default function AdminPanel({ onClose, onShowSpot, onChanged }: Props) {
             </button>
           ))}
         </div>
-        {tab === 'approvals' ? <Approvals onShowSpot={onShowSpot} onChanged={onChanged} /> : tab === 'guests' ? <GuestPosts /> : <Accounts />}
+        {tab === 'approvals' ? <Approvals onShow={onShow} onChanged={onChanged} /> : tab === 'guests' ? <GuestPosts /> : <Accounts />}
       </div>
     </div>
   );

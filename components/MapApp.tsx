@@ -22,6 +22,7 @@ import { isLook, type MapLook } from '@/lib/mapTheme';
 import MapSettings, { type MapSettingsValue, type Overlay } from '@/components/map/MapSettings';
 import dynamic from 'next/dynamic';
 import SidePanel from '@/components/SidePanel';
+import PeekCard from '@/components/map/PeekCard';
 import PlacePanel, { placeTitle } from '@/components/map/PlacePanel';
 import type { Place } from '@/lib/osmPlaces';
 import type { PlacesState } from '@/lib/placesLayer';
@@ -49,12 +50,17 @@ export default function MapApp() {
 }
 
 function MapView() {
-  const { user, isAdmin, isVerified, schoolIds, activities, setActivities, approval, guestPosts, postsWait, loading: authLoading } = useAuth();
+  const { user, isAdmin, isVerified, schoolIds, activities, setActivities, approval, guestPosts, postsWait, pendingCount, loading: authLoading } = useAuth();
   const { isDirty } = useDirty();
   const [spots, setSpots] = useState<Spot[]>([]);
   const [schools, setSchools] = useState<School[]>([]);
   const [selected, setSelected] = useState<Selection | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [peek, setPeek] = useState<string | null>(null); // phones: this one shows only a small card, so the map stays visible
+  const pick = useCallback((s: Selection | null) => {
+    setPeek(null);
+    setSelected(s);
+  }, []);
   const [mode, setMode] = useState<Mode>({ type: 'idle' });
   const [routes, setRoutes] = useState<BoatRoute[]>([]);
   const [routesVersion, setRoutesVersion] = useState(0);
@@ -161,7 +167,36 @@ function MapView() {
     return () => {
       cancelled = true;
     };
-  }, [uid, approval, pendingVersion, spots.length]);
+  }, [uid, approval, pendingVersion, pendingCount, spots.length]);
+
+  // makes sure the map knows a spot or school. It does not when somebody sent it in after the map was opened.
+  const loadItem = useCallback(
+    async (kind: 'spot' | 'school', id: string): Promise<boolean> => {
+      if ((kind === 'spot' ? spots : schools).some((x) => x.id === id)) return true;
+      const { data, error } = await supabase
+        .from(kind === 'spot' ? 'spots' : 'schools')
+        .select(kind === 'spot' ? SPOT_COLUMNS : SCHOOL_COLUMNS)
+        .eq('id', id)
+        .maybeSingle();
+      if (error) console.error(`${kind} error:`, error.message);
+      if (!data) return false;
+      const add = <T extends { id: string }>(list: T[]) => (list.some((x) => x.id === id) ? list : [...list, data as unknown as T]);
+      if (kind === 'spot') setSpots(add);
+      else setSchools(add);
+      return true;
+    },
+    [spots, schools]
+  );
+  // opens it on the map; false when it does not exist (any more)
+  const openItem = useCallback(
+    async (kind: 'spot' | 'school', id: string): Promise<boolean> => {
+      if (!(await loadItem(kind, id))) return false;
+      setMode({ type: 'idle' });
+      setSelected({ kind, id });
+      return true;
+    },
+    [loadItem]
+  );
 
   // load likes: the numbers for everybody, and which spots I liked
   useEffect(() => {
@@ -215,9 +250,11 @@ function MapView() {
 
   useEffect(() => {
     if (!linkSpot || spots.length === 0) return;
-    if (spots.some((s) => s.id === linkSpot)) setSelected({ kind: 'spot', id: linkSpot });
+    // not in the list: it may wait for approval, so first see who is logged in
+    if (authLoading && !spots.some((s) => s.id === linkSpot)) return;
     setLinkSpot(null);
-  }, [linkSpot, spots]);
+    void openItem('spot', linkSpot);
+  }, [linkSpot, spots, authLoading, openItem]);
 
   useEffect(() => {
     if (!linkSchool || schools.length === 0) return;
@@ -483,7 +520,7 @@ function MapView() {
         imperial={imperial}
         movable={mode.type === 'idle' ? moving : null}
         onMove={handleMove}
-        onSelect={setSelected}
+        onSelect={pick}
         onMapClick={handleMapClick}
         onBackgroundClick={handleBackgroundClick}
       />
@@ -614,10 +651,13 @@ function MapView() {
       {isAdmin && adminOpen && (
         <AdminPanel
           onClose={() => setAdminOpen(false)}
-          onShowSpot={(id) => {
-            setAdminOpen(false);
-            setMode({ type: 'idle' });
-            setSelected({ kind: 'spot', id });
+          onShow={async (kind, id) => {
+            const found = await openItem(kind, id);
+            if (found) {
+              setPeek(window.innerWidth < 640 ? id : null);
+              setAdminOpen(false);
+            }
+            return found;
           }}
           onChanged={(kind, id, approved) => {
             if (kind === 'spot') {
@@ -626,7 +666,8 @@ function MapView() {
                 next.delete(id);
                 return next;
               });
-              if (!approved) handleDeleted('spot', id);
+              if (approved) void loadItem('spot', id); // public now, so its pin belongs on this map too
+              else handleDeleted('spot', id);
             }
             if (kind === 'review') setRatingsVersion((v) => v + 1);
           }}
@@ -651,7 +692,18 @@ function MapView() {
         <PlacePanel key={place.id} place={place} canAdd={canAddSpot} onAdd={() => addPlace(place)} onClose={() => setPlace(null)} />
       )}
 
-      {mode.type !== 'place' && selected && item && (
+      {mode.type === 'idle' && selected && item && peek === selected.id && !adminOpen && (
+        <PeekCard
+          kind={selected.kind}
+          item={item}
+          pending={selected.kind === 'spot' && pendingSpots.has(selected.id)}
+          onDetails={() => setPeek(null)}
+          onApprovals={() => setAdminOpen(true)}
+          onClose={() => pick(null)}
+        />
+      )}
+
+      {mode.type !== 'place' && selected && item && peek !== selected.id && (
         <SidePanel
           key={`${selected.kind}-${selected.id}`}
           kind={selected.kind}
