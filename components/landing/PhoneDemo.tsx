@@ -5,9 +5,11 @@ import Glyph from '@/components/Glyph';
 import Heart from '@/components/Heart';
 import WorldScene, { FOCUS } from '@/components/landing/WorldScene';
 import { activityOf } from '@/lib/activities';
+import { live, tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // Example posts for the phone preview. Nothing here comes from the database.
-const POSTS = [
+const POSTS = live([
   { act: 'diving', user: 'mika', text: 'Calm morning, 12 m, the kelp was glowing.', spot: 'Easy Reef', likes: 128, time: '0:42' },
   { act: 'tennis', user: 'sofia', text: 'New nets, lights until ten. Who is in?', spot: 'Harbour Courts', likes: 96, time: '0:18' },
   { act: 'hiking', user: 'jonas', text: 'First light on the summit.', spot: 'Summit Trail', likes: 342, time: '1:05' },
@@ -16,10 +18,11 @@ const POSTS = [
   { act: 'skiing', user: 'nils', text: 'Fresh snow and an empty lift.', spot: 'North Bowl', likes: 264, time: '0:51' },
   { act: 'biking', user: 'leo', text: 'The last descent, 6 minutes of flow.', spot: 'Ridge Loop', likes: 215, time: '0:59' },
   { act: 'golf', user: 'emma', text: 'Hole 7, straight into the sand again.', spot: 'Pine Links', likes: 73, time: '0:12' },
-];
+], 'text', 'spot');
 const SLIDE_MS = 3800;
 
 export default function PhoneDemo() {
+  useLang();
   const [index, setIndex] = useState(0);
   const [live, setLive] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -56,7 +59,7 @@ export default function PhoneDemo() {
           <Glyph name="play" size={15} width={2.6} /> {post.time}
         </span>
       </span>
-      <div ref={ref} className="lp-phone" data-live={live} role="group" aria-label="Example of the feed: full-screen photos and videos you swipe through">
+      <div ref={ref} className="lp-phone" data-live={live} role="group" aria-label={tr('Example of the feed: full-screen photos and videos you swipe through')}>
         <div className="lp-phone-screen">
           <div className="lp-phone-dots" aria-hidden="true">
             {POSTS.map((_, i) => (

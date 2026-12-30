@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 // Offline helpers: a small saved-data store (IndexedDB) and a queue for posts made without internet.
 // Nothing here talks to the server. It only keeps data on this device.
 
@@ -7,7 +8,7 @@ const QUEUE = 'queue';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') return reject(new Error('no storage'));
+    if (typeof indexedDB === 'undefined') return reject(new Error(tr('no storage')));
     const req = indexedDB.open(DB, 1);
     req.onupgradeneeded = () => {
       const db = req.result;

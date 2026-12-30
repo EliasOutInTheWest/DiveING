@@ -19,12 +19,19 @@ import Motion from '@/components/landing/Motion';
 import ScrollFx from '@/components/landing/ScrollFx';
 import DepthGauge from '@/components/landing/DepthGauge';
 import GearTools from '@/components/landing/GearTools';
+import { later, tr } from '@/lib/i18n';
+import { serverLang } from '@/lib/i18n/server';
+import { LANGS } from '@/lib/i18n/config';
 
-export const metadata: Metadata = {
-  title: 'DiveING – your adventure map',
-  description:
-    `One map for ${ACTIVITIES.length} sports: diving, hiking, camping, climbing, tennis, volleyball and more. Find spots, courts, schools and guides, and share photos and videos with the community.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang } = await serverLang();
+  return {
+    // tells search engines about the other languages
+    alternates: { canonical: lang === 'en' ? '/' : `/${lang}`, languages: { 'x-default': '/', ...Object.fromEntries(LANGS.map((l) => [l.locale ?? l.code, `/${l.code}`])) } },
+    title: tr('DiveING – your adventure map'),
+    description: tr('One map for {n} sports: diving, hiking, camping, climbing, tennis, volleyball and more. Find spots, courts, schools and guides, and share photos and videos with the community.', { n: ACTIVITIES.length }),
+  };
+}
 
 // the numbers are refreshed every few minutes, not on every visit
 export const revalidate = 300;
@@ -45,12 +52,13 @@ async function getCounts() {
 }
 
 const FEED_POINTS = [
-  'Swipe through photos and videos, one after the other.',
-  'Posts that match your favourite activities come first.',
-  'Tap the pin to see the spot on the map, tap the heart to keep it.',
+  later('Swipe through photos and videos, one after the other.'),
+  later('Posts that match your favourite activities come first.'),
+  later('Tap the pin to see the spot on the map, tap the heart to keep it.'),
 ];
 
-function Marquee() {
+async function Marquee() {
+  await serverLang();
   const half = (
     <div className="lp-marquee-half">
       {ACTIVITIES.map((a) => (
@@ -59,7 +67,7 @@ function Marquee() {
             <Glyph name={a.value} size={26} />
           </b>
           {a.label}
-          <em>{a.spot.replace(/y$/, 'ie')}s</em>
+          <em>{a.spots}</em>
         </span>
       ))}
     </div>
@@ -78,6 +86,7 @@ function Marquee() {
 
 export default async function Landing() {
   const counts = await getCounts();
+  await serverLang();
 
   return (
     <div className="lp-page">
@@ -98,9 +107,9 @@ export default async function Landing() {
         <section id="worlds" className="lp-section lp-dark">
           <div className="lp-wrap">
             <Reveal className="lp-section-head">
-              <h2 className="lp-display lp-h2">Pick your world.</h2>
+              <h2 className="lp-display lp-h2">{tr('Pick your world.')}</h2>
               <p className="lp-lead">
-                From a kelp forest to a tennis court. Open one to see what you can find in it.
+                {tr('From a kelp forest to a tennis court. Open one to see what you can find in it.')}
               </p>
             </Reveal>
             <Reveal delay={150}>
@@ -122,8 +131,8 @@ export default async function Landing() {
         <section id="gear" className="lp-section lp-dark">
           <div className="lp-wrap">
             <Reveal className="lp-section-head">
-              <h2 className="lp-display lp-h2">Pack right.</h2>
-              <p className="lp-lead">Choose your sport and tick off what is in the bag. Divers get a quick weight guide too.</p>
+              <h2 className="lp-display lp-h2">{tr('Pack right.')}</h2>
+              <p className="lp-lead">{tr('Choose your sport and tick off what is in the bag. Divers get a quick weight guide too.')}</p>
             </Reveal>
             <GearTools />
           </div>
@@ -133,10 +142,9 @@ export default async function Landing() {
         <section id="feed" className="lp-section lp-night">
           <div className="lp-wrap lp-feed">
             <Reveal>
-              <h2 className="lp-display lp-h2">See it before you go.</h2>
+              <h2 className="lp-display lp-h2">{tr('See it before you go.')}</h2>
               <p className="lp-lead">
-                A feed made of real photos and short videos from the people who were there, filtered to the
-                adventures you picked.
+                {tr('A feed made of real photos and short videos from the people who were there, filtered to the adventures you picked.')}
               </p>
               <ul className="lp-feed-list">
                 {FEED_POINTS.map((t) => (
@@ -146,12 +154,12 @@ export default async function Landing() {
                         <path d="M5 12.5l4.6 4.6L19 7.5" />
                       </svg>
                     </span>
-                    {t}
+                    {tr(t)}
                   </li>
                 ))}
               </ul>
               <Link href="/feed" className="lp-btn lp-btn-light">
-                Open the feed
+                {tr('Open the feed')}
               </Link>
             </Reveal>
             <Reveal delay={200}>
@@ -164,8 +172,8 @@ export default async function Landing() {
         <section className="lp-section lp-light">
           <div className="lp-wrap">
             <Reveal className="lp-section-head">
-              <h2 className="lp-display lp-h2">Everything for the trip.</h2>
-              <p className="lp-lead">The small things that make planning easier.</p>
+              <h2 className="lp-display lp-h2">{tr('Everything for the trip.')}</h2>
+              <p className="lp-lead">{tr('The small things that make planning easier.')}</p>
             </Reveal>
             <div className="lp-facts">
               <Reveal delay={0}>
@@ -178,10 +186,10 @@ export default async function Landing() {
                       <circle cx="194" cy="44" r="8" fill="#0ea5e9" stroke="#fff" strokeWidth="3" />
                       <circle className="lp-ico-boat" r="5.5" fill="#fff" stroke="#0b3a56" strokeWidth="2.4" />
                     </svg>
-                    <b className="lp-ico-badge">25 min</b>
+                    <b className="lp-ico-badge">{tr('25 min')}</b>
                   </div>
-                  <h3 className="lp-display">Boat routes</h3>
-                  <p>See how long the boat ride from a dive school to a spot takes, and which way it goes.</p>
+                  <h3 className="lp-display">{tr('Boat routes')}</h3>
+                  <p>{tr('See how long the boat ride from a dive school to a spot takes, and which way it goes.')}</p>
                 </article>
               </Reveal>
               <Reveal delay={120}>
@@ -212,8 +220,8 @@ export default async function Landing() {
                     </svg>
                     <b className="lp-ico-badge">32 m</b>
                   </div>
-                  <h3 className="lp-display">Depth map and 3D</h3>
-                  <p>Switch on the depth view, or tilt the map to see the shape of the sea floor and the mountains.</p>
+                  <h3 className="lp-display">{tr('Depth map and 3D')}</h3>
+                  <p>{tr('Switch on the depth view, or tilt the map to see the shape of the sea floor and the mountains.')}</p>
                 </article>
               </Reveal>
               <Reveal delay={240}>
@@ -232,20 +240,20 @@ export default async function Landing() {
                         <path key={x} className="lp-ico-flow" style={{ ['--i' as string]: i }} d={`M${x} 98h18m-7 -7l7 7 -7 7`} fill="none" stroke="#d9fbff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
                       ))}
                     </svg>
-                    <b className="lp-ico-badge">High 16:04</b>
+                    <b className="lp-ico-badge">{tr('High 16:04')}</b>
                   </div>
-                  <h3 className="lp-display">Tide and current</h3>
-                  <p>For every water sport: high and low water, and the hours when the current is calm.</p>
+                  <h3 className="lp-display">{tr('Tide and current')}</h3>
+                  <p>{tr('For every water sport: high and low water, and the hours when the current is calm.')}</p>
                 </article>
               </Reveal>
               <Reveal delay={0}>
                 <article className="lp-fact" data-stage="">
                   <div className="lp-ico lp-ico-court" aria-hidden="true">
                     <Sport value="tennis" />
-                    <b className="lp-ico-badge">Lights on</b>
+                    <b className="lp-ico-badge">{tr('Lights on')}</b>
                   </div>
-                  <h3 className="lp-display">Courts and fields</h3>
-                  <p>Tennis, volleyball, basketball and more near you, with the surface and if there are lights.</p>
+                  <h3 className="lp-display">{tr('Courts and fields')}</h3>
+                  <p>{tr('Tennis, volleyball, basketball and more near you, with the surface and if there are lights.')}</p>
                 </article>
               </Reveal>
               <Reveal delay={120}>
@@ -257,8 +265,8 @@ export default async function Landing() {
                       </svg>
                     ))}
                   </div>
-                  <h3 className="lp-display">Honest reviews</h3>
-                  <p>Read what other people experienced, and add your own rating after you go.</p>
+                  <h3 className="lp-display">{tr('Honest reviews')}</h3>
+                  <p>{tr('Read what other people experienced, and add your own rating after you go.')}</p>
                 </article>
               </Reveal>
               <Reveal delay={240}>
@@ -273,8 +281,8 @@ export default async function Landing() {
                       <Heart size={34} />
                     </span>
                   </div>
-                  <h3 className="lp-display">Favourites and people</h3>
-                  <p>Keep the spots you like, follow other adventurers and see their posts on their profile.</p>
+                  <h3 className="lp-display">{tr('Favourites and people')}</h3>
+                  <p>{tr('Keep the spots you like, follow other adventurers and see their posts on their profile.')}</p>
                 </article>
               </Reveal>
             </div>
@@ -283,26 +291,26 @@ export default async function Landing() {
 
         {/* ---------- live numbers ---------- */}
         {counts && (counts.spots > 0 || counts.schools > 0) && (
-          <section className="lp-section lp-dark" aria-label="DiveING in numbers">
+          <section className="lp-section lp-dark" aria-label={tr('DiveING in numbers')}>
             <div className="lp-wrap">
               <div className="lp-stats">
                 <Reveal delay={0}>
                   <span className="lp-stat-num">
                     <CountUp value={counts.spots} />
                   </span>
-                  <span className="lp-stat-label">spots on the map</span>
+                  <span className="lp-stat-label">{tr('spots on the map')}</span>
                 </Reveal>
                 <Reveal delay={150}>
                   <span className="lp-stat-num">
                     <CountUp value={counts.schools} />
                   </span>
-                  <span className="lp-stat-label">schools, shops and guides</span>
+                  <span className="lp-stat-label">{tr('schools, shops and guides')}</span>
                 </Reveal>
                 <Reveal delay={300}>
                   <span className="lp-stat-num">
                     <CountUp value={counts.media} />
                   </span>
-                  <span className="lp-stat-label">photos and videos</span>
+                  <span className="lp-stat-label">{tr('photos and videos')}</span>
                 </Reveal>
               </div>
             </div>
@@ -314,23 +322,20 @@ export default async function Landing() {
           <ShopScene />
           <div className="lp-wrap">
             <Reveal className="lp-cta-box">
-              <h2 className="lp-display lp-h2">Run a school, a club or a shop?</h2>
+              <h2 className="lp-display lp-h2">{tr('Run a school, a club or a shop?')}</h2>
               <p className="lp-lead">
-                Dive school, tennis club, surf rental or climbing gym: get found by people who are already looking at
-                the map. Keep your details up to date and let your guests leave reviews.
+                {tr('Dive school, tennis club, surf rental or climbing gym: get found by people who are already looking at the map. Keep your details up to date and let your guests leave reviews.')}
               </p>
               <div style={{ marginTop: 28, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <Link href="/map" className="lp-btn lp-btn-light">
-                  Add your business
+                  {tr('Add your business')}
                 </Link>
                 <Link href="/people" className="lp-btn lp-btn-ghost">
-                  Find people
+                  {tr('Find people')}
                 </Link>
               </div>
               <p className="lp-safety">
-                Diving and other outdoor activities carry risk. DiveING helps you plan, it does not replace training,
-                local knowledge or the weather forecast. Spots on the map can be wrong or out of date, so check
-                before you go.
+                {tr('Diving and other outdoor activities carry risk. DiveING helps you plan, it does not replace training, local knowledge or the weather forecast. Spots on the map can be wrong or out of date, so check before you go.')}
               </p>
             </Reveal>
           </div>
@@ -342,20 +347,20 @@ export default async function Landing() {
         <div className="lp-wrap">
           <ul className="lp-footer-links">
             <li>
-              <Link href="/map">Map</Link>
+              <Link href="/map">{tr('Map')}</Link>
             </li>
             <li>
-              <Link href="/feed">Feed</Link>
+              <Link href="/feed">{tr('Feed')}</Link>
             </li>
             <li>
-              <Link href="/people">People</Link>
+              <Link href="/people">{tr('People')}</Link>
             </li>
             <li>
-              <Link href="/settings">Settings</Link>
+              <Link href="/settings">{tr('Settings')}</Link>
             </li>
           </ul>
           <small>
-            Map data © OpenStreetMap contributors. Base map by OpenFreeMap and OpenMapTiles. Depth data from GEBCO.
+            {tr('Map data © OpenStreetMap contributors. Base map by OpenFreeMap and OpenMapTiles. Depth data from GEBCO.')}
           </small>
           <span className="lp-wordmark lp-display" aria-hidden="true">
             DiveING

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { tr } from '@/lib/i18n';
 
 // Posting without an account: rules for the name (used by the form and by the server) and the call itself.
 
@@ -12,10 +13,10 @@ export function cleanGuestName(raw: string | null | undefined): { name: string }
     .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-  if (!name) return { name: 'Guest' };
-  if (name.length < 2 || name.length > GUEST_NAME_MAX) return { error: `The name needs 2 to ${GUEST_NAME_MAX} characters.` };
-  if (/[@<>]|https?:|www\.|\.(com|net|org|io)\b/i.test(name)) return { error: 'Please use a name without links or @.' };
-  if (RESERVED.test(name)) return { error: 'Please choose another name.' };
+  if (!name) return { name: tr('Guest') };
+  if (name.length < 2 || name.length > GUEST_NAME_MAX) return { error: tr('The name needs 2 to {GUESTNAMEMAX} characters.', { GUESTNAMEMAX: GUEST_NAME_MAX }) };
+  if (/[@<>]|https?:|www\.|\.(com|net|org|io)\b/i.test(name)) return { error: tr('Please use a name without links or @.') };
+  if (RESERVED.test(name)) return { error: tr('Please choose another name.') };
   return { name };
 }
 
@@ -36,10 +37,10 @@ export async function postAsGuest(kind: GuestKind, name: string, fields: Record<
   try {
     res = await fetch('/api/guest', { method: 'POST', body: form });
   } catch {
-    throw new Error('Network problem. Please check your connection and try again.');
+    throw new Error(tr('Network problem. Please check your connection and try again.'));
   }
   const j = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
-  if (!res.ok || !j.code) throw new Error(j.error ?? 'Could not send it. Please try again.');
+  if (!res.ok || !j.code) throw new Error(j.error ? tr(j.error) : tr('Could not send it. Please try again.'));
   return j.code;
 }
 

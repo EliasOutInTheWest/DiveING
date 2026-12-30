@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { loadCopy, saveCopy } from '@/lib/offline';
+import { tr } from '@/lib/i18n';
 
 // Supabase returns at most 1000 rows per request. This loads a whole table page by page,
 // so the map keeps working when you import thousands of spots.
@@ -21,7 +22,7 @@ export async function fetchAll<T>(
         .order('id') // a fixed order, so no row is skipped or repeated between pages
         .range(from, from + PAGE - 1);
     } catch (e) {
-      res = { data: null, error: { message: e instanceof Error ? e.message : 'Network error' } };
+      res = { data: null, error: { message: e instanceof Error ? e.message : tr('Network problem. Please check your connection and try again.') } };
     }
     const { data, error } = res;
     if (error) {

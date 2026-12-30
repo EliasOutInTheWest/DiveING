@@ -6,12 +6,15 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/AuthProvider';
 import AuthForm from '@/components/AuthForm';
 import Glyph from '@/components/Glyph';
+import { tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // how many posts wait for approval
 function PendingBadge({ n }: { n: number }) {
+  useLang();
   if (n < 1) return null;
   return (
-    <span className="ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-none" style={{ background: '#ffb703', color: '#102a3a' }} title={`${n} waiting for approval`}>
+    <span className="ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-none" style={{ background: '#ffb703', color: '#102a3a' }} title={tr('{n} waiting for approval', { n })}>
       {n > 99 ? '99+' : n}
     </span>
   );
@@ -20,6 +23,7 @@ function PendingBadge({ n }: { n: number }) {
 type Props = { onOpenAdmin?: () => void; className?: string };
 
 export default function AuthBox({ onOpenAdmin, className }: Props) {
+  useLang();
   const { user, username, isAdmin, loading, pendingCount } = useAuth();
 
   const [open, setOpen] = useState(false);
@@ -33,12 +37,12 @@ export default function AuthBox({ onOpenAdmin, className }: Props) {
         <div className="flex items-center gap-2">
           <Link
             href={username ? `/u/${username}` : '/settings'}
-            title="My profile"
+            title={tr('My profile')}
             className="max-w-28 truncate pl-2.5 font-semibold hover:underline sm:max-w-40"
           >
             {username ?? user.email}
           </Link>
-          <Link href="/settings" title="Profile settings" aria-label="Settings" className="grid h-8 w-8 place-items-center rounded-full border border-gray-300 hover:bg-gray-50">
+          <Link href="/settings" title={tr('Profile settings')} aria-label={tr('Settings')} className="grid h-8 w-8 place-items-center rounded-full border border-gray-300 hover:bg-gray-50">
             <Glyph name="gear" size={17} width={2.2} />
           </Link>
           {isAdmin &&
@@ -47,12 +51,12 @@ export default function AuthBox({ onOpenAdmin, className }: Props) {
                 onClick={onOpenAdmin}
                 className="min-h-8 whitespace-nowrap rounded-full bg-sky-600 px-3 text-xs font-semibold text-white hover:bg-sky-700"
               >
-                Admin menu
+                {tr('Admin menu')}
                 <PendingBadge n={pendingCount} />
               </button>
             ) : (
               <Link href="/map?admin=1" className="flex min-h-8 items-center whitespace-nowrap rounded-full bg-sky-600 px-3 text-xs font-semibold text-white hover:bg-sky-700">
-                Admin
+                {tr('Admin')}
                 <PendingBadge n={pendingCount} />
               </Link>
             ))}
@@ -60,14 +64,14 @@ export default function AuthBox({ onOpenAdmin, className }: Props) {
             onClick={() => supabase.auth.signOut()}
             className="min-h-8 whitespace-nowrap rounded-full border border-gray-300 px-3 font-medium hover:bg-gray-50"
           >
-            Log out
+            {tr('Log out')}
           </button>
         </div>
       ) : open ? (
         <AuthForm onClose={() => setOpen(false)} onDone={() => setOpen(false)} />
       ) : (
         <button onClick={() => setOpen(true)} className="font-medium text-sky-700 hover:underline">
-          Log in / Sign up
+          {tr('Log in / Sign up')}
         </button>
       )}
     </div>

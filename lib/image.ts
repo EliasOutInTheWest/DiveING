@@ -1,3 +1,4 @@
+import { tr } from '@/lib/i18n';
 // Shrinks a photo in the browser before it is uploaded.
 // Saves storage + loading time, and removes hidden data such as GPS position (EXIF).
 
@@ -20,7 +21,7 @@ async function make(bitmap: ImageBitmap, maxSide: number, quality: number, prefe
     if (webp && webp.type === 'image/webp') return { blob: webp, ext: 'webp' };
   }
   const jpg = await render(bitmap, maxSide, 'image/jpeg', quality);
-  if (!jpg) throw new Error('Could not process the image.');
+  if (!jpg) throw new Error(tr('Could not process the image.'));
   return { blob: jpg, ext: 'jpg' };
 }
 
@@ -29,7 +30,7 @@ export async function resizeImage(file: File): Promise<{ full: Resized; thumb: R
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error('This image could not be read. Please use a JPG, PNG or WebP file.');
+    throw new Error(tr('This image could not be read. Please use a JPG, PNG or WebP file.'));
   }
   try {
     const full = await make(bitmap, 1600, 0.82, true);

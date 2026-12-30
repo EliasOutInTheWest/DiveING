@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { live, tr } from '@/lib/i18n';
 
 // ---------------------------------------------------------------
 // XP, levels and achievements (the numbers live in progress.sql;
@@ -8,14 +9,14 @@ import { supabase } from '@/lib/supabase';
 export type Tier = { index: number; name: string; color: string };
 
 // 0 = the "first" step, then bronze ... emerald
-export const TIERS: Tier[] = [
+export const TIERS: Tier[] = live([
   { index: 0, name: 'First', color: '#a78bfa' },
   { index: 1, name: 'Bronze', color: '#cd7f32' },
   { index: 2, name: 'Silver', color: '#cbd5e1' },
   { index: 3, name: 'Gold', color: '#facc15' },
   { index: 4, name: 'Diamond', color: '#67e8f9' },
   { index: 5, name: 'Emerald', color: '#34d399' },
-];
+], 'name');
 
 export type Track = {
   track: string;
@@ -25,20 +26,20 @@ export type Track = {
   unit: string; // "reviews written"
 };
 
-export const TRACKS: Track[] = [
+export const TRACKS: Track[] = live([
   { track: 'spots', name: 'Spot Scout', first: 'First Spot', icon: '📍', unit: 'spots added' },
   { track: 'reviews', name: 'Reviewer', first: 'First Review', icon: '⭐', unit: 'reviews written' },
   { track: 'photos', name: 'Poster', first: 'First Photo', icon: '📸', unit: 'photos posted' },
   { track: 'videos', name: 'Filmmaker', first: 'First Video', icon: '🎬', unit: 'videos posted' },
   { track: 'followers', name: 'Crowd Magnet', first: 'First Follower', icon: '👥', unit: 'followers' },
   { track: 'likes', name: 'Fan Favourite', first: 'First Like', icon: '❤️', unit: 'likes on your posts' },
-];
+], 'name', 'first', 'unit');
 
 export const trackOf = (track: string) => TRACKS.find((t) => t.track === track) ?? TRACKS[0];
 
 export function achievementTitle(track: string, tier: number): string {
   const t = trackOf(track);
-  return tier === 0 ? t.first : `${TIERS[tier]?.name ?? ''} ${t.name}`;
+  return tier === 0 ? t.first : tr('{tier} {name}', { tier: TIERS[tier]?.name ?? '', name: t.name });
 }
 
 // "spots_3" -> { track: 'spots', tier: 3 }
@@ -47,22 +48,22 @@ export function parseCode(code: string): { track: string; tier: number } {
   return { track: code.slice(0, i), tier: Number(code.slice(i + 1)) };
 }
 
-export const XP_RULES = [
+export const XP_RULES = live([
   { icon: '📍', text: 'Add a spot', xp: 50 },
   { icon: '🎬', text: 'Post a video', xp: 25 },
   { icon: '⭐', text: 'Write a review', xp: 20 },
   { icon: '📸', text: 'Post a photo', xp: 10 },
   { icon: '👥', text: 'Get a follower', xp: 5 },
   { icon: '❤️', text: 'Get a like on a post', xp: 2 },
-];
+], 'text');
 
 export function levelTitle(level: number): { title: string; color: string } {
-  if (level < 5) return { title: 'Newcomer', color: '#38bdf8' };
-  if (level < 10) return { title: 'Explorer', color: '#34d399' };
-  if (level < 20) return { title: 'Adventurer', color: '#facc15' };
-  if (level < 30) return { title: 'Trailblazer', color: '#fb923c' };
-  if (level < 40) return { title: 'Veteran', color: '#f472b6' };
-  return { title: 'Legend', color: '#a78bfa' };
+  if (level < 5) return { title: tr('Newcomer'), color: '#38bdf8' };
+  if (level < 10) return { title: tr('Explorer'), color: '#34d399' };
+  if (level < 20) return { title: tr('Adventurer'), color: '#facc15' };
+  if (level < 30) return { title: tr('Trailblazer'), color: '#fb923c' };
+  if (level < 40) return { title: tr('Veteran'), color: '#f472b6' };
+  return { title: tr('Legend'), color: '#a78bfa' };
 }
 
 export type Progress = {

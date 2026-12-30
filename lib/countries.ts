@@ -1,4 +1,7 @@
-// Two-letter country codes (ISO 3166-1) and their English names
+import { currentLang, locale, tr } from '@/lib/i18n';
+import type { Lang } from '@/lib/i18n/config';
+
+// Two-letter country codes (ISO 3166-1) and their names
 
 export const COUNTRY_CODES = [
   'AD','AE','AF','AG','AI','AL','AM','AO','AQ','AR','AS','AT','AU','AW','AX','AZ',
@@ -16,21 +19,23 @@ export const COUNTRY_CODES = [
   'UA','UG','UM','US','UY','UZ','VA','VC','VE','VG','VI','VN','VU','WF','WS','YE','YT','ZA','ZM','ZW',
 ];
 
-const displayNames =
-  typeof Intl !== 'undefined' && 'DisplayNames' in Intl
-    ? new Intl.DisplayNames(['en'], { type: 'region' })
-    : null;
+// one list of names per language, made when it is needed
+const names: Partial<Record<Lang, Intl.DisplayNames | null>> = {};
+function displayNames(): Intl.DisplayNames | null {
+  const lang = currentLang();
+  return (names[lang] ??= typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames([locale() ?? 'en'], { type: 'region' }) : null);
+}
 
 export function countryName(code: string | null | undefined): string {
-  if (!code) return 'Not set';
+  if (!code) return tr('Not set');
   try {
-    return displayNames?.of(code) ?? code;
+    return displayNames()?.of(code) ?? code;
   } catch {
     return code;
   }
 }
 
 // for dropdowns: sorted by name
-export const COUNTRY_OPTIONS: string[] = [...COUNTRY_CODES].sort((a, b) =>
-  countryName(a).localeCompare(countryName(b))
-);
+const sorted: Partial<Record<Lang, string[]>> = {};
+export const countryOptions = (): string[] =>
+  (sorted[currentLang()] ??= [...COUNTRY_CODES].sort((a, b) => countryName(a).localeCompare(countryName(b), locale())));

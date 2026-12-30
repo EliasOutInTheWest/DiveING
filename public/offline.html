@@ -3,4 +3,14 @@
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a2234;color:#e8f4f1;font-family:system-ui,sans-serif;text-align:center;padding:24px}
 img{width:88px;height:88px;border-radius:20px}h1{margin:16px 0 6px;font-size:22px}p{margin:0 0 18px;color:#9db6c2;max-width:300px}
 button{background:#3ed6d0;color:#06302e;border:0;border-radius:12px;padding:12px 22px;font-weight:700;font-size:15px}</style></head>
-<body><div><img src="/icons/icon-192.png" alt=""><h1>You are offline</h1><p>DiveING needs a connection to load the map, spots and your feed. Check your signal and try again.</p><button onclick="location.reload()">Try again</button></div></body></html>
+<body><div><img src="/icons/icon-192.png" alt=""><h1 id="h">You are offline</h1><p id="p">DiveING needs a connection to load the map, spots and your feed. Check your signal and try again.</p><button id="b" onclick="location.reload()">Try again</button></div><script>
+// the same choice as on the site (lib/i18n/config.ts): the language menu, otherwise the language of the browser
+var T={
+de:["Du bist offline","DiveING braucht eine Verbindung, um Karte, Spots und deinen Feed zu laden. Prüfe dein Netz und versuch es noch einmal.","Noch einmal versuchen"],
+es:["No tienes conexión","DiveING necesita conexión para cargar el mapa, los lugares y tu feed. Comprueba tu señal e inténtalo de nuevo.","Reintentar"],
+zh:["当前处于离线状态","DiveING 需要联网才能加载地图、地点和动态。请检查网络后重试。","重试"],
+hi:["आप ऑफ़लाइन हैं","मैप, स्पॉट और आपका फ़ीड लोड करने के लिए DiveING को कनेक्शन चाहिए। अपना नेटवर्क जाँचें और फिर कोशिश करें।","फिर कोशिश करें"]};
+var c=(document.cookie.match(/(?:^|; )lang=(\w\w)/)||[])[1];
+var l=c||(navigator.languages||[navigator.language]).map(function(x){return x.slice(0,2)}).filter(function(x){return x==="en"||T[x]})[0];
+if(T[l]){document.documentElement.lang=l;["h","p","b"].forEach(function(id,i){document.getElementById(id).textContent=T[l][i]})}
+</script></body></html>

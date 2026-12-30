@@ -1,3 +1,6 @@
+import { currentLang, live, tr } from '@/lib/i18n';
+import { activityOf } from '@/lib/activities';
+
 // The sports of the opening scene, in the order in which they appear.
 //
 // So that it never gets crowded, only a few are in the landscape at the same time (SHOWN), with some room between
@@ -23,10 +26,30 @@ export type HeroSport = {
   card_y?: number; // moves the example card up or down (pixels from the tip of the pin)
 };
 
+// The big word of the headline. English builds it from two pieces, Div + ING. The other languages show the whole word
+// (Tauchen, Buceo, 潜水), and ING steps aside as it does for Tennis. w: its width in em, added up from the letters of the font.
+const WIDTHS: Record<string, number> = {
+  a: 0.54, b: 0.58, c: 0.54, d: 0.58, e: 0.54, f: 0.38, g: 0.55, h: 0.56, i: 0.23, j: 0.24, k: 0.54, l: 0.23, m: 0.86, n: 0.56, o: 0.57, p: 0.57, q: 0.57, r: 0.4, s: 0.52, t: 0.37, u: 0.56, v: 0.53, w: 0.8, x: 0.54, y: 0.54, z: 0.48,
+  ß: 0.64, ' ': 0.2, '-': 0.31,
+};
+export function headline(s: HeroSport): { letters: string[]; w: number; ing: boolean } {
+  if (currentLang() === 'en') return { letters: s.stem.split(''), w: s.w, ing: !s.plain };
+  const word = s.value === 'tennis' ? tr('Tennis') : activityOf(s.value).label;
+  // Hindi joins its letters, so its words must stay in one piece
+  const letters = currentLang() === 'hi' ? word.split(/(?<= )/) : [...word];
+  const w = [...word].reduce((sum, c) => {
+    if (/\p{Script=Han}/u.test(c)) return sum + 1;
+    if (/\p{Script=Devanagari}/u.test(c)) return sum + (/\p{M}/u.test(c) ? 0.12 : 0.62);
+    const plain = c.normalize('NFD')[0];
+    return sum + (WIDTHS[plain] ?? (WIDTHS[plain.toLowerCase()] ?? 0.5) + 0.1) - 0.045;
+  }, 0);
+  return { letters, w, ing: false };
+}
+
 export const SHOWN = 4; // the tent on the left is always there, so there are five things to see
 const ROOM = 230; // units between two sports, so they never stand next to each other
 
-export const HERO_SPORTS: HeroSport[] = [
+export const HERO_SPORTS: HeroSport[] = live([
   { value: 'diving', stem: 'Div', w: 1.25, layer: 'front', pin: { x: 830, y: -92 }, art: { x: 830, y: 0 }, artLayer: 'lake', blurb: 'Reefs, wrecks and walls, and the boat ride from the school to the spot.', card: { title: 'Easy Reef', meta: '12 m deep, beginner friendly' } },
   { value: 'volleyball', stem: 'Volleyball', w: 3.883, plain: true, layer: 'lake', pin: { x: 1010, y: 126 }, art: { x: 1010, y: 37 }, blurb: 'Beach and indoor courts, with the surface and the lights.', card: { title: 'Beach Court', meta: 'Sand, lights until 22:00' } },
   { value: 'swimming', stem: 'Swimm', w: 3.113, layer: 'lake', pin: { x: 1205, y: 34 }, art: { x: 1205, y: 6, s: 0.86 }, blurb: 'Pools, lakes and beaches, with waves, tide and current by the sea.', card: { title: 'Lake Beach', meta: 'Shallow entry, showers' } },
@@ -51,7 +74,7 @@ export const HERO_SPORTS: HeroSport[] = [
   { value: 'tabletennis', stem: 'Table tennis', w: 4.847, plain: true, layer: 'shore', pin: { x: 516, y: 98 }, art: { x: 516, y: 46, s: 0.84 }, blurb: 'Tables in parks and clubs. Bring your own bats.', card: { title: 'Park Tables', meta: '2 tables, free' } },
   { value: 'hiking', stem: 'Hik', w: 1.277, layer: 'peaks', pin: { x: 1337, y: 579 }, look: 1200, blurb: 'Summits, viewpoints and waterfalls, rated by the people who walked up.', card: { title: 'Summit Trail', meta: '8.4 km, 640 m climb' } },
   { value: 'soccer', stem: 'Soccer', w: 2.899, plain: true, layer: 'shore', pin: { x: 1492, y: 100 }, art: { x: 1492, y: 40, s: 0.94 }, blurb: 'Fields to play on, from the park next door to a full pitch.', card: { title: 'Meadow Field', meta: 'Grass, open to everyone' } },
-];
+], 'blurb', 'title', 'meta');
 
 // where a sport stands: up on a mountain, or on the ground
 const spot = (s: HeroSport): [number, number] => (s.pin.y > 200 ? [s.pin.x, s.pin.y] : [s.art?.x ?? s.pin.x, 40]);

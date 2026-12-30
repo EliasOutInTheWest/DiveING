@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Glyph from '@/components/Glyph';
 import Modal from '@/components/guest/Modal';
 import { ACTIVITIES, activityOf, deepColor, GROUPS, MAIN_ACTIVITIES, type Activity } from '@/lib/activities';
+import { tr, trn } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 type Props = {
   value: string[]; // chosen activities, empty = all
@@ -22,6 +24,7 @@ const ROW = 6; // buttons in the row, the rest is behind "More"
 // Row of activity buttons. Click to choose, click again to remove. Nothing chosen means: show everything.
 // The row shows your own choice first, then the usual ones. "More" opens the whole list.
 export default function ActivityChips({ value, onChange, showAll = true, dark = false, light = false, compact = false, full = false, only, className }: Props) {
+  useLang();
   const [open, setOpen] = useState(false);
   const toggle = (v: string) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
 
@@ -58,13 +61,13 @@ export default function ActivityChips({ value, onChange, showAll = true, dark = 
       aria-pressed={value.length === 0}
       className={`rounded-full border font-medium ${size} ${value.length === 0 ? (light ? 'border-slate-900 bg-slate-900 !text-white dv-keep' : 'border-white bg-white !text-slate-900 dv-keep') : idle}`}
     >
-      All
+      {tr('All')}
     </button>
   );
 
   if (full) {
     return (
-      <div className={className} role="group" aria-label="Activities">
+      <div className={className} role="group" aria-label={tr('Activities')}>
         {all && <div className="mb-3">{all}</div>}
         <Groups chip={(a) => chip(a, true)} />
       </div>
@@ -80,28 +83,28 @@ export default function ActivityChips({ value, onChange, showAll = true, dark = 
   const hidden = value.filter((v) => !row.some((a) => a.value === v)).length;
 
   return (
-    <div className={`flex flex-wrap gap-1.5 ${className ?? ''}`} role="group" aria-label="Activities">
+    <div className={`flex flex-wrap gap-1.5 ${className ?? ''}`} role="group" aria-label={tr('Activities')}>
       {all}
       {row.map((a) => chip(a))}
       {!only && (
-        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" title="All activities" className={`inline-flex items-center gap-1.5 rounded-full border font-medium ${size} ${hidden > 0 ? 'border-white bg-white !text-slate-900 dv-keep' : idle}`}>
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" title={tr('All activities')} className={`inline-flex items-center gap-1.5 rounded-full border font-medium ${size} ${hidden > 0 ? 'border-white bg-white !text-slate-900 dv-keep' : idle}`}>
           <Glyph name="plus" size={compact ? 15 : 17} width={2.4} />
-          <span>{hidden > 0 ? `${hidden} more` : <><span className={compact ? 'hidden sm:inline' : undefined}>{ACTIVITIES.length - row.length} more</span>{compact && <span className="sm:hidden">{ACTIVITIES.length - row.length}</span>}</>}</span>
+          <span>{hidden > 0 ? tr('{hidden} more', { hidden }) : <><span className={compact ? 'hidden sm:inline' : undefined}>{tr('{length} more', { length: ACTIVITIES.length - row.length })}</span>{compact && <span className="sm:hidden">{ACTIVITIES.length - row.length}</span>}</>}</span>
         </button>
       )}
       {open && (
-        <Modal label="Choose your activities" onClose={() => setOpen(false)} wide>
-          <h2 className="dv-title pr-10 text-xl">What are you up for?</h2>
-          <p className="mt-1 text-gray-600">Choose as many as you like. The map and the feed show only these.</p>
+        <Modal label={tr('Choose your activities')} onClose={() => setOpen(false)} wide>
+          <h2 className="dv-title pr-10 text-xl">{tr('What are you up for?')}</h2>
+          <p className="mt-1 text-gray-600">{tr('Choose as many as you like. The map and the feed show only these.')}</p>
           <div className="mt-4">
             <Picker value={value} onChange={onChange} />
           </div>
           <div className="dv-pickbar">
             <button type="button" onClick={() => onChange([])} disabled={value.length === 0} className="rounded-full border border-gray-300 px-4 py-2 font-semibold hover:bg-gray-100 disabled:opacity-50">
-              Show everything
+              {tr('Show everything')}
             </button>
             <button type="button" onClick={() => setOpen(false)} className="rounded-full bg-sky-600 px-6 py-2 font-semibold text-white hover:bg-sky-700">
-              {value.length > 0 ? `Show ${value.length} ${value.length === 1 ? 'activity' : 'activities'}` : 'Done'}
+              {value.length > 0 ? trn('Show {n} activity', 'Show {n} activities', value.length) : tr('Done')}
             </button>
           </div>
         </Modal>
@@ -111,6 +114,7 @@ export default function ActivityChips({ value, onChange, showAll = true, dark = 
 }
 
 function Groups({ chip }: { chip: (a: Activity) => React.ReactNode }) {
+  useLang();
   return (
     <div className="space-y-4">
       {GROUPS.map((g) => (
@@ -125,6 +129,7 @@ function Groups({ chip }: { chip: (a: Activity) => React.ReactNode }) {
 
 // big buttons with the icon in its own colour
 function Picker({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
+  useLang();
   return (
     <div className="space-y-5">
       {GROUPS.map((g) => (

@@ -27,6 +27,9 @@ import FishSection from '@/components/FishSection';
 import ReviewsSection from '@/components/ReviewsSection';
 import Stars from '@/components/Stars';
 import { useDirtyFlag } from '@/components/DirtyContext';
+import { dec, tr, trn } from '@/lib/i18n';
+import { trx } from '@/lib/i18n/rich';
+import { useLang } from '@/components/i18n/LangProvider';
 
 const BOAT_SPEED_KMH = 25; // used for the duration estimate of a new route
 
@@ -34,7 +37,7 @@ function renderValue(f: Field, v: string | number | null) {
   if (v == null || v === '') return <span className="text-gray-400">—</span>;
   if (f.key === 'country_code') return countryName(String(v));
   if (f.key === 'activity') return optionLabel('activity', String(v));
-  if (f.key === 'provider_type') return optionLabel('provider_type', String(v));
+  if (f.key === 'provider_type' || f.key === 'level') return optionLabel(f.key, String(v));
   if (f.key === 'max_depth_m') return `${v} m`;
   if (f.key === 'website') {
     const url = String(v);
@@ -102,6 +105,7 @@ export default function SidePanel({
   pending = false,
   onOpenApprovals,
 }: Props) {
+  useLang();
   const record = item as unknown as Record<string, string | number | null>;
   const activity = activityOf(item.activity);
   const { isAdmin } = useAuth();
@@ -110,9 +114,8 @@ export default function SidePanel({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   async function deleteListing() {
-    const what = kind === 'spot' ? 'spot' : 'school / shop';
-    const lost = kind === 'spot' ? 'all its photos and videos, reviews, likes and boat routes' : 'all its reviews, boat routes and staff';
-    if (!window.confirm(`Delete the ${what} "${item.name}" for good?\n\nThis also removes ${lost}. It cannot be undone.`)) return;
+    const lost = kind === 'spot' ? tr('all its photos and videos, reviews, likes and boat routes') : tr('all its reviews, boat routes and staff');
+    if (!window.confirm(tr('Delete "{name}" for good?\n\nThis also removes {lost}. It cannot be undone.', { name: item.name, lost }))) return;
     setDeleting(true);
     setDeleteError('');
     try {
@@ -123,10 +126,10 @@ export default function SidePanel({
         body: JSON.stringify({ kind, id: item.id }),
       });
       const j = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(j.error || 'Could not delete it.');
+      if (!res.ok) throw new Error(j.error ? tr(j.error) : tr('Could not delete it.'));
       onDeleted?.(kind, item.id);
     } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : 'Could not delete it.');
+      setDeleteError(e instanceof Error ? tr(e.message) : tr('Could not delete it.'));
       setDeleting(false);
     }
   }
@@ -148,8 +151,8 @@ export default function SidePanel({
   useDirtyFlag('details', editing);
   useDirtyFlag('route', !!drawing);
 
-  const spotName = (id: string) => spots.find((s) => s.id === id)?.name ?? 'Unknown spot';
-  const schoolName = (id: string) => schools.find((s) => s.id === id)?.name ?? 'Unknown school';
+  const spotName = (id: string) => spots.find((s) => s.id === id)?.name ?? tr('Unknown spot');
+  const schoolName = (id: string) => schools.find((s) => s.id === id)?.name ?? tr('Unknown school');
   const myRoutes = routes.filter((r) => (kind === 'school' ? r.school_id === item.id : r.spot_id === item.id));
 
   // ----- details -----
@@ -183,7 +186,7 @@ export default function SidePanel({
 
     if (err || !data) {
       console.error('save error:', err?.message);
-      setError('Could not save. You may not have permission to edit this.');
+      setError(tr('Could not save. You may not have permission to edit this.'));
       return;
     }
     onSaved(kind, data as unknown as Spot | School);
@@ -208,12 +211,12 @@ export default function SidePanel({
 
   async function saveRoute() {
     if (!drawing || !spot) {
-      setRouteError('Choose the destination spot first.');
+      setRouteError(tr('Choose the destination spot first.'));
       return;
     }
     const minutes = duration === null || duration.trim() === '' ? estimate : Number(duration);
     if (!Number.isInteger(minutes) || minutes < 1) {
-      setRouteError('Duration must be a whole number of minutes.');
+      setRouteError(tr('Duration must be a whole number of minutes.'));
       return;
     }
     setSaving(true);
@@ -228,7 +231,7 @@ export default function SidePanel({
     setSaving(false);
     if (err) {
       console.error('route error:', err.message);
-      setRouteError(`Could not save the route. ${err.message}`);
+      setRouteError(tr('Could not save the route. {message}', { message: tr(err.message) }));
       return;
     }
     setMode({ type: 'idle' });
@@ -236,10 +239,10 @@ export default function SidePanel({
   }
 
   async function deleteRoute(r: BoatRoute) {
-    if (!window.confirm(`Delete the route to ${spotName(r.spot_id)}?`)) return;
+    if (!window.confirm(tr('Delete the route to {spotName}?', { spotName: spotName(r.spot_id) }))) return;
     const { error: err } = await supabase.from('boat_routes').delete().eq('id', r.id);
     if (err) {
-      setRouteError(err.message);
+      setRouteError(tr(err.message));
       return;
     }
     onRoutesChanged();
@@ -258,9 +261,9 @@ export default function SidePanel({
             <Glyph name={kind === 'spot' ? activity.value : providerTypeOf((item as School).provider_type).value} size={16} />
             {kind === 'spot' ? activity.spot : providerName(item.activity, (item as School).provider_type)}
           </span>
-          {pending && <span className="dv-wait ml-2 align-middle">Waiting for approval</span>}
+          {pending && <span className="dv-wait ml-2 align-middle">{tr('Waiting for approval')}</span>}
           {!editing && (
-            <h2 className="dv-title mt-3 text-[1.7rem]">{drawing ? `Boat route from ${item.name}` : item.name}</h2>
+            <h2 className="dv-title mt-3 text-[1.7rem]">{drawing ? tr('Boat route from {name}', { name: item.name }) : item.name}</h2>
           )}
           {!editing && !drawing && (
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -269,11 +272,11 @@ export default function SidePanel({
                   <>
                     <Stars value={rating.avg} />
                     <span className="text-gray-600">
-                      {rating.avg.toFixed(1)} ({rating.count})
+                      {dec(rating.avg)} ({rating.count})
                     </span>
                   </>
                 ) : (
-                  <span className="text-gray-400">No reviews yet</span>
+                  <span className="text-gray-400">{tr('No reviews yet')}</span>
                 )}
               </span>
               {kind === 'spot' && onToggleLike && (
@@ -284,9 +287,9 @@ export default function SidePanel({
                   title={
                     canLike
                       ? liked
-                        ? 'Remove from favourites'
-                        : 'Add to favourites'
-                      : 'Log in and confirm your email to like spots'
+                        ? tr('Remove from favourites')
+                        : tr('Add to favourites')
+                      : tr('Log in and confirm your email to like spots')
                   }
                   className={`flex items-center gap-1 disabled:opacity-60 ${
                     liked ? 'text-red-500' : 'text-gray-400 hover:text-red-400'
@@ -306,13 +309,13 @@ export default function SidePanel({
               className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700"
             >
               <Glyph name="route" size={18} />
-              Directions
+              {tr('Directions')}
             </a>
           )}
         </div>
         <button
           onClick={onClose}
-          aria-label="Close"
+          aria-label={tr('Close')}
           className="rounded px-2 text-2xl leading-none text-gray-500 hover:bg-gray-100"
         >
           ×
@@ -323,14 +326,14 @@ export default function SidePanel({
         <div className="dv-warn mb-4">
           {isAdmin ? (
             <>
-              <b>This spot is not public yet.</b> Only you and the author see it.{' '}
+              {trx('<1>This spot is not public yet.</1> Only you and the author see it.', [<b />])}{' '}
               <button type="button" onClick={onOpenApprovals} className="font-bold underline">
-                Open the approvals
+                {tr('Open the approvals')}
               </button>
             </>
           ) : (
             <>
-              <b>Only you see this spot for now.</b> An admin checks it, then it is on the map for everyone.
+              {trx('<1>Only you see this spot for now.</1> An admin checks it, then it is on the map for everyone.', [<b />])}
             </>
           )}
         </div>
@@ -340,18 +343,17 @@ export default function SidePanel({
         // ---------- route builder ----------
         <div className="space-y-4 text-sm">
           <p className="text-gray-600">
-            Choose the destination, then click on the map along the water to add points. The route
-            starts at the school and ends at the spot.
+            {tr('Choose the destination, then click on the map along the water to add points. The route starts at the school and ends at the spot.')}
           </p>
 
           <label className="block">
-            <span className="mb-1 block font-medium text-gray-700">Destination spot</span>
+            <span className="mb-1 block font-medium text-gray-700">{tr('Destination spot')}</span>
             <select
               className={inputClass}
               value={drawing.spotId ?? ''}
               onChange={(e) => setMode({ ...drawing, spotId: e.target.value || null })}
             >
-              <option value="">Choose a spot…</option>
+              <option value="">{tr('Choose a spot…')}</option>
               {sortedSpots.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -362,12 +364,11 @@ export default function SidePanel({
 
           <div className="rounded bg-gray-50 p-3">
             <div>
-              {drawing.waypoints.length} point{drawing.waypoints.length === 1 ? '' : 's'} added ·{' '}
-              {km.toFixed(1)} km
+              {trn('{n} point added · {km} km', '{n} points added · {km} km', drawing.waypoints.length, { km: dec(km) })}
             </div>
             {spot && drawing.waypoints.length === 0 && (
               <div className="mt-1 text-xs text-amber-700">
-                No points yet, so the route is a straight line. Add points to go around land.
+                {tr('No points yet, so the route is a straight line. Add points to go around land.')}
               </div>
             )}
             <div className="mt-2 flex gap-2">
@@ -376,20 +377,20 @@ export default function SidePanel({
                 disabled={drawing.waypoints.length === 0}
                 className="rounded border border-gray-300 px-3 py-1 text-xs hover:bg-white disabled:opacity-50"
               >
-                Undo last point
+                {tr('Undo last point')}
               </button>
               <button
                 onClick={() => setMode({ ...drawing, waypoints: [] })}
                 disabled={drawing.waypoints.length === 0}
                 className="rounded border border-gray-300 px-3 py-1 text-xs hover:bg-white disabled:opacity-50"
               >
-                Clear points
+                {tr('Clear points')}
               </button>
             </div>
           </div>
 
           <label className="block">
-            <span className="mb-1 block font-medium text-gray-700">Duration (minutes)</span>
+            <span className="mb-1 block font-medium text-gray-700">{tr('Duration (minutes)')}</span>
             <input
               type="number"
               min={1}
@@ -398,16 +399,16 @@ export default function SidePanel({
               onChange={(e) => setDuration(e.target.value)}
             />
             <span className="mt-1 block text-xs text-gray-500">
-              Estimated at {BOAT_SPEED_KMH} km/h. You can change it.
+              {tr('Estimated at {BOATSPEEDKMH} km/h. You can change it.', { BOATSPEEDKMH: BOAT_SPEED_KMH })}
             </span>
           </label>
 
           <label className="block">
-            <span className="mb-1 block font-medium text-gray-700">Notes</span>
+            <span className="mb-1 block font-medium text-gray-700">{tr('Notes')}</span>
             <textarea
               rows={3}
               className={inputClass}
-              placeholder="e.g. leaves 8:30, depends on weather"
+              placeholder={tr('e.g. leaves 8:30, depends on weather')}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -420,14 +421,14 @@ export default function SidePanel({
               disabled={saving}
               className="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
             >
-              {saving ? 'Saving…' : 'Save route'}
+              {saving ? tr('Saving…') : tr('Save route')}
             </button>
             <button
               onClick={() => setMode({ type: 'idle' })}
               disabled={saving}
               className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
             >
-              Cancel
+              {tr('Cancel')}
             </button>
           </div>
         </div>
@@ -475,14 +476,14 @@ export default function SidePanel({
               disabled={saving}
               className="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
             >
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? tr('Saving…') : tr('Save')}
             </button>
             <button
               onClick={() => setEditing(false)}
               disabled={saving}
               className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
             >
-              Cancel
+              {tr('Cancel')}
             </button>
           </div>
         </div>
@@ -500,7 +501,7 @@ export default function SidePanel({
 
           {kind === 'school' && !editing && !drawing && (
             <a href={`/school/${item.id}`} className="mb-3 block rounded-lg bg-teal-600 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-teal-700">
-              Open school page
+              {tr('Open school page')}
             </a>
           )}
           {kind === 'school' && !editing && !drawing && <SchoolPro schoolId={item.id} spots={spots} onSelectSpot={onSelectSpot} />}
@@ -514,7 +515,7 @@ export default function SidePanel({
           {(kind === 'school' || myRoutes.length > 0) && (
             <div>
               <div className="text-sm font-bold">
-                {kind === 'school' ? 'Boat routes' : 'Reachable by boat from'}
+                {kind === 'school' ? tr('Boat routes') : tr('Reachable by boat from')}
               </div>
               <ul className="mt-1 space-y-1.5 text-sm">
                 {myRoutes.length === 0 && <li className="text-gray-400">—</li>}
@@ -538,7 +539,7 @@ export default function SidePanel({
                       )}
                       <span className="text-gray-600">
                         {' '}
-                        · {r.duration_min ? `${r.duration_min} min` : 'duration unknown'}
+                        · {r.duration_min ? tr('{durationmin} min', { durationmin: r.duration_min }) : tr('duration unknown')}
                       </span>
                       {r.notes && <div className="text-xs text-gray-500">{r.notes}</div>}
                     </div>
@@ -547,7 +548,7 @@ export default function SidePanel({
                         onClick={() => deleteRoute(r)}
                         className="shrink-0 text-xs text-red-600 hover:underline"
                       >
-                        Delete
+                        {tr('Delete')}
                       </button>
                     )}
                   </li>
@@ -559,7 +560,7 @@ export default function SidePanel({
                   onClick={startRoute}
                   className="mt-2 rounded border border-sky-600 px-3 py-1.5 text-sm font-medium text-sky-700 hover:bg-sky-50"
                 >
-                  + Add boat route
+                  {tr('+ Add boat route')}
                 </button>
               )}
             </div>
@@ -571,15 +572,15 @@ export default function SidePanel({
                 onClick={startEdit}
                 className="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700"
               >
-                Edit details
+                {tr('Edit details')}
               </button>
               {onStartMove && (
                 <button
                   onClick={onStartMove}
-                  title="Unlock this pin, then drag it to the right place on the map"
+                  title={tr('Unlock this pin, then drag it to the right place on the map')}
                   className="rounded border border-orange-500 px-4 py-2 text-sm font-medium text-orange-600 hover:bg-orange-500/10"
                 >
-                  Move pin
+                  {tr('Move pin')}
                 </button>
               )}
             </div>
@@ -591,13 +592,13 @@ export default function SidePanel({
 
           {isAdmin && (
             <div className="mt-6 border-t border-gray-200 pt-4">
-              <div className="text-sm font-bold">Admin</div>
+              <div className="text-sm font-bold">{tr('Admin')}</div>
               <button
                 onClick={deleteListing}
                 disabled={deleting}
                 className="mt-2 rounded border border-red-500 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-60"
               >
-                {deleting ? 'Deleting…' : kind === 'spot' ? 'Delete this spot' : 'Delete this school / shop'}
+                {deleting ? tr('Deleting…') : kind === 'spot' ? tr('Delete this spot') : tr('Delete this school / shop')}
               </button>
               {deleteError && <p className="mt-2 text-xs text-red-600">{deleteError}</p>}
             </div>

@@ -1,3 +1,5 @@
+import { later } from '@/lib/i18n';
+
 // Amazon affiliate links: every Amazon product link gets YOUR tracking id (NEXT_PUBLIC_AMAZON_TAG).
 const TAG = process.env.NEXT_PUBLIC_AMAZON_TAG ?? '';
 const AMAZON = /(^|\.)amazon\.(com|ca|de|co\.uk|fr|it|es|nl|se|pl|com\.au|co\.jp|in|com\.mx|com\.br|ae|sa|sg|com\.tr|eg|be)$/i;
@@ -27,4 +29,4 @@ export function affiliate(raw: string | null): LinkInfo | null {
   return { href: u.toString(), amazon: false, tagged: false, short: false };
 }
 
-export const AFFILIATE_NOTE = 'As an Amazon Associate, DiveING earns from qualifying purchases. It costs you nothing extra.';
+export const AFFILIATE_NOTE = later('As an Amazon Associate, DiveING earns from qualifying purchases. It costs you nothing extra.');

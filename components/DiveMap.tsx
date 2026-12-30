@@ -16,6 +16,9 @@ import { applyDepthLines } from '@/lib/depthLines';
 import { placeAt, startPlaces, type PlacesState } from '@/lib/placesLayer';
 import type { Place } from '@/lib/osmPlaces';
 import { providerTypeOf } from '@/lib/providers';
+import { tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
+import { mapWords, translateBasemap } from '@/lib/mapNames';
 
 // ---------------------------------------------------------------
 // Basemap switch. If the normal map ever stays plain/white,
@@ -126,6 +129,7 @@ export default function DiveMap({
   onBackgroundClick,
   embedded = false,
 }: Props) {
+  useLang();
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [ready, setReady] = useState(false);
@@ -164,6 +168,7 @@ export default function DiveMap({
 
     const map = new maplibregl.Map({
       container: container.current,
+      locale: mapWords(),
       style: BASEMAP === 'vector' ? VECTOR_STYLE : RASTER_STYLE,
       center: [-123.37, 48.42], // [lng, lat], change to your region
       // a link like /map?activity=tennis starts close enough to see the courts
@@ -182,6 +187,7 @@ export default function DiveMap({
     map.on('load', () => {
       // remember which layers belong to the basemap, then colour them
       baseLayers.current = map.getStyle().layers.map((l) => l.id);
+      translateBasemap(map, baseLayers.current);
       applyMapTheme(map, baseLayers.current, lookRef.current);
       // saved boat routes of the selected school / spot
       map.addSource('routes', {
@@ -402,7 +408,7 @@ export default function DiveMap({
           if (!ok) marker.setLngLat([p.lng, p.lat]); // saving failed: snap back
           setTimeout(() => (justDragged = false), 50);
         });
-        el.title = 'Drag to the new place';
+        el.title = tr('Drag to the new place');
       }
       const open = (e: Event) => {
         if (justDragged) {
@@ -433,7 +439,7 @@ export default function DiveMap({
       el.innerHTML = `<span>${n}</span>`;
       const marker = new maplibregl.Marker({ element: el }).setLngLat([g.lng, g.lat]).addTo(map!);
       el.setAttribute('role', 'button');
-      el.setAttribute('aria-label', `${n} places, zoom in`);
+      el.setAttribute('aria-label', tr('{n} places, zoom in', { n }));
       el.tabIndex = 0;
       const open = (e: Event) => {
         if (modeRef.current.type !== 'idle') return;

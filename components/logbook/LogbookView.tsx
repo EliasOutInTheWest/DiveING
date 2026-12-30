@@ -8,6 +8,8 @@ import { ACTIVITIES, activityOf } from '@/lib/activities';
 import { deleteEntry, fmtMinutes, loadEntries, saveEntry, stats, toCsv, type Entry, type EntryInput } from '@/lib/logbook';
 import { supabase } from '@/lib/supabase';
 import { loadCopy, saveCopy } from '@/lib/offline';
+import { locale, tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -58,13 +60,14 @@ const num = (v: string): number | null => {
 };
 
 const monthLabel = (iso: string) =>
-  new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  new Date(iso + 'T00:00:00').toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
 const dayLabel = (iso: string) =>
-  new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  new Date(iso + 'T00:00:00').toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 
 const input = 'w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900';
 
 export default function LogbookView() {
+  useLang();
   const { user, isVerified, isPlus, loading: authLoading } = useAuth();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
@@ -80,7 +83,7 @@ export default function LogbookView() {
   const uid = user?.id;
   const load = useCallback(async () => {
     const key = `logbook:${uid ?? ''}`;
-    const { data, error } = await loadEntries().catch(() => ({ data: [] as Entry[], error: 'Network error' }));
+    const { data, error } = await loadEntries().catch(() => ({ data: [] as Entry[], error: tr('Network error') }));
     if (error) {
       const copy = await loadCopy<Entry[]>(key);
       if (copy) {
@@ -155,11 +158,11 @@ export default function LogbookView() {
 
   async function submit() {
     const title = form.title.trim();
-    if (!title) return setError('Please give the entry a title.');
+    if (!title) return setError(tr('Please give the entry a title.'));
     const depth = num(form.depth_m);
     const dur = num(form.duration_min);
     const dist = num(form.distance_km);
-    if ([depth, dur, dist].some((n) => Number.isNaN(n))) return setError('Depth, time and distance must be numbers (0 or more).');
+    if ([depth, dur, dist].some((n) => Number.isNaN(n))) return setError(tr('Depth, time and distance must be numbers (0 or more).'));
     const payload: EntryInput = {
       entry_date: form.entry_date || today(),
       activity: form.activity,
@@ -182,7 +185,7 @@ export default function LogbookView() {
   }
 
   async function remove(e: Entry) {
-    if (!window.confirm(`Delete "${e.title}" from your logbook?`)) return;
+    if (!window.confirm(tr('Delete "{title}" from your logbook?', { title: e.title }))) return;
     const err = await deleteEntry(e.id);
     if (err) return window.alert(err);
     setEntries((prev) => prev.filter((x) => x.id !== e.id));
@@ -198,43 +201,43 @@ export default function LogbookView() {
     URL.revokeObjectURL(url);
   }
 
-  if (authLoading || state === 'loading') return <p className="py-16 text-center text-sm text-gray-500">Loading…</p>;
+  if (authLoading || state === 'loading') return <p className="py-16 text-center text-sm text-gray-500">{tr('Loading…')}</p>;
 
   if (!user) {
     return (
       <div className="dv-glass rounded-3xl p-6 text-center">
-        <div className="dv-title text-2xl">Your logbook</div>
-        <p className="mt-2 text-sm text-gray-600">Log in (top right) to see your logbook.</p>
+        <div className="dv-title text-2xl">{tr('Your logbook')}</div>
+        <p className="mt-2 text-sm text-gray-600">{tr('Log in (top right) to see your logbook.')}</p>
       </div>
     );
   }
 
   const canWrite = isPlus && isVerified;
   const statCards: { label: string; value: string }[] = [
-    { label: 'Entries', value: String(s.entries) },
-    { label: 'This year', value: String(s.thisYear) },
-    { label: 'Time out there', value: s.minutes ? fmtMinutes(s.minutes) : '–' },
-    ...(s.deepest !== null ? [{ label: 'Deepest', value: `${s.deepest} m` }] : []),
-    ...(s.km > 0 ? [{ label: 'Distance', value: `${s.km} km` }] : []),
-    { label: 'Places', value: String(s.places) },
+    { label: tr('Entries'), value: String(s.entries) },
+    { label: tr('This year'), value: String(s.thisYear) },
+    { label: tr('Time out there'), value: s.minutes ? fmtMinutes(s.minutes) : '–' },
+    ...(s.deepest !== null ? [{ label: tr('Deepest'), value: `${s.deepest} m` }] : []),
+    ...(s.km > 0 ? [{ label: tr('Distance'), value: `${s.km.toLocaleString(locale())} km` }] : []),
+    { label: tr('Places'), value: String(s.places) },
   ];
 
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="dv-title text-3xl">My logbook</h1>
-          <p className="mt-1 text-sm text-gray-600">Your private adventures. Only you can see this.</p>
+          <h1 className="dv-title text-3xl">{tr('My logbook')}</h1>
+          <p className="mt-1 text-sm text-gray-600">{tr('Your private adventures. Only you can see this.')}</p>
         </div>
         <div className="flex gap-2">
           {entries.length > 0 && (
             <button onClick={exportCsv} className="rounded-full border border-gray-300 bg-gray-50 px-4 py-1.5 text-sm font-semibold hover:bg-gray-200">
-              Export
+              {tr('Export')}
             </button>
           )}
           {canWrite && editing === null && (
             <button onClick={startNew} className="rounded-full bg-sky-600 px-4 py-1.5 text-sm font-bold text-white hover:bg-sky-700">
-              + New entry
+              {tr('+ New entry')}
             </button>
           )}
         </div>
@@ -242,19 +245,19 @@ export default function LogbookView() {
 
       {offlineCopy !== null && (
         <p className="mt-4 rounded-2xl bg-amber-500/15 px-4 py-3 text-sm text-amber-700">
-          No connection. This is the copy saved on this device ({new Date(offlineCopy).toLocaleString()}). Adding or changing entries needs internet.
+          {tr('No connection. This is the copy saved on this device ({x}). Adding or changing entries needs internet.', { x: new Date(offlineCopy).toLocaleString(locale()) })}
         </p>
       )}
       {state === 'error' && (
         <p className="mt-4 rounded-2xl bg-red-500/15 px-4 py-3 text-sm text-red-600">
-          Could not load the logbook right now ({loadError}). Try again in a moment.
+          {tr('Could not load the logbook right now ({loadError}). Try again in a moment.', { loadError })}
         </p>
       )}
 
       {!isPlus && (
         <div className="mt-4">
           <PlusPrompt variant="inline" />
-          {entries.length > 0 && <p className="mt-2 text-xs text-gray-500">Your old entries stay here. You can read, export and delete them, but adding new ones needs DiveING Plus.</p>}
+          {entries.length > 0 && <p className="mt-2 text-xs text-gray-500">{tr('Your old entries stay here. You can read, export and delete them, but adding new ones needs DiveING Plus.')}</p>}
         </div>
       )}
 
@@ -268,9 +271,9 @@ export default function LogbookView() {
       </div>
 
       {entries.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter by activity">
+        <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label={tr('Filter by activity')}>
           <button onClick={() => setFilter('all')} className={`rounded-full px-3 py-1 text-sm font-medium ${filter === 'all' ? 'dv-active' : 'text-gray-700 hover:text-gray-900'}`}>
-            All {entries.length}
+            {tr('All {entries}', { entries: entries.length })}
           </button>
           {ACTIVITIES.filter((a) => counts[a.value]).map((a) => (
             <button
@@ -287,14 +290,14 @@ export default function LogbookView() {
 
       {editing !== null && canWrite && (
         <section className="dv-glass dv-pop mt-4 rounded-3xl p-4 sm:p-5">
-          <h2 className="dv-title text-lg">{editing === 'new' ? 'New entry' : 'Edit entry'}</h2>
+          <h2 className="dv-title text-lg">{editing === 'new' ? tr('New entry') : tr('Edit entry')}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="text-xs font-medium text-gray-700">
-              Date
+              {tr('Date')}
               <input type="date" max={today()} value={form.entry_date} onChange={(e) => setForm({ ...form, entry_date: e.target.value })} className={`mt-1 ${input}`} />
             </label>
             <label className="text-xs font-medium text-gray-700">
-              Activity
+              {tr('Activity')}
               <select value={form.activity} onChange={(e) => setForm({ ...form, activity: e.target.value })} className={`mt-1 ${input}`}>
                 {ACTIVITIES.map((a) => (
                   <option key={a.value} value={a.value}>
@@ -304,15 +307,15 @@ export default function LogbookView() {
               </select>
             </label>
             <label className="text-xs font-medium text-gray-700 sm:col-span-2">
-              Title
-              <input maxLength={80} placeholder="e.g. Morning dive at the reef" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className={`mt-1 ${input}`} />
+              {tr('Title')}
+              <input maxLength={80} placeholder={tr('e.g. Morning dive at the reef')} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className={`mt-1 ${input}`} />
             </label>
             <div className="relative text-xs font-medium text-gray-700 sm:col-span-2">
               <label>
-                Place
+                {tr('Place')}
                 <input
                   maxLength={120}
-                  placeholder="Type to find a spot, or write any place"
+                  placeholder={tr('Type to find a spot, or write any place')}
                   value={form.place}
                   onChange={(e) => setForm({ ...form, place: e.target.value, spot_id: null })}
                   className={`mt-1 ${input}`}
@@ -336,36 +339,36 @@ export default function LogbookView() {
                   ))}
                 </ul>
               )}
-              {form.spot_id && <span className="mt-1 block text-[11px] text-emerald-600">Linked to a spot on the map ✓</span>}
+              {form.spot_id && <span className="mt-1 block text-[11px] text-emerald-600">{tr('Linked to a spot on the map ✓')}</span>}
             </div>
             <label className="text-xs font-medium text-gray-700">
-              Depth (m)
-              <input inputMode="decimal" placeholder="optional" value={form.depth_m} onChange={(e) => setForm({ ...form, depth_m: e.target.value })} className={`mt-1 ${input}`} />
+              {tr('Depth (m)')}
+              <input inputMode="decimal" placeholder={tr('optional')} value={form.depth_m} onChange={(e) => setForm({ ...form, depth_m: e.target.value })} className={`mt-1 ${input}`} />
             </label>
             <label className="text-xs font-medium text-gray-700">
-              Time (minutes)
-              <input inputMode="numeric" placeholder="optional" value={form.duration_min} onChange={(e) => setForm({ ...form, duration_min: e.target.value })} className={`mt-1 ${input}`} />
+              {tr('Time (minutes)')}
+              <input inputMode="numeric" placeholder={tr('optional')} value={form.duration_min} onChange={(e) => setForm({ ...form, duration_min: e.target.value })} className={`mt-1 ${input}`} />
             </label>
             <label className="text-xs font-medium text-gray-700">
-              Distance (km)
-              <input inputMode="decimal" placeholder="optional" value={form.distance_km} onChange={(e) => setForm({ ...form, distance_km: e.target.value })} className={`mt-1 ${input}`} />
+              {tr('Distance (km)')}
+              <input inputMode="decimal" placeholder={tr('optional')} value={form.distance_km} onChange={(e) => setForm({ ...form, distance_km: e.target.value })} className={`mt-1 ${input}`} />
             </label>
             <label className="text-xs font-medium text-gray-700">
-              Buddy / group
-              <input maxLength={80} placeholder="optional" value={form.buddy} onChange={(e) => setForm({ ...form, buddy: e.target.value })} className={`mt-1 ${input}`} />
+              {tr('Buddy / group')}
+              <input maxLength={80} placeholder={tr('optional')} value={form.buddy} onChange={(e) => setForm({ ...form, buddy: e.target.value })} className={`mt-1 ${input}`} />
             </label>
             <label className="text-xs font-medium text-gray-700 sm:col-span-2">
-              Notes
-              <textarea rows={4} maxLength={2000} placeholder="Conditions, what you saw, how it felt…" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={`mt-1 ${input}`} />
+              {tr('Notes')}
+              <textarea rows={4} maxLength={2000} placeholder={tr('Conditions, what you saw, how it felt…')} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={`mt-1 ${input}`} />
             </label>
           </div>
           {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
           <div className="mt-4 flex gap-2">
             <button onClick={submit} disabled={saving} className="rounded-full bg-sky-600 px-5 py-2 text-sm font-bold text-white hover:bg-sky-700 disabled:opacity-60">
-              {saving ? 'Saving…' : 'Save entry'}
+              {saving ? tr('Saving…') : tr('Save entry')}
             </button>
             <button onClick={() => setEditing(null)} disabled={saving} className="rounded-full border border-gray-300 px-5 py-2 text-sm hover:bg-white/10">
-              Cancel
+              {tr('Cancel')}
             </button>
           </div>
         </section>
@@ -375,11 +378,11 @@ export default function LogbookView() {
         <div className="dv-glass mt-4 rounded-3xl p-8 text-center">
           <div className="flex justify-center"><Glyph name="contour" size={48} width={1.6} /></div>
           <p className="mt-2 text-sm text-gray-600">
-            {canWrite ? 'Your logbook is empty. Write down your first adventure.' : 'Your logbook is empty.'}
+            {canWrite ? tr('Your logbook is empty. Write down your first adventure.') : tr('Your logbook is empty.')}
           </p>
           {canWrite && (
             <button onClick={startNew} className="mt-3 rounded-full bg-sky-600 px-5 py-2 text-sm font-bold text-white hover:bg-sky-700">
-              + New entry
+              {tr('+ New entry')}
             </button>
           )}
         </div>
@@ -394,7 +397,7 @@ export default function LogbookView() {
               const chips = [
                 e.depth_m !== null ? ['down', `${e.depth_m} m`] : null,
                 e.duration_min !== null ? ['clock', fmtMinutes(e.duration_min)] : null,
-                e.distance_km !== null ? ['distance', `${e.distance_km} km`] : null,
+                e.distance_km !== null ? ['distance', `${Number(e.distance_km).toLocaleString(locale())} km`] : null,
                 e.buddy ? ['people', e.buddy] : null,
               ].filter(Boolean) as [string, string][];
               return (
@@ -426,11 +429,11 @@ export default function LogbookView() {
                       <div className="mt-2 flex gap-3 text-xs">
                         {canWrite && (
                           <button onClick={() => startEdit(e)} className="font-semibold text-sky-700 hover:underline">
-                            Edit
+                            {tr('Edit')}
                           </button>
                         )}
                         <button onClick={() => remove(e)} className="font-semibold text-red-600 hover:underline">
-                          Delete
+                          {tr('Delete')}
                         </button>
                       </div>
                     </div>

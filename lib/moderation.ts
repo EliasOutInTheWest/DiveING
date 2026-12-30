@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { PHOTO_BUCKET, removeMediaFiles, thumbPath, type MediaRef } from '@/lib/photos';
+import { liveMap, locale, tr, trn } from '@/lib/i18n';
 
 // What admins do with posts that wait (needs database/25-approval-guests-review-likes.sql)
 
@@ -60,9 +61,9 @@ const isGuestFile = (path: string | null | undefined): path is string => !!path 
 async function copyPhoto(fromBucket: string, from: string, to: string) {
   for (const [a, b] of [[from, to], [thumbPath(from), thumbPath(to)]]) {
     const file = await supabase.storage.from(fromBucket).download(a);
-    if (file.error || !file.data) throw new Error(`The picture could not be read: ${file.error?.message ?? 'empty'}`);
+    if (file.error || !file.data) throw new Error(tr('The picture could not be read: {message}', { message: file.error?.message ?? 'empty' }));
     const up = await supabase.storage.from(PHOTO_BUCKET).upload(b, file.data, { contentType: file.data.type || (b.endsWith('.webp') ? 'image/webp' : 'image/jpeg'), cacheControl: '31536000' });
-    if (up.error && !/exists|duplicate/i.test(up.error.message)) throw new Error(`The picture could not be published: ${up.error.message}`);
+    if (up.error && !/exists|duplicate/i.test(up.error.message)) throw new Error(tr('The picture could not be published: {message}', { message: up.error.message }));
   }
 }
 
@@ -115,7 +116,7 @@ export async function connectGuestPost(p: GuestPost, username: string) {
   if (p.kind === 'media' && isGuestFile(p.storage_path)) {
     // the file moves into the folder of the account, so its owner can delete it later
     const { data } = await supabase.from('profiles').select('id').ilike('username', username.trim().replace(/[\\%_]/g, '\\$&')).maybeSingle();
-    if (!data) throw new Error('There is no account with this username.');
+    if (!data) throw new Error(tr('There is no account with this username.'));
     path = `${(data as { id: string }).id}/${p.storage_path.slice('guest/'.length)}`;
     await copyPhoto(from, p.storage_path, path);
   }
@@ -129,13 +130,13 @@ export async function dismissConnect(p: GuestPost) {
   fail(error);
 }
 
-export const KIND_LABEL: Record<QueueKind, string> = { review: 'Review', spot: 'New spot', media: 'Photo or video' };
+export const KIND_LABEL: Record<QueueKind, string> = liveMap({ review: 'Review', spot: 'New spot', media: 'Photo or video' });
 
 export function ago(iso: string): string {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
-  if (min < 60 * 24) return `${Math.round(min / 60)} h ago`;
+  if (min < 1) return tr('just now');
+  if (min < 60) return tr('{min} min ago', { min });
+  if (min < 60 * 24) return tr('{h} h ago', { h: Math.round(min / 60) });
   const days = Math.round(min / 1440);
-  return days < 14 ? `${days} day${days === 1 ? '' : 's'} ago` : new Date(iso).toLocaleDateString();
+  return days < 14 ? trn('{n} day ago', '{n} days ago', days) : new Date(iso).toLocaleDateString(locale());
 }

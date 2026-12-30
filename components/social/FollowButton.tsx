@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/components/AuthProvider';
+import { tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 type Props = {
   targetId: string;
@@ -12,6 +14,7 @@ type Props = {
 };
 
 export default function FollowButton({ targetId, following, onChange, small }: Props) {
+  useLang();
   const { user, isVerified, loading } = useAuth();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -21,11 +24,11 @@ export default function FollowButton({ targetId, following, onChange, small }: P
   async function toggle() {
     setMsg('');
     if (!user) {
-      setMsg('Log in to follow people.');
+      setMsg(tr('Log in to follow people.'));
       return;
     }
     if (!isVerified) {
-      setMsg('Confirm your email first.');
+      setMsg(tr('Confirm your email first.'));
       return;
     }
     setBusy(true);
@@ -38,7 +41,7 @@ export default function FollowButton({ targetId, following, onChange, small }: P
     // 23505 = already following: fine
     if (res.error && res.error.code !== '23505') {
       onChange(!next);
-      setMsg('Could not save. Please try again.');
+      setMsg(tr('Could not save. Please try again.'));
     }
   }
 
@@ -56,7 +59,7 @@ export default function FollowButton({ targetId, following, onChange, small }: P
             : 'bg-sky-600 text-white hover:bg-sky-700'
         }`}
       >
-        {following ? 'Following' : 'Follow'}
+        {following ? tr('Following') : tr('Follow')}
       </button>
       {msg && (
         <span role="status" className="text-xs text-amber-700">

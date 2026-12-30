@@ -1,5 +1,6 @@
 import type { School, Spot } from '@/lib/types';
 import { matchesActivities } from '@/lib/activities';
+import { live } from '@/lib/i18n';
 
 export type Filters = {
   levels: string[]; // 'beginner' | 'intermediate' | 'advanced' | 'unknown' (empty = all)
@@ -19,14 +20,14 @@ export const DEFAULT_FILTERS: Filters = {
   providerTypes: [],
 };
 
-export const DEPTH_OPTIONS: { value: string; label: string; min: number | null; max: number | null }[] = [
+export const DEPTH_OPTIONS: { value: string; label: string; min: number | null; max: number | null }[] = live([
   { value: 'any', label: 'Any depth', min: null, max: null },
   { value: '0-12', label: 'Shallow: up to 12 m', min: 0, max: 12 },
   { value: '0-18', label: 'Up to 18 m (Open Water limit)', min: 0, max: 18 },
   { value: '0-30', label: 'Up to 30 m (Advanced limit)', min: 0, max: 30 },
   { value: '0-40', label: 'Up to 40 m (recreational limit)', min: 0, max: 40 },
   { value: '30+', label: '30 m and deeper', min: 30, max: null },
-];
+], 'label');
 
 export function activeFilterCount(f: Filters): number {
   return (

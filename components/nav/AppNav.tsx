@@ -5,7 +5,10 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import Glyph from '@/components/Glyph';
+import { withoutLang } from '@/lib/i18n/config';
 import '@/components/theme/theme.css';
+import { tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // on the server there is nothing to measure
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -85,7 +88,8 @@ function useMe(): Me | undefined {
 }
 
 export default function AppNav() {
-  const path = usePathname() ?? '/';
+  useLang();
+  const path = withoutLang(usePathname() ?? '/');
   const me = useMe();
   const user = me ?? null;
   const username = me?.username ?? null;
@@ -96,21 +100,21 @@ export default function AppNav() {
     : path.startsWith('/settings');
 
   const items: { key: string; href: string; label: string; active: boolean; node: ReactNode }[] = [
-    { key: 'home', href: '/', label: 'Home', active: path === '/', node: ICONS.home },
-    { key: 'map', href: '/map', label: 'Map', active: path.startsWith('/map'), node: ICONS.map },
-    { key: 'feed', href: '/feed', label: 'Feed', active: path.startsWith('/feed'), node: ICONS.feed },
+    { key: 'home', href: '/', label: tr('Home'), active: path === '/', node: ICONS.home },
+    { key: 'map', href: '/map', label: tr('Map'), active: path.startsWith('/map'), node: ICONS.map },
+    { key: 'feed', href: '/feed', label: tr('Feed'), active: path.startsWith('/feed'), node: ICONS.feed },
     {
       key: 'people',
       href: '/people',
-      label: 'People',
+      label: tr('People'),
       active: path.startsWith('/people') || (path.startsWith('/u/') && !onMe),
       node: ICONS.people,
     },
-    { key: 'chat', href: '/chat', label: 'Chat', active: path.startsWith('/chat'), node: ICONS.chat },
+    { key: 'chat', href: '/chat', label: tr('Chat'), active: path.startsWith('/chat'), node: ICONS.chat },
     {
       key: 'me',
       href: meHref,
-      label: user ? 'Me' : 'Log in',
+      label: user ? tr('Me') : tr('Log in'),
       active: onMe,
       node: (
         <span className="dv-dock-me" aria-hidden="true">
@@ -124,7 +128,7 @@ export default function AppNav() {
   const nav = useRef<HTMLElement>(null);
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
   const activeKey = items.find((i) => i.active)?.key ?? '';
-  const meLabel = user ? 'Me' : 'Log in';
+  const meLabel = user ? tr('Me') : tr('Log in');
   useBrowserLayoutEffect(() => {
     const el = nav.current;
     if (!el) return;
@@ -139,7 +143,7 @@ export default function AppNav() {
   }, [activeKey, meLabel]);
 
   return (
-    <nav ref={nav} className="dv dv-dock" aria-label="Main navigation" data-pill={!!pill}>
+    <nav ref={nav} className="dv dv-dock" aria-label={tr('Main navigation')} data-pill={!!pill}>
       <i className="dv-dock-pill" aria-hidden="true" style={pill ? { transform: `translate3d(${pill.x}px,0,0)`, width: pill.w } : undefined} />
       {items.map((it) => (
         <Link key={it.key} href={it.href} aria-current={it.active ? 'page' : undefined} className={`dv-dock-item ${it.active ? 'dv-dock-on' : ''}`}>

@@ -11,6 +11,8 @@ import { useAuth } from '@/components/AuthProvider';
 import { clearDraft, loadDraft, saveDraft } from '@/lib/drafts';
 import { postAsGuest } from '@/lib/guest';
 import PostAs from '@/components/guest/PostAs';
+import { lower, tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 type Props = {
   kind: Kind;
@@ -34,6 +36,7 @@ function draftFor(kind: Kind, at: LngLat) {
 }
 
 export default function CreatePanel({ kind, at, isAdmin, postsWait = false, defaultActivity, start, onCancel, onCreated }: Props) {
+  useLang();
   const { user, isVerified } = useAuth();
   const [form, setForm] = useState<Record<string, string>>(() => ({
     activity: defaultActivity,
@@ -102,7 +105,7 @@ export default function CreatePanel({ kind, at, isAdmin, postsWait = false, defa
 
     if (err || !data) {
       console.error('create error:', err?.message);
-      setError(`Could not create it. ${err?.message ?? ''}`);
+      setError(tr('Could not create it. {message}', { message: err?.message ?? '' }));
       return;
     }
     clearDraft(SPOT_DRAFT);
@@ -119,16 +122,16 @@ export default function CreatePanel({ kind, at, isAdmin, postsWait = false, defa
             style={{ backgroundColor: kind === 'spot' ? activity.color : '#ea580c' }}
           >
             {kind === 'spot'
-              ? `New ${activity.spot.toLowerCase()}`
-              : `New ${providerName(form.activity, form.provider_type).toLowerCase()}`}
+              ? tr('New {spot}', { spot: lower(activity.spot) })
+              : tr('New {spot}', { spot: lower(providerName(form.activity, form.provider_type)) })}
           </span>
           <p className="mt-2 text-xs text-gray-500">
-            Location: {at[1].toFixed(5)}, {at[0].toFixed(5)}. Click the map again to move the pin.
+            {tr('Location: {at}, {at2}. Click the map again to move the pin.', { at: at[1].toFixed(5), at2: at[0].toFixed(5) })}
           </p>
         </div>
         <button
           onClick={onCancel}
-          aria-label="Cancel"
+          aria-label={tr('Cancel')}
           className="rounded px-2 text-2xl leading-none text-gray-500 hover:bg-gray-100"
         >
           ×
@@ -176,7 +179,7 @@ export default function CreatePanel({ kind, at, isAdmin, postsWait = false, defa
 
         {kind === 'spot' && !isAdmin && (
           <p className="text-xs text-gray-500">
-            {postsWait || !user ? 'An admin checks new spots before everyone can see them.' : 'New spots are shown as community-added until an admin has checked them.'}
+            {postsWait || !user ? tr('An admin checks new spots before everyone can see them.') : tr('New spots are shown as community-added until an admin has checked them.')}
           </p>
         )}
         {error && <p className="text-sm text-red-600">{error}</p>}
@@ -186,7 +189,7 @@ export default function CreatePanel({ kind, at, isAdmin, postsWait = false, defa
             disabled={saving}
             className="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
           >
-            {saving ? 'Saving…' : postsWait || !user ? 'Send' : 'Create'}
+            {saving ? tr('Saving…') : postsWait || !user ? tr('Send') : tr('Create')}
           </button>
           <button
             onClick={() => {
@@ -196,17 +199,16 @@ export default function CreatePanel({ kind, at, isAdmin, postsWait = false, defa
             disabled={saving}
             className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
           >
-            Cancel
+            {tr('Cancel')}
           </button>
         </div>
       </div>
       {asking && (
         <PostAs
           kind="spot"
-          what="spot"
-          title={form.name?.trim() || 'New spot'}
+          title={form.name?.trim() || tr('New spot')}
           returnTo="/map?draft=spot"
-          savedNote="Your spot is saved in this browser until you come back."
+          savedNote={tr('Your spot is saved in this browser until you come back.')}
           onGuest={(name) => postAsGuest('spot', name, guestFields.current)}
           onAccount={create}
           onClose={() => setAsking(false)}

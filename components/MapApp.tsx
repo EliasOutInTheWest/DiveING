@@ -23,7 +23,7 @@ import MapSettings, { type MapSettingsValue, type Overlay } from '@/components/m
 import dynamic from 'next/dynamic';
 import SidePanel from '@/components/SidePanel';
 import PeekCard from '@/components/map/PeekCard';
-import PlacePanel, { placeTitle } from '@/components/map/PlacePanel';
+import PlacePanel, { placeTitle, surfaceName } from '@/components/map/PlacePanel';
 import type { Place } from '@/lib/osmPlaces';
 import type { PlacesState } from '@/lib/placesLayer';
 const CreatePanel = dynamic(() => import('@/components/CreatePanel'), { ssr: false });
@@ -37,9 +37,12 @@ import { DEPTH_LEGEND_GRADIENT, DEPTH_STOPS } from '@/lib/depth';
 import ActivityChips from '@/components/ActivityChips';
 import { ACTIVITY_VALUES, activityOf, isWaterSport } from '@/lib/activities';
 import { loadDraft } from '@/lib/drafts';
+import { lower, tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // The provider makes "who is logged in" available to everything inside
 export default function MapApp() {
+  useLang();
   return (
     <AuthProvider>
       <DirtyProvider>
@@ -50,6 +53,7 @@ export default function MapApp() {
 }
 
 function MapView() {
+  useLang();
   const { user, isAdmin, isVerified, schoolIds, activities, setActivities, approval, guestPosts, postsWait, pendingCount, loading: authLoading } = useAuth();
   const { isDirty } = useDirty();
   const [spots, setSpots] = useState<Spot[]>([]);
@@ -407,7 +411,7 @@ function MapView() {
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
-        alert(j.error ?? 'Could not move it.');
+        alert(j.error ? tr(j.error) : tr('Could not move it.'));
         return false;
       }
       const upd = <T extends { id: string }>(arr: T[]) => arr.map((x) => (x.id === id ? { ...x, lat: j.lat ?? lat, lng: j.lng ?? lng } : x));
@@ -416,7 +420,7 @@ function MapView() {
       setMoving(null);
       return true;
     } catch {
-      alert('Could not move it. Please check your connection.');
+      alert(tr('Could not move it. Please check your connection.'));
       return false;
     }
   }
@@ -441,14 +445,14 @@ function MapView() {
   const handleBackgroundClick = useCallback(() => {
     setPlace(null);
     if (!selected) return;
-    if (isDirty() && !window.confirm('You have unsaved changes. Close this panel anyway?')) return;
+    if (isDirty() && !window.confirm(tr('You have unsaved changes. Close this panel anyway?'))) return;
     setSelected(null);
   }, [selected, isDirty]);
 
   // a court, pool ... from OpenStreetMap
   const handlePlace = useCallback(
     (p: Place) => {
-      if (isDirty() && !window.confirm('You have unsaved changes. Close this panel anyway?')) return;
+      if (isDirty() && !window.confirm(tr('You have unsaved changes. Close this panel anyway?'))) return;
       setSelected(null);
       setPlace(p);
     },
@@ -461,9 +465,9 @@ function MapView() {
     const t = p.t;
     const facts = [
       t.text,
-      p.c > 1 ? `${p.c} ${/field$/i.test(activityOf(p.a).spot) ? 'fields' : 'courts'}.` : null,
-      t.surface ? `Surface: ${t.surface.replace(/_/g, ' ')}.` : null,
-      t.lit && t.lit !== 'no' ? 'Lights at night.' : null,
+      p.c > 1 ? `${p.c} ${lower(activityOf(p.a).spots)}.` : null,
+      t.surface ? tr('Surface: {surface}.', { surface: lower(surfaceName(t.surface)) }) : null,
+      t.lit && t.lit !== 'no' ? tr('Lights at night.') : null,
     ].filter(Boolean);
     setPrefill({ activity: p.a, provider_type: 'school', name: placeTitle(p), description: facts.join(' ') });
     setPlace(null);
@@ -487,10 +491,10 @@ function MapView() {
       canEdit = true;
     } else if (selected.kind === 'spot') {
       canEdit = isVerified;
-      hint = user ? 'Please confirm your email to edit spots.' : 'Log in to edit this spot.';
+      hint = user ? tr('Please confirm your email to edit spots.') : tr('Log in to edit this spot.');
     } else {
       canEdit = schoolIds.includes(selected.id);
-      hint = 'Only staff of this school (and admins) can edit this page.';
+      hint = tr('Only staff of this school (and admins) can edit this page.');
     }
   }
 
@@ -528,8 +532,8 @@ function MapView() {
 
       {moving && (
         <div className="absolute left-1/2 top-[4.25rem] z-[12] flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-lg">
-          <span>Drag the pin to the new place. It saves when you let go.</span>
-          <button onClick={() => setMoving(null)} className="rounded-full bg-white/25 px-3 py-1">Cancel</button>
+          <span>{tr('Drag the pin to the new place. It saves when you let go.')}</span>
+          <button onClick={() => setMoving(null)} className="rounded-full bg-white/25 px-3 py-1">{tr('Cancel')}</button>
         </div>
       )}
 
@@ -544,7 +548,7 @@ function MapView() {
                 className="dv-tool bg-sky-600 text-white hover:bg-sky-700"
               >
                 <Glyph name="plus" size={17} width={2.8} />
-                Add spot
+                {tr('Add spot')}
               </button>
             )}
             {isAdmin && (
@@ -553,18 +557,18 @@ function MapView() {
                 className="dv-tool bg-orange-500 text-white hover:bg-orange-600"
               >
                 <Glyph name="plus" size={17} width={2.8} />
-                <span className="sm:hidden">Shop</span>
-                <span className="hidden sm:inline">Add school, rental or shop</span>
+                <span className="sm:hidden">{tr('Shop')}</span>
+                <span className="hidden sm:inline">{tr('Add school, rental or shop')}</span>
               </button>
             )}
-            {!canAddSpot && <span className="whitespace-nowrap px-1 text-gray-600">Log in to add spots</span>}
+            {!canAddSpot && <span className="whitespace-nowrap px-1 text-gray-600">{tr('Log in to add spots')}</span>}
             <button
               onClick={() => setFiltersOpen((v) => !v)}
               aria-expanded={filtersOpen}
               className={`dv-tool ${filterCount > 0 || filtersOpen ? 'bg-sky-100 text-sky-800' : 'bg-gray-100 hover:bg-gray-200'}`}
             >
               <Glyph name="filter" size={17} width={2.4} />
-              Filters{filterCount > 0 ? ` (${filterCount})` : ''}
+              {tr('Filters{x}', { x: filterCount > 0 ? ` (${filterCount})` : '' })}
             </button>
           </>
         )}
@@ -572,19 +576,21 @@ function MapView() {
           <>
             <span className="pl-3">
               {mode.at
-                ? 'Click the map to move the pin'
-                : `Click on the map to place the new ${mode.kind === 'spot' ? 'spot' : 'school, rental or shop'}`}
+                ? tr('Click the map to move the pin')
+                : mode.kind === 'spot'
+                  ? tr('Click on the map to place the new spot')
+                  : tr('Click on the map to place the new school, rental or shop')}
             </span>
             <button
               onClick={() => setMode({ type: 'idle' })}
               className="dv-tool bg-gray-100 hover:bg-gray-200"
             >
-              Cancel
+              {tr('Cancel')}
             </button>
           </>
         )}
         {mode.type === 'route' && (
-          <span className="px-3 py-1">Drawing a boat route: click along the water to add points</span>
+          <span className="px-3 py-1">{tr('Drawing a boat route: click along the water to add points')}</span>
         )}
         {mode.type === 'idle' && filtersOpen && (
           <FilterPanel
@@ -610,10 +616,10 @@ function MapView() {
         <div role="status" className="absolute left-1/2 top-[9.4rem] z-[8] w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 sm:top-[6.9rem]">
           {placesState === 'zoom' ? (
             <button type="button" onClick={() => window.dispatchEvent(new Event('dv-closer'))} className="dv-hint dv-hint-btn">
-              Zoom in to see more places
+              {tr('Zoom in to see more places')}
             </button>
           ) : (
-            <span className="dv-hint">{placesState === 'loading' ? 'Looking for places…' : 'Some places could not be loaded. Move the map to try again.'}</span>
+            <span className="dv-hint">{placesState === 'loading' ? tr('Looking for places…') : tr('Some places could not be loaded. Move the map to try again.')}</span>
           )}
         </div>
       )}
@@ -622,7 +628,7 @@ function MapView() {
       <div className="absolute bottom-24 right-2.5 z-10 flex flex-col items-end gap-2 sm:bottom-10">
         {depthMap && showDepthFilter && (
           <div className="w-56 rounded bg-white/95 p-2 text-[11px] leading-snug text-gray-700 shadow">
-            <div className="mb-1 font-medium text-gray-900">Depth (m)</div>
+            <div className="mb-1 font-medium text-gray-900">{tr('Depth (m)')}</div>
             <div className="h-2.5 rounded" style={{ background: DEPTH_LEGEND_GRADIENT }} />
             <div className="mt-0.5 flex justify-between">
               {DEPTH_STOPS.map((s, i) => (
@@ -633,10 +639,9 @@ function MapView() {
               ))}
             </div>
             <p className="mt-1.5 text-gray-600">
-              Rough overview from coarse global data (about 450 m resolution). Not for dive
-              planning or navigation.
+              {tr('Rough overview from coarse global data (about 450 m resolution). Not for dive planning or navigation.')}
             </p>
-            <p className="text-gray-400">Data: GEBCO / ETOPO1 via Mapzen Terrain Tiles.</p>
+            <p className="text-gray-400">{tr('Data: GEBCO / ETOPO1 via Mapzen Terrain Tiles.')}</p>
           </div>
         )}
         <MapSettings

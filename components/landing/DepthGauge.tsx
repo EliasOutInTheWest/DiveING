@@ -1,10 +1,13 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useLang } from '@/components/i18n/LangProvider';
+import { locale } from '@/lib/i18n';
 
 // A pill on the right edge: metres above the waterline (the mountains) and below it (the reef).
 // It reads where the waterline of the start page is and updates while you scroll.
 export default function DepthGauge() {
+  useLang();
   const pill = useRef<HTMLDivElement>(null);
   const value = useRef<HTMLSpanElement>(null);
   const arrow = useRef<HTMLSpanElement>(null);
@@ -26,7 +29,7 @@ export default function DepthGauge() {
         fill.current.style.transform = `scaleY(${(0.5 + Math.min(1, m / 38) * 0.5).toFixed(3)})`;
       } else {
         const m = Math.min(1240, Math.round(-d * 2.75));
-        text = `${m.toLocaleString('en-US')} m`;
+        text = `${m.toLocaleString(locale() ?? 'en-US')} m`;
         arrow.current.textContent = '▲';
         fill.current.style.transform = `scaleY(${(0.5 - Math.min(1, m / 1240) * 0.5).toFixed(3)})`;
       }

@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useInView } from '@/components/landing/hooks';
+import { useLang } from '@/components/i18n/LangProvider';
+import { locale } from '@/lib/i18n';
 
 // Number that counts up once it is on screen
 export default function CountUp({ value, duration = 1600 }: { value: number; duration?: number }) {
+  useLang();
   const [ref, seen] = useInView<HTMLSpanElement>(0.4);
   const [shown, setShown] = useState(0);
 
@@ -28,7 +31,7 @@ export default function CountUp({ value, duration = 1600 }: { value: number; dur
 
   return (
     <span ref={ref} aria-label={String(value)}>
-      {shown.toLocaleString('en-US')}
+      {shown.toLocaleString(locale() ?? 'en-US')}
     </span>
   );
 }

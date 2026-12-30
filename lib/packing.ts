@@ -1,3 +1,5 @@
+import { live } from '@/lib/i18n';
+
 // What to take along, for the packing list on the start page. One list per sport of lib/activities.ts.
 // Diving has two lists (wetsuit and drysuit), they are in components/landing/GearTools.tsx together with the weights.
 
@@ -6,7 +8,7 @@ export type Packing = {
   tips: string[]; // good to know before you go
 };
 
-export const PACKING: Record<string, Packing> = {
+export const PACKING: Record<string, Packing> = live({
   snorkeling: {
     items: ['Mask and snorkel', 'Fins', 'Wetsuit, rash guard or snorkel vest', 'Bright cap or surface buoy so boats see you', 'Water shoes', 'Defog', 'Towel, water and sun protection'],
     tips: ['Check wind, waves, tide and current at the spot first.', 'Go with a buddy and stay close to shore.', 'Look, but leave corals and animals alone.'],
@@ -99,4 +101,4 @@ export const PACKING: Record<string, Packing> = {
     items: ['Skates, sharpened', 'Thin warm socks', 'Gloves, also against cuts', 'Helmet for beginners and children', 'Warm layers', 'Blade guards and a cloth to dry them', 'Coin or lock for the locker'],
     tips: ['Check the hours for public skating.', 'Only go on a lake when the local authority says the ice is safe.', 'Bend your knees and fall to the side.'],
   },
-};
+}, 'items', 'tips');

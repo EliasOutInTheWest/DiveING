@@ -8,6 +8,10 @@ import { CERT_AGENCIES, CERT_LEVELS, certLabel } from '@/lib/certs';
 import { countryName } from '@/lib/countries';
 import { mediaThumbUrl } from '@/lib/photos';
 import ActivityChips from '@/components/ActivityChips';
+import { locale, tr } from '@/lib/i18n';
+import { trx } from '@/lib/i18n/rich';
+import { useLang } from '@/components/i18n/LangProvider';
+import { levelName } from '@/lib/fields';
 
 const USERNAME_RE = /^[A-Za-z0-9_-]{3,30}$/;
 const inputClass = 'w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900';
@@ -49,6 +53,7 @@ type Props = {
 };
 
 export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, onLikesChanged }: Props) {
+  useLang();
   const { user, isAdmin, refresh, activities, setActivities } = useAuth();
   const uid = user?.id;
   const email = user?.email;
@@ -162,20 +167,20 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
 
     const name = username.trim();
     if (!USERNAME_RE.test(name)) {
-      setError('Username: 3-30 characters, letters, numbers, _ or - only.');
+      setError(tr('Username: 3-30 characters, letters, numbers, _ or - only.'));
       return;
     }
     let dives: number | null = null;
     if (diveCount.trim() !== '') {
       const n = Number(diveCount);
       if (!Number.isInteger(n) || n < 0 || n > 100000) {
-        setError('Number of dives must be a whole number.');
+        setError(tr('Number of dives must be a whole number.'));
         return;
       }
       dives = n;
     }
     if (bio.length > 300) {
-      setError('The short bio can have at most 300 characters.');
+      setError(tr('The short bio can have at most 300 characters.'));
       return;
     }
 
@@ -185,7 +190,7 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
       const { data: free } = await supabase.rpc('username_available', { wanted_name: name });
       if (free === false) {
         setSaving(false);
-        setError('This username is already taken.');
+        setError(tr('This username is already taken.'));
         return;
       }
     }
@@ -202,7 +207,7 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
       .eq('id', uid);
     if (pErr) {
       setSaving(false);
-      setError(pErr.code === '23505' ? 'This username is already taken.' : pErr.message);
+      setError(pErr.code === '23505' ? tr('This username is already taken.') : tr(pErr.message));
       return;
     }
 
@@ -214,14 +219,14 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
     });
     setSaving(false);
     if (privErr) {
-      setError(privErr.message);
+      setError(tr(privErr.message));
       return;
     }
 
     setSavedName(name);
     setSavedLevel(certLevel);
     setSavedAgency(certAgency);
-    setInfo('Saved.');
+    setInfo(tr('Saved.'));
     await refresh();
   }
 
@@ -231,23 +236,23 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
         <div className="flex items-start justify-between gap-3 border-b border-gray-200 p-4">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-semibold">
-              {savedName || 'My profile'}
+              {savedName || tr('My profile')}
               {isAdmin && (
-                <span className="rounded bg-sky-100 px-1.5 py-0.5 text-xs font-medium text-sky-800">Admin</span>
+                <span className="rounded bg-sky-100 px-1.5 py-0.5 text-xs font-medium text-sky-800">{tr('Admin')}</span>
               )}
             </h2>
             <p className="text-sm text-gray-600">
-              {savedLevel ? certLabel(savedLevel) : 'No certification set'}
+              {savedLevel ? certLabel(savedLevel) : tr('No certification set')}
               {savedAgency ? ` · ${savedAgency}` : ''}
             </p>
             <p className="text-xs text-gray-500">
               {email}
-              {memberSince ? ` · member since ${new Date(memberSince).toLocaleDateString()}` : ''}
+              {memberSince ? tr(' · member since {x}', { x: new Date(memberSince).toLocaleDateString(locale()) }) : ''}
             </p>
           </div>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={tr('Close')}
             className="rounded px-2 text-2xl leading-none text-gray-500 hover:bg-gray-100"
           >
             ×
@@ -255,48 +260,47 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
         </div>
 
         {loading ? (
-          <p className="p-4 text-sm text-gray-500">Loading…</p>
+          <p className="p-4 text-sm text-gray-500">{tr('Loading…')}</p>
         ) : (
           <div className="space-y-5 p-4">
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded bg-gray-50 p-3">
                 <div className="text-xl font-semibold">{photoCount}</div>
-                <div className="text-xs text-gray-500">Posts</div>
+                <div className="text-xs text-gray-500">{tr('Posts')}</div>
               </div>
               <div className="rounded bg-gray-50 p-3">
                 <div className="text-xl font-semibold">{spotCount}</div>
-                <div className="text-xs text-gray-500">Spots added</div>
+                <div className="text-xs text-gray-500">{tr('Spots added')}</div>
               </div>
               <div className="rounded bg-gray-50 p-3">
                 <div className="text-xl font-semibold">{diveCount.trim() === '' ? '—' : diveCount}</div>
-                <div className="text-xs text-gray-500">Dives (self-reported)</div>
+                <div className="text-xs text-gray-500">{tr('Dives (self-reported)')}</div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <h3 className="text-[13px] font-semibold text-gray-700">My activities</h3>
+              <h3 className="text-[13px] font-semibold text-gray-700">{tr('My activities')}</h3>
               <ActivityChips full value={activities} onChange={setActivities} />
               <p className="text-xs text-gray-500">
-                The map and the feed only show these activities. Choose none (or &quot;All&quot;) to see
-                everything. Saved automatically.
+                {tr('The map and the feed only show these activities. Choose none (or "All") to see everything. Saved automatically.')}
               </p>
             </div>
 
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[13px] font-semibold text-gray-700">Favourites</h3>
+                <h3 className="text-[13px] font-semibold text-gray-700">{tr('Favourites')}</h3>
                 {likedSpots.length > 0 && (
                   <button onClick={onShowFavourites} className="text-xs font-medium text-sky-700 hover:underline">
-                    Show favourites on the map
+                    {tr('Show favourites on the map')}
                   </button>
                 )}
               </div>
 
               <div>
-                <div className="text-sm font-medium">♥ Liked spots ({likedSpots.length})</div>
+                <div className="text-sm font-medium">{tr('♥ Liked spots ({likedSpots})', { likedSpots: likedSpots.length })}</div>
                 {likedSpots.length === 0 ? (
                   <p className="mt-1 text-sm text-gray-400">
-                    No liked spots yet. Click the heart on a spot.
+                    {tr('No liked spots yet. Click the heart on a spot.')}
                   </p>
                 ) : (
                   <ul className="mt-1 divide-y divide-gray-100 rounded border border-gray-200 text-sm">
@@ -310,7 +314,7 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
                         </button>
                         <span className="shrink-0 text-xs text-gray-500">
                           {[
-                            s.level,
+                            levelName(s.level),
                             s.activity === 'diving' && s.max_depth_m != null ? `${s.max_depth_m} m` : null,
                             s.country_code ? countryName(s.country_code) : null,
                           ]
@@ -319,8 +323,8 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
                         </span>
                         <button
                           onClick={() => unlikeSpot(s.id)}
-                          aria-label="Remove from favourites"
-                          title="Remove from favourites"
+                          aria-label={tr('Remove from favourites')}
+                          title={tr('Remove from favourites')}
                           className="shrink-0 text-red-500 hover:text-red-600"
                         >
                           ♥
@@ -332,10 +336,10 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
               </div>
 
               <div>
-                <div className="text-sm font-medium">♥ Liked posts ({likedPhotos.length})</div>
+                <div className="text-sm font-medium">{tr('♥ Liked posts ({likedPhotos})', { likedPhotos: likedPhotos.length })}</div>
                 {likedPhotos.length === 0 ? (
                   <p className="mt-1 text-sm text-gray-400">
-                    No liked posts yet. Open a photo or video and click the heart.
+                    {tr('No liked posts yet. Open a photo or video and click the heart.')}
                   </p>
                 ) : (
                   <div className="mt-1 grid grid-cols-4 gap-1.5">
@@ -343,14 +347,14 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
                       <button
                         key={p.id}
                         onClick={() => onOpenSpot(p.spot_id)}
-                        title="Open this spot"
+                        title={tr('Open this spot')}
                         className="relative aspect-square overflow-hidden rounded bg-gray-100"
                       >
                         {mediaThumbUrl(p) ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={mediaThumbUrl(p) ?? ''}
-                            alt={p.caption ?? 'Liked post'}
+                            alt={p.caption ?? tr('Liked post')}
                             loading="lazy"
                             className="h-full w-full object-cover"
                           />
@@ -369,15 +373,15 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
 
             <div className="space-y-3">
               <h3 className="text-[13px] font-semibold text-gray-700">
-                Public profile
+                {tr('Public profile')}
               </h3>
               <label className="block text-sm">
-                <span className="mb-1 block font-medium text-gray-700">Username</span>
+                <span className="mb-1 block font-medium text-gray-700">{tr('Username')}</span>
                 <input className={inputClass} value={username} onChange={(e) => setUsername(e.target.value)} />
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block text-sm">
-                  <span className="mb-1 block font-medium text-gray-700">Diving certification</span>
+                  <span className="mb-1 block font-medium text-gray-700">{tr('Diving certification')}</span>
                   <select className={inputClass} value={certLevel} onChange={(e) => setCertLevel(e.target.value)}>
                     <option value="">—</option>
                     {CERT_LEVELS.map((l) => (
@@ -388,19 +392,19 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
                   </select>
                 </label>
                 <label className="block text-sm">
-                  <span className="mb-1 block font-medium text-gray-700">Diving agency</span>
+                  <span className="mb-1 block font-medium text-gray-700">{tr('Diving agency')}</span>
                   <select className={inputClass} value={certAgency} onChange={(e) => setCertAgency(e.target.value)}>
                     <option value="">—</option>
                     {CERT_AGENCIES.map((a) => (
                       <option key={a} value={a}>
-                        {a}
+                        {tr(a)}
                       </option>
                     ))}
                   </select>
                 </label>
               </div>
               <label className="block text-sm">
-                <span className="mb-1 block font-medium text-gray-700">Number of dives</span>
+                <span className="mb-1 block font-medium text-gray-700">{tr('Number of dives')}</span>
                 <input
                   type="number"
                   min={0}
@@ -411,7 +415,7 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
               </label>
               <label className="block text-sm">
                 <span className="mb-1 block font-medium text-gray-700">
-                  Short bio <span className="font-normal text-gray-400">({bio.length}/300)</span>
+                  {trx('Short bio <1>({bio}/300)</1>', [<span className="font-normal text-gray-400" />], { bio: bio.length })}
                 </span>
                 <textarea
                   rows={3}
@@ -425,10 +429,10 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
 
             <div className="space-y-3 rounded border border-gray-200 bg-gray-50 p-3">
               <h3 className="text-[13px] font-semibold text-gray-700">
-                Private: only you and admins can see this
+                {tr('Private: only you and admins can see this')}
               </h3>
               <label className="block text-sm">
-                <span className="mb-1 block font-medium text-gray-700">Licence number (optional)</span>
+                <span className="mb-1 block font-medium text-gray-700">{tr('Licence number (optional)')}</span>
                 <input className={inputClass} value={license} onChange={(e) => setLicense(e.target.value)} />
               </label>
               <label className="flex items-start gap-2 text-sm">
@@ -438,10 +442,10 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
                   checked={adult}
                   onChange={(e) => setAdult(e.target.checked)}
                 />
-                <span>I confirm that I am 18 years or older.</span>
+                <span>{tr('I confirm that I am 18 years or older.')}</span>
               </label>
               {!adult && (
-                <p className="text-xs text-amber-700">Please confirm that you are 18 or older.</p>
+                <p className="text-xs text-amber-700">{tr('Please confirm that you are 18 or older.')}</p>
               )}
             </div>
 
@@ -453,13 +457,13 @@ export default function ProfilePanel({ onClose, onOpenSpot, onShowFavourites, on
                 disabled={saving}
                 className="rounded bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-50"
               >
-                {saving ? 'Saving…' : 'Save profile'}
+                {saving ? tr('Saving…') : tr('Save profile')}
               </button>
               <button
                 onClick={onClose}
                 className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
               >
-                Close
+                {tr('Close')}
               </button>
             </div>
           </div>

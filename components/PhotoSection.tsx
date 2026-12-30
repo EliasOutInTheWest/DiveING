@@ -7,6 +7,8 @@ import { useAuth } from '@/components/AuthProvider';
 import PlusPrompt from '@/components/billing/PlusPrompt';
 import { mediaThumbUrl, mediaUrl, removeMediaFiles, formatDuration } from '@/lib/photos';
 import MediaPicker from '@/components/MediaPicker';
+import { locale, tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 type Row = {
   id: string;
@@ -26,6 +28,7 @@ type Row = {
 type Photo = Omit<Row, 'profiles'> & { username: string | null };
 
 export default function PhotoSection({ spotId, spotName }: { spotId: string; spotName?: string }) {
+  useLang();
   const { user, isAdmin, isVerified, canPostMedia, guestPosts } = useAuth();
   const canUpload = (isVerified && canPostMedia) || isAdmin; // free: 10 uploads a month, DiveING Plus: unlimited
   const uid = user?.id;
@@ -53,7 +56,7 @@ export default function PhotoSection({ spotId, spotName }: { spotId: string; spo
       console.error('photos error:', err.message);
     }
     if (err) {
-      setError('The photos could not be loaded: ' + err.message);
+      setError(tr('The photos could not be loaded: {message}', { message: tr(err.message) }));
       setLoading(false);
       return;
     }
@@ -128,7 +131,7 @@ export default function PhotoSection({ spotId, spotName }: { spotId: string; spo
     const next = !p.is_private;
     const { error: err } = await supabase.from('media').update({ is_private: next }).eq('id', p.id);
     if (err) {
-      setError(err.message);
+      setError(tr(err.message));
       return;
     }
     setPhotos((l) => l.map((x) => (x.id === p.id ? { ...x, is_private: next } : x)));
@@ -136,10 +139,10 @@ export default function PhotoSection({ spotId, spotName }: { spotId: string; spo
   }
 
   async function remove(p: Photo) {
-    if (!window.confirm(`Delete this ${p.type === 'video' ? 'video' : 'photo'}?`)) return;
+    if (!window.confirm(p.type === 'video' ? tr('Delete this video?') : tr('Delete this photo?'))) return;
     const { error: dbErr } = await supabase.from('media').delete().eq('id', p.id);
     if (dbErr) {
-      setError(dbErr.message);
+      setError(tr(dbErr.message));
       return;
     }
     await removeMediaFiles(p);
@@ -148,26 +151,26 @@ export default function PhotoSection({ spotId, spotName }: { spotId: string; spo
   }
 
   async function report(p: Photo) {
-    const reason = window.prompt('Why are you reporting this post? (optional)');
+    const reason = window.prompt(tr('Why are you reporting this post? (optional)'));
     if (reason === null) return;
     const { error: err } = await supabase
       .from('media_reports')
       .insert({ media_id: p.id, reason: reason.trim() || null });
     if (err) {
-      window.alert(err.code === '23505' ? 'You already reported this post.' : err.message);
+      window.alert(err.code === '23505' ? tr('You already reported this post.') : tr(err.message));
       return;
     }
-    window.alert('Thank you. An admin will take a look.');
+    window.alert(tr('Thank you. An admin will take a look.'));
   }
 
   return (
     <div>
-      <div className="text-[13px] font-semibold text-gray-700">Photos and videos</div>
+      <div className="text-[13px] font-semibold text-gray-700">{tr('Photos and videos')}</div>
 
       {loading ? (
-        <p className="mt-1 text-sm text-gray-400">Loading…</p>
+        <p className="mt-1 text-sm text-gray-400">{tr('Loading…')}</p>
       ) : photos.length === 0 ? (
-        <p className="mt-1 text-sm text-gray-400">No photos or videos yet.</p>
+        <p className="mt-1 text-sm text-gray-400">{tr('No photos or videos yet.')}</p>
       ) : (
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {photos.map((p) => (
@@ -180,15 +183,15 @@ export default function PhotoSection({ spotId, spotName }: { spotId: string; spo
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={mediaThumbUrl(p) ?? ''}
-                  alt={p.caption ?? 'Dive photo'}
+                  alt={p.caption ?? tr('Dive photo')}
                   loading="lazy"
                   className="h-full w-full object-cover"
                 />
               ) : (
                 <span className="flex h-full w-full items-center justify-center bg-gray-800 text-white">▶</span>
               )}
-              {p.is_private && <span className="absolute left-1 top-0.5 text-[11px] drop-shadow" title="Private"><Glyph name="lock" size={14} width={2.4} /></span>}
-              {p.status === 'pending' && !p.is_private && <span className="dv-wait absolute bottom-1 left-1 right-1 justify-center !px-1">Waiting</span>}
+              {p.is_private && <span className="absolute left-1 top-0.5 text-[11px] drop-shadow" title={tr('Private')}><Glyph name="lock" size={14} width={2.4} /></span>}
+              {p.status === 'pending' && !p.is_private && <span className="dv-wait absolute bottom-1 left-1 right-1 justify-center !px-1">{tr('Waiting')}</span>}
               {p.type === 'video' && (
                 <span className="absolute right-1 top-0.5 text-[11px] font-medium text-white drop-shadow">
                   ▶ {formatDuration(p.duration_s)}
@@ -213,7 +216,7 @@ export default function PhotoSection({ spotId, spotName }: { spotId: string; spo
           <PlusPrompt variant="inline" />
         ) : (
           <p className="mt-2 text-xs text-gray-400">
-            {user ? 'Please confirm your email to add photos or videos.' : 'Log in to add photos or videos.'}
+            {user ? tr('Please confirm your email to add photos or videos.') : tr('Log in to add photos or videos.')}
           </p>
         )
       )}
@@ -240,22 +243,22 @@ export default function PhotoSection({ spotId, spotName }: { spotId: string; spo
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={mediaUrl(open)}
-                alt={open.caption ?? 'Dive photo'}
+                alt={open.caption ?? tr('Dive photo')}
                 className="max-h-[75vh] max-w-full rounded object-contain"
               />
             )}
             <div className="mt-3 text-center text-sm text-white">
               {open.caption && <div className="mb-1">{open.caption}</div>}
               <div className="text-xs text-gray-300">
-                by {open.username ?? (open.guest_name ? `${open.guest_name}${open.guest_name === 'Guest' ? '' : ' (guest)'}` : 'unknown')} · {new Date(open.created_at).toLocaleDateString()}
+                {tr('by {username} · {x}', { username: open.username ?? (open.guest_name ? `${open.guest_name}${open.guest_name === 'Guest' ? '' : tr(' (guest)')}` : tr('unknown')), x: new Date(open.created_at).toLocaleDateString(locale()) })}
               </div>
-              {open.status === 'pending' && !open.is_private && <div className="mt-2"><span className="dv-wait">Waiting for approval, only you and admins see it</span></div>}
+              {open.status === 'pending' && !open.is_private && <div className="mt-2"><span className="dv-wait">{tr('Waiting for approval, only you and admins see it')}</span></div>}
             </div>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <button
                 onClick={() => toggleLike(open)}
                 disabled={!isVerified}
-                title={isVerified ? undefined : 'Log in and confirm your email to like'}
+                title={isVerified ? undefined : tr('Log in and confirm your email to like')}
                 aria-pressed={likedIds.has(open.id)}
                 className={`rounded border px-3 py-1.5 text-sm font-medium disabled:opacity-60 ${
                   likedIds.has(open.id)
@@ -270,7 +273,7 @@ export default function PhotoSection({ spotId, spotName }: { spotId: string; spo
                   onClick={() => togglePrivate(open)}
                   className="rounded border border-gray-300 px-3 py-1.5 text-sm text-white hover:bg-white/10"
                 >
-                  {open.is_private ? 'Private: make public' : 'Public: make private'}
+                  {open.is_private ? tr('Private: make public') : tr('Public: make private')}
                 </button>
               )}
               {((!!user && open.user_id === user.id) || isAdmin) && (
@@ -278,7 +281,7 @@ export default function PhotoSection({ spotId, spotName }: { spotId: string; spo
                   onClick={() => remove(open)}
                   className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700"
                 >
-                  Delete
+                  {tr('Delete')}
                 </button>
               )}
               {isVerified && open.user_id !== user?.id && (
@@ -286,14 +289,14 @@ export default function PhotoSection({ spotId, spotName }: { spotId: string; spo
                   onClick={() => report(open)}
                   className="rounded border border-gray-300 px-3 py-1.5 text-sm text-white hover:bg-white/10"
                 >
-                  Report
+                  {tr('Report')}
                 </button>
               )}
               <button
                 onClick={() => setOpen(null)}
                 className="rounded border border-gray-300 px-3 py-1.5 text-sm text-white hover:bg-white/10"
               >
-                Close
+                {tr('Close')}
               </button>
             </div>
           </div>

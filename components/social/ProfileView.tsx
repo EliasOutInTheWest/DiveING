@@ -21,21 +21,24 @@ import Showcase from '@/components/progress/Showcase';
 import PlusBadge from '@/components/progress/PlusBadge';
 import { supabase } from '@/lib/supabase';
 import { checkProgress, getProgress, type Progress } from '@/lib/progress';
+import { locale, tr, trn } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 type Tab = 'posts' | 'achievements' | 'gear' | 'favourites';
 
 // Steps that make a profile feel complete (only shown on your own profile)
 function checklist(p: PublicProfile) {
   return [
-    { done: !!p.avatar_url, text: 'Add a profile picture', href: '/settings' },
-    { done: !!p.bio?.trim(), text: 'Write a short bio', href: '/settings' },
-    { done: (p.activities ?? []).length > 0, text: 'Choose your favourite activities', href: '/settings' },
-    { done: p.post_count > 0, text: 'Post your first photo or video', href: '/feed' },
-    { done: p.following_count >= 3, text: 'Follow 3 people', href: '/people' },
+    { done: !!p.avatar_url, text: tr('Add a profile picture'), href: '/settings' },
+    { done: !!p.bio?.trim(), text: tr('Write a short bio'), href: '/settings' },
+    { done: (p.activities ?? []).length > 0, text: tr('Choose your favourite activities'), href: '/settings' },
+    { done: p.post_count > 0, text: tr('Post your first photo or video'), href: '/feed' },
+    { done: p.following_count >= 3, text: tr('Follow 3 people'), href: '/people' },
   ];
 }
 
 export default function ProfileView({ username }: { username: string }) {
+  useLang();
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'missing' | 'error'>('loading');
@@ -83,19 +86,19 @@ export default function ProfileView({ username }: { username: string }) {
     if (error) {
       console.error('showcase error:', error.message);
       setProgress((p) => (p ? { ...p, showcase: before } : p));
-      setShowcaseError(error.message);
+      setShowcaseError(tr(error.message));
     }
   }
 
-  if (state === 'loading' || authLoading) return <p className="py-16 text-center text-sm text-gray-500">Loading…</p>;
+  if (state === 'loading' || authLoading) return <p className="py-16 text-center text-sm text-gray-500">{tr('Loading…')}</p>;
   if (state === 'error')
-    return <p className="py-16 text-center text-sm text-red-600">Could not load this profile right now. Try again in a moment.</p>;
+    return <p className="py-16 text-center text-sm text-red-600">{tr('Could not load this profile right now. Try again in a moment.')}</p>;
   if (state === 'missing' || !profile)
     return (
       <div className="py-16 text-center">
-        <p className="font-semibold">No one is called @{username}.</p>
+        <p className="font-semibold">{tr('No one is called @{username}.', { username })}</p>
         <Link href="/people" className="mt-2 inline-block text-sm text-sky-700 hover:underline">
-          Search for people
+          {tr('Search for people')}
         </Link>
       </div>
     );
@@ -144,16 +147,16 @@ export default function ProfileView({ username }: { username: string }) {
               {isMe ? (
                 <>
                   <Link href="/logbook" className="rounded-full border border-gray-300 bg-gray-50 px-4 py-1.5 text-sm font-semibold hover:bg-gray-200">
-                    Logbook
+                    {tr('Logbook')}
                   </Link>
                   <Link href="/settings" className="rounded-full border border-gray-300 bg-gray-50 px-4 py-1.5 text-sm font-semibold hover:bg-gray-200">
-                    Edit profile
+                    {tr('Edit profile')}
                   </Link>
                 </>
               ) : (
                 <>
                   <FollowButton targetId={profile.id} following={profile.is_following} onChange={setFollowing} />
-                  {user && <Link href={`/chat?with=${profile.username}`} className="rounded-full border border-sky-600 px-3.5 py-1.5 text-sm font-semibold text-sky-700 hover:bg-sky-50">Message</Link>}
+                  {user && <Link href={`/chat?with=${profile.username}`} className="rounded-full border border-sky-600 px-3.5 py-1.5 text-sm font-semibold text-sky-700 hover:bg-sky-50">{tr('Message')}</Link>}
                 </>
               )}
             </div>
@@ -168,7 +171,7 @@ export default function ProfileView({ username }: { username: string }) {
           <p className="text-sm text-gray-500">
             @{profile.username}
             {profile.follows_me && !isMe && (
-              <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">Follows you</span>
+              <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">{tr('Follows you')}</span>
             )}
           </p>
 
@@ -178,12 +181,12 @@ export default function ProfileView({ username }: { username: string }) {
             {profile.location && <span className="inline-flex items-center gap-1"><Glyph name="pin" size={14} /> {profile.location}</span>}
             {hasDiving && (
               <span className="inline-flex items-center gap-1">
-                <Glyph name="diving" size={14} /> {profile.cert_level ? certLabel(profile.cert_level) : 'Diver'}
-                {profile.cert_agency ? ` (${profile.cert_agency})` : ''}
-                {profile.dive_count != null ? ` · ${profile.dive_count} dives` : ''}
+                <Glyph name="diving" size={14} /> {profile.cert_level ? certLabel(profile.cert_level) : tr('Diver')}
+                {profile.cert_agency ? ` (${tr(profile.cert_agency)})` : ''}
+                {profile.dive_count != null ? ` · ${trn('{n} dive', '{n} dives', profile.dive_count)}` : ''}
               </span>
             )}
-            <span>Joined {new Date(profile.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
+            <span>{tr('Joined {x}', { x: new Date(profile.created_at).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }) })}</span>
           </p>
 
           {acts.length > 0 && (
@@ -200,19 +203,19 @@ export default function ProfileView({ username }: { username: string }) {
           )}
 
           <div className="mt-4 flex justify-around border-t border-gray-100 pt-3">
-            {stat(profile.post_count, 'Posts')}
-            {stat(profile.follower_count, 'Followers', () => setList('followers'))}
-            {stat(profile.following_count, 'Following', () => setList('following'))}
+            {stat(profile.post_count, tr('Posts'))}
+            {stat(profile.follower_count, tr('Followers'), () => setList('followers'))}
+            {stat(profile.following_count, tr('Following'), () => setList('following'))}
           </div>
         </div>
       </div>
 
       {isMe && doneCount < steps.length && (
-        <section className="mt-4 dv-glass dv-rise rounded-3xl p-4" aria-label="Complete your profile">
+        <section className="mt-4 dv-glass dv-rise rounded-3xl p-4" aria-label={tr('Complete your profile')}>
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-sky-100">Complete your profile</h2>
+            <h2 className="text-sm font-bold text-sky-100">{tr('Complete your profile')}</h2>
             <span className="text-xs font-medium text-sky-800">
-              {doneCount} of {steps.length}
+              {tr('{doneCount} of {steps}', { doneCount, steps: steps.length })}
             </span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={doneCount} aria-valuemin={0} aria-valuemax={steps.length}>
@@ -256,14 +259,14 @@ export default function ProfileView({ username }: { username: string }) {
               tab === t ? 'border-sky-600 text-sky-700' : 'border-transparent text-gray-500 hover:text-gray-800'
             }`}
           >
-            {t === 'posts' ? 'Posts' : t === 'achievements' ? 'Achievements' : t === 'gear' ? 'Gear' : 'Favourites'}
+            {t === 'posts' ? tr('Posts') : t === 'achievements' ? tr('Achievements') : t === 'gear' ? tr('Gear') : tr('Favourites')}
           </button>
         ))}
       </div>
 
       <div className="mt-4">
         {tab === 'achievements' ? (
-          progress ? <Achievements progress={progress} isMe={isMe} onShowcase={saveShowcase} error={showcaseError} /> : <p className="py-8 text-center text-sm text-gray-500">Loading…</p>
+          progress ? <Achievements progress={progress} isMe={isMe} onShowcase={saveShowcase} error={showcaseError} /> : <p className="py-8 text-center text-sm text-gray-500">{tr('Loading…')}</p>
         ) : tab === 'gear' ? (
           <GearList userId={profile.id} isMe={isMe} />
         ) : tab === 'posts' ? (

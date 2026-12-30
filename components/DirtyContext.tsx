@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // Keeps track of unsaved input (edit form, review draft, photo caption ...)
 // so the map can ask before it closes a panel.
@@ -14,6 +15,7 @@ const DirtyContext = createContext<Dirty>({ setDirty: () => {}, isDirty: () => f
 export const useDirty = () => useContext(DirtyContext);
 
 export function DirtyProvider({ children }: { children: ReactNode }) {
+  useLang();
   const keys = useRef(new Set<string>());
   const value = useMemo<Dirty>(
     () => ({

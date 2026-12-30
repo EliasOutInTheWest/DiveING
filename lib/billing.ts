@@ -1,9 +1,10 @@
 import { supabase } from '@/lib/supabase';
+import { later, locale, tr } from '@/lib/i18n';
 
 export const PLAN = {
   name: 'DiveING Plus',
   price: '$1.99',
-  period: 'month',
+  period: later('month'),
   trialDays: 14,
   purgeDays: 30,
   freeUploads: 10, // photos + videos per month without Plus
@@ -50,10 +51,10 @@ export const NO_ACCESS: Access = { registered: false, admin: false, status: 'non
 async function call(path: string): Promise<string> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new Error('Please log in first.');
+  if (!token) throw new Error(tr('Please log in first.'));
   const res = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
   const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-  if (!res.ok || !json.url) throw new Error(json.error ?? 'Something went wrong. Please try again.');
+  if (!res.ok || !json.url) throw new Error(json.error ? tr(json.error) : tr('Something went wrong. Please try again.'));
   return json.url;
 }
 
@@ -68,4 +69,4 @@ export async function openPortal() {
 }
 
 export const fmtDate = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  iso ? new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '';

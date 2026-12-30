@@ -6,6 +6,7 @@ import { checkProgress } from '@/lib/progress';
 import { supabase } from '@/lib/supabase';
 import { resizeImage } from '@/lib/image';
 import { PHOTO_BUCKET, VIDEO_BUCKET } from '@/lib/photos';
+import { later, tr } from '@/lib/i18n';
 
 export const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // free accounts
@@ -48,14 +49,15 @@ function videoKind(file: File) {
   return VIDEO_TYPES[mime] ?? null;
 }
 
-const CODEC_HELP =
-  'This video could not be read by your browser. Please use an MP4 (H.264) video, most phones record this by default.';
+const CODEC_HELP = later(
+  'This video could not be read by your browser. Please use an MP4 (H.264) video, most phones record this by default.'
+);
 
 function waitFor(el: HTMLVideoElement, ok: string, ms: number): Promise<void> {
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => {
       cleanup();
-      reject(new Error(CODEC_HELP));
+      reject(new Error(tr(CODEC_HELP)));
     }, ms);
     const onOk = () => {
       cleanup();
@@ -63,7 +65,7 @@ function waitFor(el: HTMLVideoElement, ok: string, ms: number): Promise<void> {
     };
     const onErr = () => {
       cleanup();
-      reject(new Error(CODEC_HELP));
+      reject(new Error(tr(CODEC_HELP)));
     };
     function cleanup() {
       window.clearTimeout(timer);
@@ -86,10 +88,10 @@ async function probeVideo(file: File, maxSeconds: number): Promise<{ duration: n
     video.src = url;
     await waitFor(video, 'loadedmetadata', 15000);
     const duration = video.duration;
-    if (!Number.isFinite(duration) || duration <= 0) throw new Error(CODEC_HELP);
+    if (!Number.isFinite(duration) || duration <= 0) throw new Error(tr(CODEC_HELP));
     if (duration > maxSeconds + 0.5) {
       throw new Error(
-        `This video is too long (max. ${maxSeconds} seconds${maxSeconds <= MAX_VIDEO_SECONDS ? ', DiveING Plus allows ' + MAX_VIDEO_SECONDS_PLUS : ''}).`
+        tr('This video is too long (max. {maxSeconds} seconds{x}).', { maxSeconds, x: maxSeconds <= MAX_VIDEO_SECONDS ? tr(', DiveING Plus allows {seconds}', { seconds: MAX_VIDEO_SECONDS_PLUS }) : '' })
       );
     }
 
@@ -98,16 +100,16 @@ async function probeVideo(file: File, maxSeconds: number): Promise<{ duration: n
 
     const w = video.videoWidth;
     const h = video.videoHeight;
-    if (!w || !h) throw new Error(CODEC_HELP);
+    if (!w || !h) throw new Error(tr(CODEC_HELP));
     const scale = Math.min(1, 720 / Math.max(w, h));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(w * scale));
     canvas.height = Math.max(1, Math.round(h * scale));
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Could not create a preview picture.');
+    if (!ctx) throw new Error(tr('Could not create a preview picture.'));
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     const poster = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
-    if (!poster) throw new Error('Could not create a preview picture.');
+    if (!poster) throw new Error(tr('Could not create a preview picture.'));
     return { duration, poster };
   } finally {
     video.removeAttribute('src');
@@ -123,12 +125,12 @@ const announceUpload = () => window.dispatchEvent(new Event('dv-quota'));
 export function friendlyUploadError(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e ?? '');
   if (/row-level security|violates row|not authorized|unauthorized|403/i.test(m)) {
-    return 'The upload was not allowed. Please check: 1) your email is confirmed, 2) you are logged in, 3) you have uploads left this month (free: 10, DiveING Plus: unlimited). Technical: ' + m;
+    return tr('The upload was not allowed. Please check: 1) your email is confirmed, 2) you are logged in, 3) you have uploads left this month (free: 10, DiveING Plus: unlimited). Technical: ') + m;
   }
-  if (/bucket.*not found|not found/i.test(m)) return 'The storage is not set up yet (bucket missing). Technical: ' + m;
-  if (/exceeded|too large|payload|413|size/i.test(m) && !/This video is too large/.test(m)) return 'The file is too big for the storage. Please use a smaller file. Technical: ' + m;
-  if (/failed to fetch|network|load failed/i.test(m)) return 'Network problem. Please check your connection and try again.';
-  return m || 'Upload failed.';
+  if (/bucket.*not found|not found/i.test(m)) return tr('The storage is not set up yet (bucket missing). Technical: ') + m;
+  if (/exceeded|too large|payload|413|size/i.test(m) && !/This video is too large/.test(m)) return tr('The file is too big for the storage. Please use a smaller file. Technical: ') + m;
+  if (/failed to fetch|network|load failed/i.test(m)) return tr('Network problem. Please check your connection and try again.');
+  return m || tr('Upload failed.');
 }
 
 type Args = { file: File; spotId: string; caption: string; userId: string; plus?: boolean; isPrivate?: boolean; onStep?: (text: string) => void };
@@ -137,7 +139,7 @@ export async function uploadMedia(args: Args): Promise<void> {
   try {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('The upload is taking too long. Please check your connection and try a smaller file.')), 120000);
+      timer = setTimeout(() => reject(new Error(tr('The upload is taking too long. Please check your connection and try a smaller file.'))), 120000);
     });
     try {
       await Promise.race([uploadMediaInner(args), timeout]);
@@ -151,7 +153,7 @@ export async function uploadMedia(args: Args): Promise<void> {
 }
 
 async function uploadMediaInner({ file, spotId, caption, userId, plus = false, isPrivate = false, onStep }: Args): Promise<void> {
-  onStep?.('Checking your file…');
+  onStep?.(tr('Checking your file…'));
   const caps = videoCaps(plus);
   const cleanCaption = caption.trim() || null;
   const id = crypto.randomUUID();
@@ -159,13 +161,13 @@ async function uploadMediaInner({ file, spotId, caption, userId, plus = false, i
   // ---------- video ----------
   if (isVideoFile(file)) {
     const kind = videoKind(file);
-    if (!kind) throw new Error('Please use an MP4, MOV or WebM video.');
+    if (!kind) throw new Error(tr('Please use an MP4, MOV or WebM video.'));
     if (file.size > caps.bytes) {
-      throw new Error(`This video is too large (max. ${caps.mb} MB${plus ? '' : ', DiveING Plus allows 200 MB'}).`);
+      throw new Error(tr('This video is too large (max. {mb} MB{x}).', { mb: caps.mb, x: plus ? '' : tr(', DiveING Plus allows 200 MB') }));
     }
 
     const { duration, poster } = await probeVideo(file, caps.seconds);
-    onStep?.('Uploading video…');
+    onStep?.(tr('Uploading video…'));
 
     const videoPath = `${userId}/${id}.${kind.ext}`;
     const posterPath = `${userId}/${id}_p.jpg`;
@@ -203,11 +205,11 @@ async function uploadMediaInner({ file, spotId, caption, userId, plus = false, i
   }
 
   // ---------- photo ----------
-  if (file.size > MAX_IMAGE_BYTES) throw new Error('This file is too large (max. 25 MB).');
+  if (file.size > MAX_IMAGE_BYTES) throw new Error(tr('This file is too large (max. 25 MB).'));
 
-  onStep?.('Shrinking the photo…');
+  onStep?.(tr('Shrinking the photo…'));
   const { full, thumb } = await resizeImage(file);
-  onStep?.('Uploading photo…');
+  onStep?.(tr('Uploading photo…'));
   const path = `${userId}/${id}.${full.ext}`;
   const tPath = `${userId}/${id}_t.${thumb.ext}`;
   const contentType = full.ext === 'webp' ? 'image/webp' : 'image/jpeg';
@@ -221,7 +223,7 @@ async function uploadMediaInner({ file, spotId, caption, userId, plus = false, i
     throw new Error(up2.error.message);
   }
 
-  onStep?.('Saving your post…');
+  onStep?.(tr('Saving your post…'));
   const { error: dbErr } = await supabase.from('media').insert({
     spot_id: spotId,
     type: 'image',

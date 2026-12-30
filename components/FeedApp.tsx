@@ -15,11 +15,14 @@ import { SportStage } from '@/components/landing/Sports';
 import FeedCard from '@/components/FeedCard';
 import UploadPanel from '@/components/UploadPanel';
 import ActivityChips from '@/components/ActivityChips';
+import { tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 type FeedMode = 'foryou' | 'newest';
 const PAGE_SIZE = 12;
 
 export default function FeedApp() {
+  useLang();
   return (
     <AuthProvider>
       <DirtyProvider>
@@ -30,6 +33,7 @@ export default function FeedApp() {
 }
 
 function FeedView() {
+  useLang();
   const router = useRouter();
   const { user, isAdmin, isVerified, canPostMedia, guestPosts, loading: authLoading, activities, setActivities } = useAuth();
   const activitiesKey = activities.join(',');
@@ -79,7 +83,7 @@ function FeedView() {
 
     if (err) {
       console.error('feed error:', err.message);
-      setError('The feed could not be loaded. Try again in a moment.');
+      setError(tr('The feed could not be loaded. Try again in a moment.'));
     } else {
       const rows = ((data as FeedItem[] | null) ?? []).map((r) => ({ ...r, like_count: Number(r.like_count) }));
       if (reset) {
@@ -160,23 +164,23 @@ function FeedView() {
   }
 
   async function report(item: FeedItem) {
-    const reason = window.prompt('Why are you reporting this post? (optional)');
+    const reason = window.prompt(tr('Why are you reporting this post? (optional)'));
     if (reason === null) return;
     const { error: err } = await supabase
       .from('media_reports')
       .insert({ media_id: item.id, reason: reason.trim() || null });
     if (err) {
-      window.alert(err.code === '23505' ? 'You already reported this post.' : err.message);
+      window.alert(err.code === '23505' ? tr('You already reported this post.') : tr(err.message));
       return;
     }
-    window.alert('Thank you. An admin will take a look.');
+    window.alert(tr('Thank you. An admin will take a look.'));
   }
 
   async function remove(item: FeedItem) {
-    if (!window.confirm('Delete this post?')) return;
+    if (!window.confirm(tr('Delete this post?'))) return;
     const { error: err } = await supabase.from('media').delete().eq('id', item.id);
     if (err) {
-      window.alert(err.message);
+      window.alert(tr(err.message));
       return;
     }
     await removeMediaFiles(item);
@@ -187,9 +191,9 @@ function FeedView() {
     if (guestPosts && (!user || !isVerified)) {
       setUploadOpen(true); // photos without an account, the window asks for a name
     } else if (!user) {
-      window.alert('Please log in to post (top right).');
+      window.alert(tr('Please log in to post (top right).'));
     } else if (!isVerified) {
-      window.alert('Please confirm your email address first.');
+      window.alert(tr('Please confirm your email address first.'));
     } else if (!canPostMedia) {
       setPlusOpen(true); // photos and videos need DiveING Plus
     } else {
@@ -209,15 +213,15 @@ function FeedView() {
         <div className="pointer-events-auto flex gap-2 text-sm font-medium">
           <button onClick={openPost} className="dv-tool bg-sky-500 text-white hover:bg-sky-600">
             <Glyph name="plus" size={17} width={2.8} />
-            Post
+            {tr('Post')}
           </button>
         </div>
         <div className="pointer-events-auto absolute left-1/2 top-[3.9rem] flex sm:top-3 -translate-x-1/2 gap-1 rounded-full dv-glass p-1">
           <button onClick={() => setMode('foryou')} className={tabClass('foryou')}>
-            For you
+            {tr('For you')}
           </button>
           <button onClick={() => setMode('newest')} className={tabClass('newest')}>
-            Newest
+            {tr('Newest')}
           </button>
         </div>
       </div>
@@ -255,16 +259,16 @@ function FeedView() {
         {items.length > 0 && done && (
           <section className="flex h-dvh snap-start flex-col items-center justify-center bg-[radial-gradient(600px_400px_at_50%_30%,rgba(14,165,233,0.25),transparent)] px-6 text-center text-white">
             <Glyph name="wave" size={64} width={1.6} />
-            <h2 className="mt-3 text-xl font-semibold">You have seen everything for now</h2>
+            <h2 className="mt-3 text-xl font-semibold">{tr('You have seen everything for now')}</h2>
             <p className="mt-1 max-w-sm text-sm text-slate-300">
-              Post your own photo or video, or explore more spots on the map.
+              {tr('Post your own photo or video, or explore more spots on the map.')}
             </p>
             <div className="mt-5 flex gap-3">
               <button onClick={openPost} className="rounded-full bg-sky-500 px-6 py-2.5 font-semibold hover:bg-sky-600">
-                + Post
+                {tr('+ Post')}
               </button>
               <Link href="/map" className="rounded-full border border-white/50 px-5 py-2 font-medium hover:bg-white/10">
-                Open the map
+                {tr('Open the map')}
               </Link>
             </div>
           </section>
@@ -275,7 +279,7 @@ function FeedView() {
       {items.length === 0 && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-6 text-center text-white">
           {loading ? (
-            <p className="text-gray-300">Loading…</p>
+            <p className="text-gray-300">{tr('Loading…')}</p>
           ) : error ? (
             <>
               <p className="max-w-sm text-sm text-red-300">{error}</p>
@@ -283,28 +287,28 @@ function FeedView() {
                 onClick={() => load(mode, true)}
                 className="mt-3 rounded-full border border-white/50 px-4 py-1.5 text-sm hover:bg-white/10"
               >
-                Try again
+                {tr('Try again')}
               </button>
             </>
           ) : (
             <>
               <SportStage value={activities[0] ?? 'diving'} small className="w-[min(320px,80vw)]" />
-              <h2 className="mt-3 text-xl font-semibold">No posts yet</h2>
+              <h2 className="mt-3 text-xl font-semibold">{tr('No posts yet')}</h2>
               <p className="mt-1 max-w-sm text-sm text-gray-300">
                 {activities.length > 0
-                  ? 'There are no posts for your chosen activities yet. Be the first, or look at all activities.'
-                  : 'Be the first to share a photo or video of a spot.'}
+                  ? tr('There are no posts for your chosen activities yet. Be the first, or look at all activities.')
+                  : tr('Be the first to share a photo or video of a spot.')}
               </p>
               {activities.length > 0 && (
                 <button
                   onClick={() => setActivities([])}
                   className="mt-3 rounded-full border border-white/50 px-4 py-1.5 text-sm hover:bg-white/10"
                 >
-                  Show all activities
+                  {tr('Show all activities')}
                 </button>
               )}
               <button onClick={openPost} className="mt-4 rounded-full bg-sky-500 px-6 py-2.5 font-semibold hover:bg-sky-600">
-                + Post
+                {tr('+ Post')}
               </button>
             </>
           )}

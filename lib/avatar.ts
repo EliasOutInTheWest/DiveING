@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { tr } from '@/lib/i18n';
 
 export const AVATAR_BUCKET = 'avatars';
 
@@ -12,7 +13,7 @@ export async function makeAvatar(file: File): Promise<{ blob: Blob; ext: 'webp' 
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error('This image could not be read. Please use a JPG, PNG or WebP file.');
+    throw new Error(tr('This image could not be read. Please use a JPG, PNG or WebP file.'));
   }
   try {
     const side = Math.min(bitmap.width, bitmap.height);
@@ -23,13 +24,13 @@ export async function makeAvatar(file: File): Promise<{ blob: Blob; ext: 'webp' 
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Could not process the image.');
+    if (!ctx) throw new Error(tr('Could not process the image.'));
     ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size);
     const toBlob = (type: string) => new Promise<Blob | null>((res) => canvas.toBlob(res, type, 0.85));
     const webp = await toBlob('image/webp');
     if (webp && webp.type === 'image/webp') return { blob: webp, ext: 'webp' };
     const jpg = await toBlob('image/jpeg');
-    if (!jpg) throw new Error('Could not process the image.');
+    if (!jpg) throw new Error(tr('Could not process the image.'));
     return { blob: jpg, ext: 'jpg' };
   } finally {
     bitmap.close();
@@ -38,7 +39,7 @@ export async function makeAvatar(file: File): Promise<{ blob: Blob; ext: 'webp' 
 
 // Uploads a new profile picture, saves the path in the profile, removes the old file.
 export async function uploadAvatar(uid: string, file: File, oldPath: string | null): Promise<string> {
-  if (file.size > 25 * 1024 * 1024) throw new Error('Please choose an image under 25 MB.');
+  if (file.size > 25 * 1024 * 1024) throw new Error(tr('Please choose an image under 25 MB.'));
   const { blob, ext } = await makeAvatar(file);
   const path = `${uid}/${Date.now()}.${ext}`;
   const up = await supabase.storage

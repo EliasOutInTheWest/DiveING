@@ -5,6 +5,8 @@ import Glyph from '@/components/Glyph';
 import { activityOf } from '@/lib/activities';
 import { providerName, providerTypeOf } from '@/lib/providers';
 import type { School, Selection, Spot } from '@/lib/types';
+import { tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // Accents and capitals do not matter: "ile" finds "Île"
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -12,6 +14,7 @@ const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 type Hit = { sel: Selection; name: string; sub: string; icon: string; color: string; sign: boolean; rank: number };
 
 export default function MapSearch({ spots, schools, onSelect, start = '' }: { spots: Spot[]; schools: School[]; onSelect: (s: Selection) => void; start?: string }) {
+  useLang();
   const [q, setQ] = useState(start);
   const [open, setOpen] = useState(start.length > 1);
   const [at, setAt] = useState(0);
@@ -53,8 +56,8 @@ export default function MapSearch({ spots, schools, onSelect, start = '' }: { sp
         ref={input}
         type="search"
         value={q}
-        placeholder="Search spots and schools"
-        aria-label="Search spots and schools"
+        placeholder={tr('Search spots and schools')}
+        aria-label={tr('Search spots and schools')}
         role="combobox"
         aria-expanded={show}
         aria-controls="dv-hits"
@@ -82,7 +85,7 @@ export default function MapSearch({ spots, schools, onSelect, start = '' }: { sp
       />
       {show && (
         <ul id="dv-hits" role="listbox" className="dv-hits">
-          {hits.length === 0 && <li className="px-3 py-3 text-sm text-gray-600">Nothing found with this name.</li>}
+          {hits.length === 0 && <li className="px-3 py-3 text-sm text-gray-600">{tr('Nothing found with this name.')}</li>}
           {hits.map((h, i) => (
             <li key={`${h.sel.kind}:${h.sel.id}`} id={`dv-hit-${i}`} role="option" aria-selected={i === at}>
               <button tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setAt(i)} onClick={() => pick(h)}>

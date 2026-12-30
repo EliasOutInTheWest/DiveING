@@ -453,6 +453,15 @@
   line-height: 1;
   letter-spacing: -0.045em;
 }
+html:lang(zh) .lp-h1,
+html:lang(hi) .lp-h1 {
+  font-size: clamp(3rem, 9.6vw, 7.8rem);
+  letter-spacing: 0;
+}
+html:lang(hi) .lp-h1-row {
+  height: 1.44em;
+  line-height: 1.44em;
+}
 .lp-h1-row {
   position: relative;
   display: block;

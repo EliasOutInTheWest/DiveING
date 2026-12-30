@@ -1,4 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
+import { placeName } from '@/lib/mapNames';
 
 // ---------------------------------------------------------------
 // The streets and the landscape of the map, drawn by ourselves on top of the normal basemap data,
@@ -244,7 +245,6 @@ function addPictures(map: maplibregl.Map, skin: SkinName) {
     }));
 }
 
-const name = ex(['coalesce', ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']]);
 
 export function removeAdventure(map: maplibregl.Map) {
   for (const l of map.getStyle().layers) if (l.id.startsWith('adv-')) map.removeLayer(l.id);
@@ -343,7 +343,7 @@ export function addAdventure(map: maplibregl.Map, demSource: string, feet: boole
       id: `adv-poi-${id}`, type: 'symbol', ...vec('poi'), minzoom: b.from, filter: ['in', ['get', 'subclass'], ['literal', b.of]],
       layout: {
         ...text, 'icon-image': `adv-${id}-${skin}`, 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.75, 16, 1], 'icon-padding': 3,
-        'text-field': ['step', ['zoom'], '', 15, name], 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 1.25], 'text-optional': true,
+        'text-field': ['step', ['zoom'], '', 15, ex(placeName())], 'text-size': 12, 'text-anchor': 'top', 'text-offset': [0, 1.25], 'text-optional': true,
         'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
       },
       paint: halo,
@@ -354,7 +354,7 @@ export function addAdventure(map: maplibregl.Map, demSource: string, feet: boole
     id: 'adv-peaks', type: 'symbol', ...vec('mountain_peak'), minzoom: 8, filter: ['in', ['get', 'class'], ['literal', ['peak', 'volcano']]],
     layout: {
       ...text, 'icon-image': `adv-peak-${skin}`, 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 13, 1], 'icon-anchor': 'bottom',
-      'text-field': ['format', ['coalesce', name, ''], {}, ['case', ['has', 'ele'], ['concat', '\n', height], ''], { 'font-scale': 0.85 }],
+      'text-field': ['format', ['coalesce', ex(placeName()), ''], {}, ['case', ['has', 'ele'], ['concat', '\n', height], ''], { 'font-scale': 0.85 }],
       'text-size': ['interpolate', ['linear'], ['zoom'], 8, 11, 14, 14], 'text-anchor': 'top', 'text-offset': [0, 0.15], 'text-optional': true, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
     },
     paint: halo,

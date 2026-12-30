@@ -6,6 +6,8 @@ import { fetchAll } from '@/lib/fetchAll';
 import { useDirtyFlag } from '@/components/DirtyContext';
 import MediaPicker from '@/components/MediaPicker';
 import { countryName } from '@/lib/countries';
+import { tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 type SpotOption = { id: string; name: string; country_code: string | null; activity: string | null };
 
@@ -16,6 +18,7 @@ type Props = {
 
 // "Post" window of the feed: choose the dive spot, a photo or video and a caption
 export default function UploadPanel({ onClose, onUploaded }: Props) {
+  useLang();
   const [spots, setSpots] = useState<SpotOption[]>([]);
   const [search, setSearch] = useState('');
   const [spotId, setSpotId] = useState('');
@@ -56,15 +59,15 @@ export default function UploadPanel({ onClose, onUploaded }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">New post</h2>
-          <button onClick={close} className="text-gray-500 hover:text-gray-800" aria-label="Close">
+          <h2 className="text-lg font-semibold">{tr('New post')}</h2>
+          <button onClick={close} className="text-gray-500 hover:text-gray-800" aria-label={tr('Close')}>
             ✕
           </button>
         </div>
 
         {/* 1) spot */}
         <div className="mt-3">
-          <div className="font-medium text-gray-700">1. Where was it taken?</div>
+          <div className="font-medium text-gray-700">{tr('1. Where was it taken?')}</div>
           {chosen ? (
             <div className="mt-1 flex items-center justify-between rounded border border-sky-300 bg-sky-50 px-2 py-1.5">
               <span>
@@ -72,20 +75,20 @@ export default function UploadPanel({ onClose, onUploaded }: Props) {
                 {chosen.country_code ? ` (${countryName(chosen.country_code)})` : ''}
               </span>
               <button onClick={() => setSpotId('')} disabled={busy} className="text-xs text-sky-700 hover:underline">
-                change
+                {tr('change')}
               </button>
             </div>
           ) : (
             <>
               <input
                 type="text"
-                placeholder="Search a spot…"
+                placeholder={tr('Search a spot…')}
                 className="mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-gray-900"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
               <ul className="mt-1 max-h-40 overflow-auto rounded border border-gray-200">
-                {matches.length === 0 && <li className="px-2 py-1.5 text-gray-400">No spot found.</li>}
+                {matches.length === 0 && <li className="px-2 py-1.5 text-gray-400">{tr('No spot found.')}</li>}
                 {matches.map((s) => (
                   <li key={s.id}>
                     <button
@@ -104,7 +107,7 @@ export default function UploadPanel({ onClose, onUploaded }: Props) {
 
         {/* 2) photos / videos, caption, post */}
         <div className="mt-4">
-          <div className="font-medium text-gray-700">2. Photos or videos</div>
+          <div className="font-medium text-gray-700">{tr('2. Photos or videos')}</div>
           <div className="mt-1">
             <MediaPicker spotId={spotId} spotName={chosen?.name} onBusy={setBusy} onUploaded={(n) => setPosted((p) => p + n)} />
           </div>
@@ -112,7 +115,7 @@ export default function UploadPanel({ onClose, onUploaded }: Props) {
 
         <div className="mt-4 flex justify-end">
           <button onClick={close} disabled={busy} className="rounded border border-gray-300 px-4 py-1.5 hover:bg-gray-50 disabled:opacity-50">
-            {posted > 0 ? 'Done' : 'Cancel'}
+            {posted > 0 ? tr('Done') : tr('Cancel')}
           </button>
         </div>
       </div>

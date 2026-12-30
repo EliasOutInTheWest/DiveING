@@ -582,6 +582,17 @@
   font-weight: 700;
   white-space: nowrap;
 }
+@media (max-width: 400px) {
+  .dv .dv-tool {
+    gap: 5px;
+    padding: 0 11px;
+  }
+}
+@media (max-width: 370px) {
+  .dv .dv-tool {
+    font-size: 13px;
+  }
+}
 .dv .dv-search {
   position: relative;
   display: flex;
@@ -1123,4 +1134,63 @@
   background: #e8f4f1;
   color: #0b2a3c;
   font-weight: 700;
+}
+
+/* these scripts do not like letters pushed together, and Hindi has signs above and below the line */
+html:lang(zh) .dv .dv-title,
+html:lang(hi) .dv .dv-title {
+  letter-spacing: 0;
+}
+html:lang(hi) .dv .dv-title {
+  line-height: 1.35;
+}
+
+/* ---------- language menu ---------- */
+.lang-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 13px 0 11px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(4, 24, 38, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.lang-menu:hover {
+  background: rgba(4, 24, 38, 0.66);
+}
+.lang-menu:focus-within {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+.lang-menu select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px; /* smaller, and the iPhone zooms in */
+}
+.lang-menu option {
+  background: #0b1f33;
+  color: #eaf6fb;
+}
+@media (max-width: 480px) {
+  .lang-small {
+    padding: 0 11px;
+  }
+  .lang-small span {
+    display: none;
+  }
+  /* logged in, the name and the buttons need the room; the menu is in the settings too */
+  .lang-small:has(+ * a) {
+    display: none;
+  }
 }

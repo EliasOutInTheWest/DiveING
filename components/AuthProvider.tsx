@@ -16,6 +16,7 @@ import { cleanActivities, readStoredActivities, storeActivities } from '@/lib/ac
 import { checkProgress } from '@/lib/progress';
 import { NO_ACCESS, fetchQuota, type Access, type Quota } from '@/lib/billing';
 import ProgressToaster from '@/components/progress/ProgressToaster';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // 'off' = the database update 25-approval-guests-review-likes.sql was not run yet: everything works like before
 export type ApprovalMode = 'off' | 'all' | 'guests';
@@ -65,6 +66,7 @@ const AuthContext = createContext<AuthState>({ ...initial, guestPosts: false, po
 export const useAuth = () => useContext(AuthContext);
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
+  useLang();
   const [state, setState] = useState<AuthData>(initial);
 
   // what the person chose in this visit: a slower answer of the database must not take it back

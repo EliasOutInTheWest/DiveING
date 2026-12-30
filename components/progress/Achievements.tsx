@@ -4,6 +4,9 @@ import Glyph from '@/components/Glyph';
 import { useEffect, useState } from 'react';
 import Medal from '@/components/progress/Medal';
 import { achievementTitle, loadDefs, TIERS, TRACKS, type Def, type Progress } from '@/lib/progress';
+import { locale, tr } from '@/lib/i18n';
+import { trx } from '@/lib/i18n/rich';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // One card per track: the six medals, and the progress to the next one
 export default function Achievements({
@@ -17,14 +20,15 @@ export default function Achievements({
   onShowcase?: (next: string[]) => void;
   error?: string;
 }) {
+  useLang();
   const [defs, setDefs] = useState<Def[] | null>(null);
   useEffect(() => {
     loadDefs().then(setDefs);
   }, []);
 
-  if (!defs) return <p className="py-8 text-center text-sm text-gray-500">Loading…</p>;
+  if (!defs) return <p className="py-8 text-center text-sm text-gray-500">{tr('Loading…')}</p>;
   if (defs.length === 0)
-    return <p className="py-8 text-center text-sm text-red-600">Could not load the achievements right now. Try again in a moment.</p>;
+    return <p className="py-8 text-center text-sm text-red-600">{tr('Could not load the achievements right now. Try again in a moment.')}</p>;
 
   const earned = new Set(progress.achievements.map((a) => a.code));
   const total = defs.length;
@@ -40,11 +44,11 @@ export default function Achievements({
   return (
     <div>
       <p className="mb-1 text-sm text-gray-600">
-        <b className="text-gray-900">{earned.size}</b> of {total} achievements unlocked
+        {trx('<1>{size}</1> of {total} achievements unlocked', [<b className="text-gray-900" />], { size: earned.size, total })}
       </p>
       {isMe && (
         <p className="mb-3 text-xs text-gray-500">
-          Tap an unlocked medal to show it off next to your name ({picked.length}/{slots} picked). Tap again to remove it.{slots < 6 ? ' DiveING Plus has 6 slots.' : ''}
+          {tr('Tap an unlocked medal to show it off next to your name ({picked}/{slots} picked). Tap again to remove it.{x}', { picked: picked.length, slots, x: slots < 6 ? tr(' DiveING Plus has 6 slots.') : '' })}
         </p>
       )}
       {error && <p className="mb-2 text-xs text-red-600">{error}</p>}
@@ -63,7 +67,7 @@ export default function Achievements({
                   {t.icon} {t.name}
                 </h3>
                 <span className="text-xs text-gray-500">
-                  {count.toLocaleString()} {t.unit}
+                  {count.toLocaleString(locale())} {t.unit}
                 </span>
               </div>
               <div className="mt-3 flex items-center justify-between gap-1">
@@ -76,7 +80,7 @@ export default function Achievements({
                       tier={d.tier}
                       earned={on}
                       size={38}
-                      title={`${achievementTitle(t.track, d.tier)}: ${d.threshold.toLocaleString()} ${t.unit}${on ? ' (unlocked)' : ''}`}
+                      title={`${achievementTitle(t.track, d.tier)}: ${d.threshold.toLocaleString(locale())} ${t.unit}${on ? tr(' (unlocked)') : ''}`}
                     />
                   );
                   if (!isMe || !on) return <span key={d.code}>{medal}</span>;
@@ -86,7 +90,7 @@ export default function Achievements({
                       type="button"
                       onClick={() => toggle(d.code)}
                       aria-pressed={pinned}
-                      aria-label={`${pinned ? 'Remove' : 'Show'} ${achievementTitle(t.track, d.tier)} on my profile`}
+                      aria-label={pinned ? tr('Remove {medal} from my profile', { medal: achievementTitle(t.track, d.tier) }) : tr('Show {medal} on my profile', { medal: achievementTitle(t.track, d.tier) })}
                       className={`relative rounded-full ${pinned ? 'ring-2 ring-white ring-offset-2 ring-offset-[#0a2234]' : 'hover:scale-110'}`}
                     >
                       {medal}
@@ -106,12 +110,12 @@ export default function Achievements({
                       <div className="h-full rounded-full" style={{ width: `${pct}%`, background: TIERS[next.tier].color }} />
                     </div>
                     <p className="mt-1 text-xs text-gray-500">
-                      Next: <b className="text-gray-700">{achievementTitle(t.track, next.tier)}</b> at {next.threshold.toLocaleString()} (+{next.bonus_xp} XP)
+                      {trx('Next: <1>{achievementTitle}</1> at {threshold} (+{bonusxp} XP)', [<b className="text-gray-700" />], { achievementTitle: achievementTitle(t.track, next.tier), threshold: next.threshold.toLocaleString(locale()), bonusxp: next.bonus_xp })}
                     </p>
                   </>
                 ) : (
                   <p className="text-xs font-semibold" style={{ color: TIERS[5].color }}>
-                    Everything unlocked
+                    {tr('Everything unlocked')}
                   </p>
                 )}
               </div>

@@ -21,6 +21,7 @@ export type Day = {
 import type { Tide } from '@/lib/tide';
 import type { Current } from '@/lib/current';
 import { isWaterSport } from '@/lib/activities';
+import { dec, later, locale, tr } from '@/lib/i18n';
 
 export type WeatherData = {
   place: { elevation: number | null; timezone: string; utc_offset_seconds: number };
@@ -59,47 +60,46 @@ export type Units = 'metric' | 'imperial';
 
 export const fmtTemp = (c: number | null, u: Units) => (c === null ? '–' : u === 'metric' ? `${Math.round(c)}°C` : `${Math.round((c * 9) / 5 + 32)}°F`);
 export const fmtSpeed = (kmh: number | null, u: Units) => (kmh === null ? '–' : u === 'metric' ? `${Math.round(kmh)} km/h` : `${Math.round(kmh * 0.621371)} mph`);
-export const fmtLen = (m: number | null, u: Units) => (m === null ? '–' : u === 'metric' ? `${m.toFixed(1)} m` : `${(m * 3.28084).toFixed(1)} ft`);
-export const fmtRain = (mm: number | null, u: Units) => (mm === null ? '–' : u === 'metric' ? `${mm.toFixed(1)} mm` : `${(mm / 25.4).toFixed(2)} in`);
+export const fmtLen = (m: number | null, u: Units) => (m === null ? '–' : u === 'metric' ? `${dec(m)} m` : `${dec(m * 3.28084)} ft`);
+export const fmtRain = (mm: number | null, u: Units) => (mm === null ? '–' : u === 'metric' ? `${dec(mm)} mm` : `${dec(mm / 25.4, 2)} in`);
 
-const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-export const compass = (deg: number | null) => (deg === null ? '–' : DIRS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16]);
+export const compass = (deg: number | null) => (deg === null ? '–' : tr('N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW').split(' ')[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16]);
 
 // Beaufort scale: a plain description of the wind
 const BEAUFORT: [number, string][] = [
-  [1, 'Calm'], [5, 'Light air'], [11, 'Light breeze'], [19, 'Gentle breeze'], [28, 'Moderate breeze'],
-  [38, 'Fresh breeze'], [49, 'Strong breeze'], [61, 'Near gale'], [74, 'Gale'], [88, 'Strong gale'], [102, 'Storm'],
+  [1, later('Calm')], [5, later('Light air')], [11, later('Light breeze')], [19, later('Gentle breeze')], [28, later('Moderate breeze')],
+  [38, later('Fresh breeze')], [49, later('Strong breeze')], [61, later('Near gale')], [74, later('Gale')], [88, later('Strong gale')], [102, later('Storm')],
 ];
 export function windWord(kmh: number | null): string {
   if (kmh === null) return '';
-  for (const [max, label] of BEAUFORT) if (kmh < max) return label;
-  return 'Violent storm';
+  for (const [max, label] of BEAUFORT) if (kmh < max) return tr(label);
+  return tr('Violent storm');
 }
 
 // How high are the waves? (rough sea-state words, Douglas scale)
 export function seaWord(h: number | null): string {
   if (h === null) return '';
-  if (h < 0.1) return 'Calm (glassy)';
-  if (h < 0.5) return 'Calm (rippled)';
-  if (h < 1.25) return 'Slight';
-  if (h < 2.5) return 'Moderate';
-  if (h < 4) return 'Rough';
-  return 'Very rough';
+  if (h < 0.1) return tr('Calm (glassy)');
+  if (h < 0.5) return tr('Calm (rippled)');
+  if (h < 1.25) return tr('Slight');
+  if (h < 2.5) return tr('Moderate');
+  if (h < 4) return tr('Rough');
+  return tr('Very rough');
 }
 
 export function weatherLook(code: number | null, isDay = true): { emoji: string; text: string } {
   if (code === null) return { emoji: '·', text: '' };
-  if (code === 0) return isDay ? { emoji: '☀️', text: 'Clear sky' } : { emoji: '🌙', text: 'Clear night' };
-  if (code === 1) return isDay ? { emoji: '🌤️', text: 'Mostly clear' } : { emoji: '🌙', text: 'Mostly clear' };
-  if (code === 2) return { emoji: '⛅', text: 'Partly cloudy' };
-  if (code === 3) return { emoji: '☁️', text: 'Overcast' };
-  if (code === 45 || code === 48) return { emoji: '🌫️', text: 'Fog' };
-  if (code >= 51 && code <= 57) return { emoji: '🌦️', text: 'Drizzle' };
-  if (code >= 61 && code <= 67) return { emoji: '🌧️', text: 'Rain' };
-  if (code >= 71 && code <= 77) return { emoji: '🌨️', text: 'Snow' };
-  if (code >= 80 && code <= 82) return { emoji: '🌦️', text: 'Showers' };
-  if (code === 85 || code === 86) return { emoji: '🌨️', text: 'Snow showers' };
-  if (code >= 95) return { emoji: '⛈️', text: 'Thunderstorm' };
+  if (code === 0) return isDay ? { emoji: '☀️', text: tr('Clear sky') } : { emoji: '🌙', text: tr('Clear night') };
+  if (code === 1) return isDay ? { emoji: '🌤️', text: tr('Mostly clear') } : { emoji: '🌙', text: tr('Mostly clear') };
+  if (code === 2) return { emoji: '⛅', text: tr('Partly cloudy') };
+  if (code === 3) return { emoji: '☁️', text: tr('Overcast') };
+  if (code === 45 || code === 48) return { emoji: '🌫️', text: tr('Fog') };
+  if (code >= 51 && code <= 57) return { emoji: '🌦️', text: tr('Drizzle') };
+  if (code >= 61 && code <= 67) return { emoji: '🌧️', text: tr('Rain') };
+  if (code >= 71 && code <= 77) return { emoji: '🌨️', text: tr('Snow') };
+  if (code >= 80 && code <= 82) return { emoji: '🌦️', text: tr('Showers') };
+  if (code === 85 || code === 86) return { emoji: '🌨️', text: tr('Snow showers') };
+  if (code >= 95) return { emoji: '⛈️', text: tr('Thunderstorm') };
   return { emoji: '·', text: '' };
 }
 
@@ -135,40 +135,40 @@ function judge(activity: string, x: Inputs, u: Units = 'metric'): Verdict {
   const court = COURTS.includes(activity);
   const snow = activity === 'skiing' || activity === 'iceskating';
 
-  if (x.thunder) bump('poor', 'Thunderstorm risk');
+  if (x.thunder) bump('poor', tr('Thunderstorm risk'));
 
   if (activity === 'surfing') {
     // here waves are wanted
-    if (x.wave !== null) bump(x.wave < 0.4 || x.wave > 3.5 ? 'poor' : x.wave < 0.7 || x.wave > 2.5 ? 'fair' : 'good', x.wave < 0.7 ? `Small waves ${fmtLen(x.wave, u)}` : `Big waves ${fmtLen(x.wave, u)}`);
-    bump(x.wind > 40 ? 'poor' : x.wind > 25 ? 'fair' : 'good', `Windy (${fmtSpeed(x.wind, u)})`);
+    if (x.wave !== null) bump(x.wave < 0.4 || x.wave > 3.5 ? 'poor' : x.wave < 0.7 || x.wave > 2.5 ? 'fair' : 'good', x.wave < 0.7 ? tr('Small waves {fmtLen}', { fmtLen: fmtLen(x.wave, u) }) : tr('Big waves {fmtLen}', { fmtLen: fmtLen(x.wave, u) }));
+    bump(x.wind > 40 ? 'poor' : x.wind > 25 ? 'fair' : 'good', tr('Windy ({fmtSpeed})', { fmtSpeed: fmtSpeed(x.wind, u) }));
   } else if (activity === 'sailing') {
-    bump(x.wind > 45 || x.gust > 60 ? 'poor' : x.wind > 32 || x.wind < 8 ? 'fair' : 'good', x.wind < 8 ? `Little wind (${fmtSpeed(x.wind, u)})` : `Strong wind (${fmtSpeed(x.wind, u)})`);
-    if (x.wave !== null) bump(x.wave > 2 ? 'poor' : x.wave > 1.2 ? 'fair' : 'good', `Waves ${fmtLen(x.wave, u)}`);
+    bump(x.wind > 45 || x.gust > 60 ? 'poor' : x.wind > 32 || x.wind < 8 ? 'fair' : 'good', x.wind < 8 ? tr('Little wind ({fmtSpeed})', { fmtSpeed: fmtSpeed(x.wind, u) }) : tr('Strong wind ({fmtSpeed})', { fmtSpeed: fmtSpeed(x.wind, u) }));
+    if (x.wave !== null) bump(x.wave > 2 ? 'poor' : x.wave > 1.2 ? 'fair' : 'good', tr('Waves {fmtLen}', { fmtLen: fmtLen(x.wave, u) }));
   } else if (water) {
     const [windFair, windPoor, waveFair, wavePoor] = WATER_LIMITS[activity] ?? [20, 30, 0.5, 1.0];
-    bump(x.wind > windPoor ? 'poor' : x.wind > windFair ? 'fair' : 'good', `Windy (${fmtSpeed(x.wind, u)})`);
-    if (x.wave !== null) bump(x.wave > wavePoor ? 'poor' : x.wave > waveFair ? 'fair' : 'good', `Waves ${fmtLen(x.wave, u)}`);
-    if (x.gust > windPoor + 15) bump('poor', `Strong gusts (${fmtSpeed(x.gust, u)})`);
-    if (x.rainProb > 70) bump('fair', `Rain likely (${x.rainProb}%)`);
+    bump(x.wind > windPoor ? 'poor' : x.wind > windFair ? 'fair' : 'good', tr('Windy ({fmtSpeed})', { fmtSpeed: fmtSpeed(x.wind, u) }));
+    if (x.wave !== null) bump(x.wave > wavePoor ? 'poor' : x.wave > waveFair ? 'fair' : 'good', tr('Waves {fmtLen}', { fmtLen: fmtLen(x.wave, u) }));
+    if (x.gust > windPoor + 15) bump('poor', tr('Strong gusts ({fmtSpeed})', { fmtSpeed: fmtSpeed(x.gust, u) }));
+    if (x.rainProb > 70) bump('fair', tr('Rain likely ({rainProb}%)', { rainProb: x.rainProb }));
   } else {
-    bump(x.gust > (court ? 45 : 60) ? 'poor' : x.gust > (court ? 28 : 40) ? 'fair' : 'good', `Gusty (${fmtSpeed(x.gust, u)})`);
+    bump(x.gust > (court ? 45 : 60) ? 'poor' : x.gust > (court ? 28 : 40) ? 'fair' : 'good', tr('Gusty ({fmtSpeed})', { fmtSpeed: fmtSpeed(x.gust, u) }));
     const rainPoor = activity === 'climbing' || activity === 'biking' || court ? 40 : 60;
-    bump(x.rainProb > rainPoor ? 'poor' : x.rainProb > 30 ? 'fair' : 'good', `Rain likely (${x.rainProb}%)`);
+    bump(x.rainProb > rainPoor ? 'poor' : x.rainProb > 30 ? 'fair' : 'good', tr('Rain likely ({rainProb}%)', { rainProb: x.rainProb }));
   }
 
   if (water && x.current != null) {
     const [fair, poor] = SWIMMERS.includes(activity) ? [0.5, 1] : [1, 2];
-    bump(x.current >= poor ? 'poor' : x.current >= fair ? 'fair' : 'good', `${x.current >= poor ? 'Strong current' : 'Current'} (${x.current.toFixed(1)} kn)`);
+    bump(x.current >= poor ? 'poor' : x.current >= fair ? 'fair' : 'good', `${x.current >= poor ? tr('Strong current') : tr('Current')} (${dec(x.current)} ${tr('kn')})`);
   }
 
   const t = x.temp;
   if (t !== null) {
-    if (t > 35 || t < (snow ? -20 : -10)) bump('poor', t > 35 ? 'Extreme heat' : 'Extreme cold');
-    else if (snow && t > 6) bump('fair', 'Warm, the snow or ice may be soft');
-    else if (!water && !snow && (t > 30 || t < 0)) bump('fair', t > 30 ? 'Hot' : 'Freezing');
+    if (t > 35 || t < (snow ? -20 : -10)) bump('poor', t > 35 ? tr('Extreme heat') : tr('Extreme cold'));
+    else if (snow && t > 6) bump('fair', tr('Warm, the snow or ice may be soft'));
+    else if (!water && !snow && (t > 30 || t < 0)) bump('fair', t > 30 ? tr('Hot') : tr('Freezing'));
   }
 
-  const label = worst === 'good' ? (water && activity !== 'surfing' && activity !== 'sailing' ? 'Calm and good' : 'Good conditions') : worst === 'fair' ? 'Okay, check details' : water ? 'Rough' : 'Poor conditions';
+  const label = worst === 'good' ? (water && activity !== 'surfing' && activity !== 'sailing' ? tr('Calm and good') : tr('Good conditions')) : worst === 'fair' ? tr('Okay, check details') : water ? tr('Rough') : tr('Poor conditions');
   return { level: worst, label, reasons };
 }
 
@@ -218,8 +218,8 @@ export function bestDay(activity: string, days: Day[]): number | null {
 }
 
 export function dayName(date: string, i: number): string {
-  if (i === 0) return 'Today';
-  if (i === 1) return 'Tomorrow';
+  if (i === 0) return tr('Today');
+  if (i === 1) return tr('Tomorrow');
   const d = new Date(date + 'T12:00:00');
-  return `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${d.getDate()}`;
+  return `${d.toLocaleDateString(locale(), { weekday: 'short' })} ${d.getDate()}`;
 }

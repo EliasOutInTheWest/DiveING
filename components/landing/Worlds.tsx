@@ -5,13 +5,15 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Glyph from '@/components/Glyph';
 import WorldScene, { FOCUS } from '@/components/landing/WorldScene';
 import { activityOf } from '@/lib/activities';
+import { live, tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // Every sport has a panel, eight in a row. x and y: which part of the picture the open panel shows, in percent
 // (x: 41 to 59, small = the left side of the picture; y: 0 = top, 100 = bottom),
 // so the words at the bottom left do not cover the thing to look at.
 type World = { value: string; text: string; x: number; y: number; name?: string };
 
-const ROWS: { title: string; start: number; worlds: World[] }[] = [
+const ROWS: { title: string; start: number; worlds: World[] }[] = live([
   {
     title: 'On and in the water',
     start: 0,
@@ -54,9 +56,10 @@ const ROWS: { title: string; start: number; worlds: World[] }[] = [
       { value: 'skateboarding', text: 'Skateparks, ramps and skate shops.', x: 56, y: 86 },
     ],
   },
-];
+], 'title', 'text', 'name');
 
 export default function Worlds() {
+  useLang();
   // small screens: every row is a strip of cards to swipe, all of them open
   const [cards, setCards] = useState(false);
   useEffect(() => {
@@ -80,6 +83,7 @@ export default function Worlds() {
 // painted again, the graphics chip does it alone.
 const HOVER_MS = 80; // a mouse that only passes by, or a page that scrolls below it, opens nothing
 function Row({ title, start, worlds, cards }: (typeof ROWS)[number] & { cards: boolean }) {
+  useLang();
   const [open, setOpen] = useState(start);
   const hover = useRef(0);
   const leave = () => window.clearTimeout(hover.current);
@@ -123,8 +127,8 @@ function Row({ title, start, worlds, cards }: (typeof ROWS)[number] & { cards: b
                 <div className="lp-world-body" aria-hidden={!shown}>
                   <h4 className="lp-display">{label}</h4>
                   <p>{w.text}</p>
-                  <Link href={`/map?activity=${w.value}`} tabIndex={shown ? 0 : -1} aria-label={`Show on the map: ${a.label}`} className="lp-btn lp-btn-light">
-                    Show on the map
+                  <Link href={`/map?activity=${w.value}`} tabIndex={shown ? 0 : -1} aria-label={tr('Show on the map: {label}', { label: a.label })} className="lp-btn lp-btn-light">
+                    {tr('Show on the map')}
                   </Link>
                 </div>
               </div>

@@ -8,6 +8,8 @@ import type { FeedItem } from '@/lib/types';
 import { mediaThumbUrl, mediaUrl, formatDuration } from '@/lib/photos';
 import { certLabel } from '@/lib/certs';
 import { activityOf } from '@/lib/activities';
+import { tr } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 type Props = {
   item: FeedItem;
@@ -47,6 +49,7 @@ export default function FeedCard({
   onOpenSpot,
   onViewed,
 }: Props) {
+  useLang();
   const rootRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(false);
@@ -124,7 +127,7 @@ export default function FeedCard({
         {isVideo ? (
           near ? (
             videoFailed ? (
-              <p className="px-6 text-center text-sm text-gray-300">This video can not be played in your browser.</p>
+              <p className="px-6 text-center text-sm text-gray-300">{tr('This video can not be played in your browser.')}</p>
             ) : (
               <video
                 ref={videoRef}
@@ -150,7 +153,7 @@ export default function FeedCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={mediaUrl(item)}
-            alt={item.caption ?? 'Dive photo'}
+            alt={item.caption ?? tr('Dive photo')}
             draggable={false}
             className="relative h-full w-full object-contain"
           />
@@ -184,7 +187,7 @@ export default function FeedCard({
           <button
             onClick={onLike}
             disabled={!canInteract}
-            title={canInteract ? (item.liked ? 'Remove like' : 'Like') : 'Log in and confirm your email to like'}
+            title={canInteract ? (item.liked ? tr('Remove like') : tr('Like')) : tr('Log in and confirm your email to like')}
             aria-pressed={item.liked}
             className={`${railButton} ${item.liked ? '!bg-red-500' : ''}`}
           >
@@ -193,24 +196,24 @@ export default function FeedCard({
           <span className="mt-0.5 text-xs font-medium text-white drop-shadow">{item.like_count}</span>
         </div>
 
-        <button onClick={onOpenSpot} title="Show this spot on the map" className={railButton}>
+        <button onClick={onOpenSpot} title={tr('Show this spot on the map')} className={railButton}>
           <Glyph name="pin" size={23} />
         </button>
 
         {isVideo && (
-          <button onClick={onToggleMute} title={muted ? 'Sound on' : 'Sound off'} className={railButton}>
+          <button onClick={onToggleMute} title={muted ? tr('Sound on') : tr('Sound off')} className={railButton}>
             <Glyph name={muted ? 'mute' : 'sound'} size={23} />
           </button>
         )}
 
         {canInteract && !isOwn && (
-          <button onClick={onReport} title="Report" className={railButton}>
+          <button onClick={onReport} title={tr('Report')} className={railButton}>
             <Glyph name="flag" size={21} />
           </button>
         )}
 
         {canDelete && (
-          <button onClick={onDelete} title="Delete" className={railButton}>
+          <button onClick={onDelete} title={tr('Delete')} className={railButton}>
             <Glyph name="trash" size={21} />
           </button>
         )}
@@ -221,15 +224,15 @@ export default function FeedCard({
         <div className="flex flex-wrap items-center gap-2">
           {!item.user_id ? (
             <span className="font-bold drop-shadow">
-              {item.username ?? 'Guest'}
-              {item.username !== 'Guest' && <span className="dv-chip ml-2 rounded-full px-2 py-0.5 text-[11px] font-medium backdrop-blur">Guest</span>}
+              {item.username ?? tr('Guest')}
+              {item.username !== 'Guest' && <span className="dv-chip ml-2 rounded-full px-2 py-0.5 text-[11px] font-medium backdrop-blur">{tr('Guest')}</span>}
             </span>
           ) : item.username ? (
             <Link href={`/u/${item.username}`} className="font-bold drop-shadow hover:underline">
               @{item.username}
             </Link>
           ) : (
-            <span className="font-semibold drop-shadow">@unknown</span>
+            <span className="font-semibold drop-shadow">{tr('@unknown')}</span>
           )}
           {item.cert_level && (
             <span className="dv-chip rounded-full px-2 py-0.5 text-[11px] backdrop-blur">

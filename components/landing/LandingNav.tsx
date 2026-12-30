@@ -2,9 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import LangMenu from '@/components/i18n/LangMenu';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // Fixed top bar: clear at the top, dark after scrolling
 export default function LandingNav() {
+  useLang();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -30,6 +33,7 @@ export default function LandingNav() {
           </span>
           DiveING
         </Link>
+        <LangMenu />
       </nav>
     </header>
   );

@@ -7,8 +7,11 @@ import { ACTIVITIES, activityOf } from '@/lib/activities';
 import { Flame, Orca } from '@/components/landing/Actors';
 import Layers from '@/components/landing/Layers';
 import { Sport } from '@/components/landing/Sports';
-import { arrive, FIRST, HERO_SPORTS, skyColor, type Layer } from '@/components/landing/heroSports';
+import { arrive, FIRST, headline, HERO_SPORTS, skyColor, type Layer } from '@/components/landing/heroSports';
 import { openSea } from '@/components/landing/openSea';
+import { lower, tr } from '@/lib/i18n';
+import { trx } from '@/lib/i18n/rich';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // ---------------------------------------------------------------------------
 // One landscape, cut in half: mountains above the waterline, the sea below.
@@ -46,11 +49,13 @@ const STARS = (() => {
 const TWINKLE = [[47, 9], [56, 22], [63, 7], [69, 29], [76, 14], [84, 24], [91, 8], [96, 31], [38, 5]];
 
 function Art({ name, high, base }: { name: string; high: number; base: number }) {
+  useLang();
   // eslint-disable-next-line @next/next/no-img-element
   return <img className="hs-art" style={css({ '--h': high, '--y': base })} src={`/art/${name}.svg`} alt="" draggable={false} decoding="async" />;
 }
 
 export default function Hero() {
+  useLang();
   const heroRef = useRef<HTMLElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const frontRef = useRef<HTMLDivElement>(null);
@@ -63,6 +68,7 @@ export default function Hero() {
   const pausedUntil = useRef(0);
 
   const scene = SCENES[active];
+  const word = headline(scene);
   const activity = activityOf(scene.value);
 
   function go(i: number) {
@@ -225,7 +231,7 @@ export default function Hero() {
         data-side={s.pin.x > 1450 ? 'left' : 'right'}
         style={css({ '--x': s.pin.x, '--y': s.pin.y, '--c': a.color, '--i': there.indexOf(i), ...(s.card_y !== undefined ? { '--card': `${s.card_y}px` } : {}) })}
         aria-pressed={i === active}
-        aria-label={`Show ${a.label.toLowerCase()}`}
+        aria-label={tr('Show {label}', { label: lower(a.label) })}
         onClick={() => select(i)}
       >
         {!s.art && <i className="hs-pulse" />}
@@ -240,7 +246,7 @@ export default function Hero() {
         <span className="hs-card" aria-hidden="true">
           <b>{s.card.title}</b>
           <span>{s.card.meta}</span>
-          <em>Example</em>
+          <em>{tr('Example')}</em>
         </span>
       </button>
     );
@@ -359,48 +365,48 @@ export default function Hero() {
 
       {/* ---------- the words ---------- */}
       <div className="lp-hero-text">
-        <h1 className="lp-h1" aria-label="Diving, hiking, camping, tennis, volleyball and many more sports">
-          <span className="lp-h1-row" aria-hidden="true" style={css({ '--w': scene.w, '--ing': scene.plain ? 0.03 : 1.47 })}>
+        <h1 className="lp-h1" aria-label={tr('Diving, hiking, camping, tennis, volleyball and many more sports')}>
+          <span className="lp-h1-row" aria-hidden="true" style={css({ '--w': word.w, '--ing': word.ing ? 1.47 : 0.03 })}>
             {[last, active].map(
               (i) =>
                 i >= 0 && (
                   <span key={SCENES[i].value} className="lp-stem" data-is={last < 0 ? 'first' : i === active ? 'in' : 'out'} style={{ color: skyColor(activityOf(SCENES[i].value).color) }}>
-                    {SCENES[i].stem.split('').map((ch, k) => (
+                    {headline(SCENES[i]).letters.map((ch, k) => (
                       <i key={k} style={css({ '--k': k })}>
-                        {ch === ' ' ? '\u00a0' : ch}
+                        {ch.replace(' ', '\u00a0')}
                       </i>
                     ))}
                   </span>
                 )
             )}
-            <span className="lp-ing" data-off={!!scene.plain}>
+            <span className="lp-ing" data-off={!word.ing}>
               ING
             </span>
           </span>
         </h1>
 
         <p className="lp-lede">
-          One map for diving, hiking, camping, tennis, volleyball and {ACTIVITIES.length - 5} more sports. <span>Pick your favourites and see only those.</span>
+          {trx('One map for diving, hiking, camping, tennis, volleyball and {length} more sports. <1>Pick your favourites and see only those.</1>', [<span />], { length: ACTIVITIES.length - 5 })}
         </p>
 
         <div className="lp-cta-row">
           <Link href="/map" className="lp-btn lp-btn-primary">
-            Open the map
+            {tr('Open the map')}
           </Link>
           <Link href="/feed" className="lp-btn lp-btn-ghost">
-            Watch the feed
+            {tr('Watch the feed')}
           </Link>
         </div>
 
         <p key={scene.value} className="lp-blurb">
           <strong style={{ color: skyColor(activity.color) }}>{activity.label}.</strong> <span className="lp-blurb-text">{scene.blurb} </span>
-          <Link href={`/map?activity=${scene.value}`} aria-label={`Show on the map: ${activity.label.toLowerCase()}`}>
-            Show on the map
+          <Link href={`/map?activity=${scene.value}`} aria-label={tr('Show on the map: {label}', { label: lower(activity.label) })}>
+            {tr('Show on the map')}
           </Link>
         </p>
 
         <a href="#worlds" className="lp-cue">
-          <span>Scroll to dive</span>
+          <span>{tr('Scroll to dive')}</span>
           <i aria-hidden="true" />
         </a>
       </div>

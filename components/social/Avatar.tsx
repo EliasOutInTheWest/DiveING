@@ -1,4 +1,5 @@
 import { avatarSrc } from '@/lib/avatar';
+import { tr } from '@/lib/i18n';
 
 const TONES = ['#0ea5e9', '#16a34a', '#d97706', '#9333ea', '#dc2626', '#0d9488', '#db2777', '#4f46e5'];
 
@@ -47,7 +48,7 @@ export default function AvatarWithFrame({ plus, ...rest }: Props) {
     <span
       className="dv-gold relative inline-flex shrink-0 rounded-full"
       style={{ ['--ring' as string]: `${ring}px` }}
-      title="DiveING Plus"
+      title={tr('DiveING Plus')}
     >
       <Avatar {...rest} />
     </span>

@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { mediaThumbUrl, mediaUrl, removeMediaFiles } from '@/lib/photos';
+import { locale, tr } from '@/lib/i18n';
+import { trx } from '@/lib/i18n/rich';
+import { useLang } from '@/components/i18n/LangProvider';
 
 type Post = {
   id: string;
@@ -26,6 +29,7 @@ type Props = { userId: string; isMe: boolean; onCountChange: (delta: number) => 
 
 // Photos and videos a person posted, as a grid. Click opens a viewer.
 export default function PostGrid({ userId, isMe, onCountChange }: Props) {
+  useLang();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
@@ -51,7 +55,7 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
       }
       setLoading(false);
       if (err) {
-        setError('Could not load posts.');
+        setError(tr('Could not load posts.'));
         return;
       }
       const rows = (data ?? []) as unknown as Post[];
@@ -83,17 +87,17 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
     const next = !post.is_private;
     const { error: err } = await supabase.from('media').update({ is_private: next }).eq('id', post.id);
     if (err) {
-      setError(err.message);
+      setError(tr(err.message));
       return;
     }
     setPosts((l) => l.map((x) => (x.id === post.id ? { ...x, is_private: next } : x)));
   }
 
   async function remove(post: Post) {
-    if (!window.confirm('Delete this post for good?')) return;
+    if (!window.confirm(tr('Delete this post for good?'))) return;
     const { error: err } = await supabase.from('media').delete().eq('id', post.id);
     if (err) {
-      setError('Could not delete: ' + err.message);
+      setError(tr('Could not delete: {message}', { message: tr(err.message) }));
       return;
     }
     await removeMediaFiles(post);
@@ -108,14 +112,10 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
       <div className="rounded-xl border border-dashed border-gray-300 bg-white py-10 text-center text-sm text-gray-500">
         {isMe ? (
           <>
-            You have not posted yet.{' '}
-            <Link href="/feed" className="font-medium text-sky-700 hover:underline">
-              Open the feed
-            </Link>{' '}
-            and use Upload to share your first photo or video.
+            {trx('You have not posted yet. <1>Open the feed</1> and use Upload to share your first photo or video.', [<Link href="/feed" className="font-medium text-sky-700 hover:underline" />])}
           </>
         ) : (
-          'No posts yet.'
+          tr('No posts yet.')
         )}
       </div>
     );
@@ -134,7 +134,7 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
             <button
               key={p.id}
               onClick={() => setOpen(i)}
-              aria-label={`Open ${p.type} from ${spot?.name ?? 'a spot'}`}
+              aria-label={tr('Open {type} from {name}', { type: p.type, name: spot?.name ?? tr('a spot') })}
               className="group relative aspect-square overflow-hidden rounded-md bg-gray-200"
             >
               {thumb ? (
@@ -144,8 +144,8 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
                 <span className="flex h-full w-full items-center justify-center bg-gray-800 text-2xl text-white">▶</span>
               )}
               {p.type === 'video' && <span className="absolute right-1.5 top-1.5 text-xs text-white drop-shadow">▶</span>}
-              {p.status === 'pending' && !p.is_private && <span className="dv-wait absolute right-1.5 bottom-1.5 z-10" title="Waiting for approval">Waiting</span>}
-              {p.is_private && <span className="absolute left-1.5 top-1.5 text-xs drop-shadow" title="Private"><Glyph name="lock" size={15} width={2.4} /></span>}
+              {p.status === 'pending' && !p.is_private && <span className="dv-wait absolute right-1.5 bottom-1.5 z-10" title={tr('Waiting for approval')}>{tr('Waiting')}</span>}
+              {p.is_private && <span className="absolute left-1.5 top-1.5 text-xs drop-shadow" title={tr('Private')}><Glyph name="lock" size={15} width={2.4} /></span>}
               <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/60 to-transparent px-1.5 pb-1 pt-4 text-left text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 {spot?.name}
               </span>
@@ -153,13 +153,13 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
           );
         })}
       </div>
-      {loading && <p className="py-4 text-center text-sm text-gray-500">Loading…</p>}
+      {loading && <p className="py-4 text-center text-sm text-gray-500">{tr('Loading…')}</p>}
       {!loading && more && (
         <button
           onClick={() => load(posts.length)}
           className="mx-auto mt-3 block rounded-full border border-gray-300 bg-white px-4 py-1.5 text-sm font-medium hover:bg-gray-50"
         >
-          Show more
+          {tr('Show more')}
         </button>
       )}
 
@@ -168,14 +168,14 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
           className="fixed inset-0 z-50 flex flex-col bg-black/90"
           role="dialog"
           aria-modal="true"
-          aria-label="Post"
+          aria-label={tr('Post')}
           onMouseDown={(e) => e.target === e.currentTarget && setOpen(null)}
         >
           <div className="flex items-center justify-between p-3 text-white">
             <span className="text-sm text-gray-300">
               {open + 1} / {posts.length}
             </span>
-            <button onClick={() => setOpen(null)} aria-label="Close" className="px-2 text-3xl leading-none">
+            <button onClick={() => setOpen(null)} aria-label={tr('Close')} className="px-2 text-3xl leading-none">
               ×
             </button>
           </div>
@@ -186,7 +186,7 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
             {open > 0 && (
               <button
                 onClick={() => setOpen(open - 1)}
-                aria-label="Previous"
+                aria-label={tr('Previous')}
                 className="absolute left-2 z-10 rounded-full bg-white/15 px-3 py-2 text-2xl text-white hover:bg-white/25"
               >
                 ‹
@@ -201,7 +201,7 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
             {open < posts.length - 1 && (
               <button
                 onClick={() => setOpen(open + 1)}
-                aria-label="Next"
+                aria-label={tr('Next')}
                 className="absolute right-2 z-10 rounded-full bg-white/15 px-3 py-2 text-2xl text-white hover:bg-white/25"
               >
                 ›
@@ -212,18 +212,18 @@ export default function PostGrid({ userId, isMe, onCountChange }: Props) {
             <div className="min-w-0">
               {current.caption && <p className="mb-1 text-sm">{current.caption}</p>}
               <Link href={`/map?spot=${current.spot_id}`} className="text-sm font-medium text-sky-300 hover:underline">
-                <Glyph name={currentSpot?.activity ?? 'diving'} size={16} className="mr-1 inline align-[-3px]" /> {currentSpot?.name ?? 'Open spot'} on the map
+                <Glyph name={currentSpot?.activity ?? 'diving'} size={16} className="mr-1 inline align-[-3px]" /> {tr('{name} on the map', { name: currentSpot?.name ?? tr('Open spot') })}
               </Link>
-              <span className="ml-2 text-xs text-gray-400">{new Date(current.created_at).toLocaleDateString()}</span>
+              <span className="ml-2 text-xs text-gray-400">{new Date(current.created_at).toLocaleDateString(locale())}</span>
             </div>
             {isMe && (
               <button onClick={() => togglePrivate(current)} className="shrink-0 rounded-full border border-white/30 px-3 py-1 text-xs hover:bg-white/10">
-                {current.is_private ? 'Private: make public' : 'Public: make private'}
+                {current.is_private ? tr('Private: make public') : tr('Public: make private')}
               </button>
             )}
             {isMe && (
               <button onClick={() => remove(current)} className="shrink-0 rounded-full border border-white/30 px-3 py-1 text-xs hover:bg-white/10">
-                Delete
+                {tr('Delete')}
               </button>
             )}
           </div>

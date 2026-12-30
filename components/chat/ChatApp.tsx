@@ -6,6 +6,9 @@ import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import Avatar from '@/components/social/Avatar';
 import { supabase } from '@/lib/supabase';
+import { locale, tr } from '@/lib/i18n';
+import { trx } from '@/lib/i18n/rich';
+import { useLang } from '@/components/i18n/LangProvider';
 
 type Thread = { other_id: string; username: string; avatar_url: string | null; last_body: string; last_at: string; last_from_me: boolean; unread: number };
 type Msg = { id: number; sender_id: string; body: string; created_at: string };
@@ -14,10 +17,11 @@ type Other = { id: string; username: string; avatar_url: string | null };
 const when = (iso: string) => {
   const d = new Date(iso);
   const same = d.toDateString() === new Date().toDateString();
-  return same ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  return same ? d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 };
 
 export default function ChatApp() {
+  useLang();
   const { user, loading, isVerified } = useAuth();
   const withName = useSearchParams().get('with');
   const [threads, setThreads] = useState<Thread[]>([]);
@@ -86,7 +90,7 @@ export default function ChatApp() {
     const { error } = await supabase.from('messages').insert({ recipient_id: other.id, body });
     if (error) {
       setText(body);
-      setErr(/row-level security/i.test(error.message) ? 'This person can not receive messages from you.' : error.message);
+      setErr(/row-level security/i.test(error.message) ? tr('This person can not receive messages from you.') : tr(error.message));
       return;
     }
     await loadMsgs(other.id);
@@ -95,21 +99,21 @@ export default function ChatApp() {
 
   async function toggleBlock() {
     if (!other) return;
-    if (!blocked && !confirm(`Block @${other.username}? You will not see each other's messages.`)) return;
+    if (!blocked && !confirm(tr("Block @{username}? You will not see each other's messages.", { username: other.username }))) return;
     await supabase.rpc(blocked ? 'unblock_user' : 'block_user', { p_user: other.id });
     setBlocked(!blocked);
   }
 
-  if (loading) return <p className="py-10 text-center text-sm text-gray-500">Loading…</p>;
-  if (!user) return <p className="py-10 text-center text-sm text-gray-500">Please log in to chat.</p>;
-  if (!isVerified) return <p className="py-10 text-center text-sm text-gray-500">Please confirm your email to use the chat.</p>;
+  if (loading) return <p className="py-10 text-center text-sm text-gray-500">{tr('Loading…')}</p>;
+  if (!user) return <p className="py-10 text-center text-sm text-gray-500">{tr('Please log in to chat.')}</p>;
+  if (!isVerified) return <p className="py-10 text-center text-sm text-gray-500">{tr('Please confirm your email to use the chat.')}</p>;
 
   return (
     <div className="grid gap-4 sm:grid-cols-[14rem_1fr]">
       <aside className={other ? 'hidden sm:block' : ''}>
-        <h2 className="mb-2 text-sm font-bold text-gray-500">Chats</h2>
+        <h2 className="mb-2 text-sm font-bold text-gray-500">{tr('Chats')}</h2>
         {threads.length === 0 ? (
-          <p className="text-sm text-gray-500">No chats yet. Open a profile and tap “Message”, or <Link href="/people" className="text-sky-700 underline">find divers</Link>.</p>
+          <p className="text-sm text-gray-500">{trx('No chats yet. Open a profile and tap “Message”, or <1>find divers</1>.', [<Link href="/people" className="text-sky-700 underline" />])}</p>
         ) : (
           <ul className="space-y-1">
             {threads.map((t) => (
@@ -118,7 +122,7 @@ export default function ChatApp() {
                   <Avatar name={t.username} path={t.avatar_url} size={36} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-gray-900">@{t.username}</span>
-                    <span className="block truncate text-xs text-gray-500">{t.last_from_me ? 'You: ' : ''}{t.last_body}</span>
+                    <span className="block truncate text-xs text-gray-500">{t.last_from_me ? tr('You: ') : ''}{t.last_body}</span>
                   </span>
                   <span className="flex flex-col items-end gap-1 text-[10px] text-gray-500">
                     {when(t.last_at)}
@@ -133,17 +137,17 @@ export default function ChatApp() {
 
       <section className={!other ? 'hidden sm:block' : ''}>
         {!other ? (
-          <p className="py-10 text-center text-sm text-gray-500">Pick a chat on the left.</p>
+          <p className="py-10 text-center text-sm text-gray-500">{tr('Pick a chat on the left.')}</p>
         ) : (
           <div className="flex h-[70vh] flex-col rounded-2xl border border-gray-200">
             <header className="flex items-center gap-2 border-b border-gray-200 px-3 py-2">
-              <button onClick={() => setOther(null)} className="sm:hidden" aria-label="Back">←</button>
+              <button onClick={() => setOther(null)} className="sm:hidden" aria-label={tr('Back')}>←</button>
               <Avatar name={other.username} path={other.avatar_url} size={32} />
               <Link href={`/u/${other.username}`} className="text-sm font-semibold text-gray-900 hover:underline">@{other.username}</Link>
-              <button onClick={toggleBlock} className="ml-auto text-xs text-gray-500 hover:text-red-600">{blocked ? 'Unblock' : 'Block'}</button>
+              <button onClick={toggleBlock} className="ml-auto text-xs text-gray-500 hover:text-red-600">{blocked ? tr('Unblock') : tr('Block')}</button>
             </header>
             <div className="flex-1 space-y-1.5 overflow-y-auto px-3 py-3">
-              {msgs.length === 0 && <p className="py-6 text-center text-xs text-gray-500">Say hi 👋</p>}
+              {msgs.length === 0 && <p className="py-6 text-center text-xs text-gray-500">{tr('Say hi 👋')}</p>}
               {msgs.map((m) => {
                 const mine = m.sender_id === uid;
                 return (
@@ -159,8 +163,8 @@ export default function ChatApp() {
             </div>
             {err && <p role="alert" className="px-3 text-xs text-red-600">{err}</p>}
             <form onSubmit={send} className="flex gap-2 border-t border-gray-200 p-2">
-              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder={blocked ? 'You blocked this person' : 'Write a message…'} disabled={blocked} className="min-w-0 flex-1 rounded-full border border-gray-300 px-3.5 py-2 text-sm" />
-              <button disabled={!text.trim() || blocked} className="rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Send</button>
+              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder={blocked ? tr('You blocked this person') : tr('Write a message…')} disabled={blocked} className="min-w-0 flex-1 rounded-full border border-gray-300 px-3.5 py-2 text-sm" />
+              <button disabled={!text.trim() || blocked} className="rounded-full bg-sky-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{tr('Send')}</button>
             </form>
           </div>
         )}

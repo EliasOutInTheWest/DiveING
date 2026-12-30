@@ -9,12 +9,15 @@ import { displayName, type Person } from '@/lib/people';
 import Avatar from '@/components/social/Avatar';
 import FollowButton from '@/components/social/FollowButton';
 import PlusBadge from '@/components/progress/PlusBadge';
+import { tr, trn } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // One row in a list of people: picture, name, short info, follow button
 export default function PersonRow({ person, onNavigate }: { person: Person; onNavigate?: () => void }) {
+  useLang();
   const [following, setFollowing] = useState(person.is_following);
   const acts = (person.activities ?? []).slice(0, 4);
-  const info = [person.cert_level ? certLabel(person.cert_level) : null, `${person.follower_count} follower${person.follower_count === 1 ? '' : 's'}`]
+  const info = [person.cert_level ? certLabel(person.cert_level) : null, trn('{n} follower', '{n} followers', person.follower_count)]
     .filter(Boolean)
     .join(' · ');
 
@@ -28,7 +31,7 @@ export default function PersonRow({ person, onNavigate }: { person: Person; onNa
             {person.is_plus && <PlusBadge className="shrink-0" />}
             {person.follows_me && (
               <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">
-                Follows you
+                {tr('Follows you')}
               </span>
             )}
           </span>
@@ -37,7 +40,7 @@ export default function PersonRow({ person, onNavigate }: { person: Person; onNa
           </span>
           {person.bio && <span className="mt-0.5 block truncate text-xs text-gray-600">{person.bio}</span>}
           {acts.length > 0 && (
-            <span className="mt-1 flex gap-1" aria-label="Favourite activities">
+            <span className="mt-1 flex gap-1" aria-label={tr('Favourite activities')}>
               {acts.map((a) => (
                 <span key={a} title={activityOf(a).label} className="text-sm">
                   <Glyph name={a} size={16} />

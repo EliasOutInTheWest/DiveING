@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { tr } from '@/lib/i18n';
 
 export type Entry = {
   id: string;
@@ -76,10 +77,10 @@ export function stats(list: Entry[]): Stats {
 }
 
 export function fmtMinutes(min: number): string {
-  if (min < 60) return `${min} min`;
+  if (min < 60) return tr('{min} min', { min });
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m ? tr('{h} h {m} min', { h, m }) : tr('{h} h', { h });
 }
 
 // A file for a spreadsheet. Cells that start with = + - @ get a leading quote so they are never run as a formula.
@@ -89,7 +90,7 @@ export function toCsv(list: Entry[]): string {
     if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
     return `"${t.replace(/"/g, '""')}"`;
   };
-  const head = ['Date', 'Activity', 'Title', 'Place', 'Depth (m)', 'Duration (min)', 'Distance (km)', 'Buddy', 'Notes'];
+  const head = [tr('Date'), tr('Activity'), tr('Title'), tr('Place'), tr('Depth (m)'), tr('Duration (min)'), tr('Distance (km)'), tr('Buddy'), tr('Notes')];
   const rows = list.map((e) =>
     [e.entry_date, e.activity, e.title, e.place, e.depth_m, e.duration_min, e.distance_km, e.buddy, e.notes].map(cell).join(',')
   );

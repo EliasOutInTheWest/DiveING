@@ -4,10 +4,12 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import Glyph from '@/components/Glyph';
 import { ACTIVITIES, activityOf, deepColor, GROUPS, type ActivityGroup } from '@/lib/activities';
 import { useInView } from '@/components/landing/hooks';
+import { live, tr, trn } from '@/lib/i18n';
+import { useLang } from '@/components/i18n/LangProvider';
 
 // Example spots on a drawn map (800 x 520, tools/art/extras.mjs). Nothing here comes from the database.
 // In this order they come and go while everything is shown.
-const PINS = [
+const PINS = live([
   { act: 'diving', x: 204, y: 156, name: 'Easy Reef' },
   { act: 'tennis', x: 523, y: 478, name: 'Harbour Courts' },
   { act: 'hiking', x: 588, y: 90, name: 'Summit Trail' },
@@ -38,7 +40,7 @@ const PINS = [
   { act: 'tabletennis', x: 604, y: 456, name: 'Park Tables' },
   { act: 'paddling', x: 676, y: 210, name: 'Lake Dock' },
   { act: 'biking', x: 590, y: 414, name: 'Forest Park' },
-];
+], 'name');
 const ROUTE = 'M386 300 C344 306 318 270 298 236 S240 178 208 164';
 const STEP_MS = 2000;
 const SHOWN = 5; // never more pins than this while everything is shown
@@ -52,6 +54,7 @@ function arrive(i: number, there: number[]): number[] {
 const FIRST = PINS.slice(0, SHOWN).reduce<number[]>((there, _, i) => arrive(i, there), []);
 
 export default function MapDemo() {
+  useLang();
   const [group, setGroup] = useState<ActivityGroup | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [ref, seen] = useInView<HTMLDivElement>(0.3);
@@ -84,13 +87,12 @@ export default function MapDemo() {
   return (
     <div className="lp-mapdemo">
       <div className="lp-mapdemo-side">
-        <h2 className="lp-display lp-h2">Only what you love stays on the map.</h2>
+        <h2 className="lp-display lp-h2">{tr('Only what you love stays on the map.')}</h2>
         <p className="lp-lead">
-          Choose your sports and the pins for everything else fade out. Your choice is saved to your profile, and the
-          feed follows it too.
+          {tr('Choose your sports and the pins for everything else fade out. Your choice is saved to your profile, and the feed follows it too.')}
         </p>
-        <div className="lp-tabs" role="group" aria-label="Groups of sports">
-          {[{ value: null, short: 'All' }, ...GROUPS].map((g) => (
+        <div className="lp-tabs" role="group" aria-label={tr('Groups of sports')}>
+          {[{ value: null, short: tr('All') }, ...GROUPS].map((g) => (
             <button
               key={g.short}
               type="button"
@@ -104,7 +106,7 @@ export default function MapDemo() {
             </button>
           ))}
         </div>
-        <div className={`lp-picks ${group ? '' : 'is-all'}`} role="group" aria-label="Sports">
+        <div className={`lp-picks ${group ? '' : 'is-all'}`} role="group" aria-label={tr('Sports')}>
           {ACTIVITIES.filter((a) => !group || a.group === group).map((a) => {
             const on = chosen.includes(a.value);
             return (
@@ -125,13 +127,13 @@ export default function MapDemo() {
         </div>
         <p className="lp-count" aria-live="polite">
           {all
-            ? `${ACTIVITIES.length} sports, a few of them at a time`
-            : `${chosen.length > 0 && !group ? `${ACTIVITIES.filter((a) => chosen.includes(a.value)).map((a) => a.label).join(', ')}: ` : ''}${shown} example ${shown === 1 ? 'spot' : 'spots'} shown`}
+            ? tr('{ACTIVITIES} sports, a few of them at a time', { ACTIVITIES: ACTIVITIES.length })
+            : trn('{x}{n} example spot shown', '{x}{n} example spots shown', shown, { x: chosen.length > 0 && !group ? `${ACTIVITIES.filter((a) => chosen.includes(a.value)).map((a) => a.label).join(', ')}: ` : '' })}
         </p>
-        <p className="lp-fine">Preview with example spots, not real places.</p>
+        <p className="lp-fine">{tr('Preview with example spots, not real places.')}</p>
       </div>
 
-      <div ref={ref} className="lp-mapframe" data-stage="" data-seen={seen} data-calm={!all} role="img" aria-label="Example map with spots, courts and fields for many sports">
+      <div ref={ref} className="lp-mapframe" data-stage="" data-seen={seen} data-calm={!all} role="img" aria-label={tr('Example map with spots, courts and fields for many sports')}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/art/map.svg" alt="" width={800} height={520} loading="lazy" decoding="async" />
         <div className={`lp-route ${route ? 'is-on' : ''}`}>
@@ -162,7 +164,7 @@ export default function MapDemo() {
             </span>
           );
         })}
-        <span className="lp-mapframe-tag">Preview</span>
+        <span className="lp-mapframe-tag">{tr('Preview')}</span>
       </div>
     </div>
   );
